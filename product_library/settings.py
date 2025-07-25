@@ -310,33 +310,63 @@ JAZZMIN_SETTINGS = {
     #############
     # 网站品牌 #
     #############
-    "site_title": "整木定制产品库管理系统",
+    "site_title": "Flow 整木定制产品库",
     "site_header": "Flow Admin",
     "site_brand": "Flow",
-    "site_logo": None,  # 可以设置logo路径，如 "images/logo.png"
-    "login_logo": None,
-    "login_logo_dark": None,
-    "site_logo_classes": "img-circle",
-    "site_icon": None,  # 可以设置favicon，如 "images/icon.png"
+    "site_logo": "admin/img/flow-logo.png",  # 添加品牌logo
+    "login_logo": "admin/img/flow-login-logo.png",
+    "login_logo_dark": "admin/img/flow-login-logo-dark.png",
+    "site_logo_classes": "img-circle elevation-3",  # AdminLTE 3.2样式类
+    "site_icon": "admin/img/flow-favicon.ico",
 
     # 欢迎文本和版权信息
-    "welcome_sign": "欢迎使用整木定制产品库管理系统",
-    "copyright": "Flow Project © 2024",
+    "welcome_sign": "欢迎使用Flow整木定制产品库管理系统",
+    "copyright": "Flow Project © 2024 - 基于AdminLTE 3.2 & Bootstrap 5",
 
     #############
     # 搜索配置 #
     #############
-    "search_model": ["auth.User", "auth.Group", "products.SPU", "products.SKU", "products.Category"],
+    "search_model": [
+        "auth.User",
+        "auth.Group",
+        "products.SPU",
+        "products.SKU",
+        "products.Category",
+        "products.Brand",
+        "products.Attribute"
+    ],
 
     # 用户头像字段（可以指向User模型的头像字段）
-    "user_avatar": None,
+    "user_avatar": "avatar",  # 如果User模型有avatar字段
 
     ############
     # 顶部菜单 #
     ############
     "topmenu_links": [
-        {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "系统状态", "url": "products:system_status", "permissions": ["auth.view_user"]},
+        {
+            "name": "首页",
+            "url": "admin:index",
+            "permissions": ["auth.view_user"],
+            "new_window": False
+        },
+        {
+            "name": "产品管理",
+            "url": "admin:products_spu_changelist",
+            "permissions": ["products.view_spu"],
+            "new_window": False
+        },
+        {
+            "name": "数据导入",
+            "url": "admin:products_importtask_sample_import",
+            "permissions": ["products.add_importtask"],
+            "new_window": False
+        },
+        {
+            "name": "系统监控",
+            "url": "/admin/system-status/",
+            "permissions": ["auth.view_user"],
+            "new_window": True
+        },
         {"model": "auth.User"},
         {"app": "products"},
     ],
@@ -345,7 +375,28 @@ JAZZMIN_SETTINGS = {
     # 用户菜单 #
     #############
     "usermenu_links": [
-        {"name": "系统状态", "url": "products:system_status", "icon": "fas fa-chart-line"},
+        {
+            "name": "个人资料",
+            "url": "admin:auth_user_change",
+            "icon": "fas fa-user-edit"
+        },
+        {
+            "name": "修改密码",
+            "url": "admin:password_change",
+            "icon": "fas fa-key"
+        },
+        {
+            "name": "系统状态",
+            "url": "/admin/system-status/",
+            "icon": "fas fa-chart-line",
+            "new_window": True
+        },
+        {
+            "name": "帮助文档",
+            "url": "https://django-jazzmin.readthedocs.io",
+            "icon": "fas fa-question-circle",
+            "new_window": True
+        },
         {"model": "auth.user"}
     ],
 
@@ -424,15 +475,18 @@ JAZZMIN_SETTINGS = {
     #################
     # 相关模态框 #
     #################
-    "related_modal_active": False,
+    "related_modal_active": True,  # 启用Bootstrap 5模态框
 
     #############
     # UI调整 #
     #############
-    "custom_css": "admin/css/custom-jazzmin.css",
+    "custom_css": [
+        "admin/css/custom-jazzmin.css",
+        "admin/css/form-enhancements.css",
+    ],
     "custom_js": "admin/js/custom-jazzmin.js",
     "use_google_fonts_cdn": True,
-    "show_ui_builder": False,
+    "show_ui_builder": True,  # 启用UI定制器，方便实时调整
 
     ###############
     # 更改表单 #
@@ -455,9 +509,9 @@ JAZZMIN_UI_TWEAKS = {
     #############
     # 主题配置 #
     #############
-    # 按照文档要求，使用flatly主题作为默认，darkly作为暗色主题
-    "theme": "flatly",
-    "dark_mode_theme": "darkly",
+    # 使用现代化的主题配置
+    "theme": "flatly",  # 默认浅色主题
+    "dark_mode_theme": "darkly",  # 暗色模式主题
 
     #############
     # 导航栏配置 #
@@ -465,9 +519,9 @@ JAZZMIN_UI_TWEAKS = {
     "navbar_small_text": False,
     "brand_small_text": False,
     "brand_colour": "navbar-primary",
-    "navbar": "navbar-white navbar-light",  # 使用浅色导航栏配合flatly主题
+    "navbar": "navbar-white navbar-light",  # 浅色导航栏
     "no_navbar_border": False,
-    "navbar_fixed": True,  # 固定导航栏，提升用户体验
+    "navbar_fixed": True,  # 固定导航栏
 
     #############
     # 侧边栏配置 #
@@ -510,4 +564,21 @@ JAZZMIN_UI_TWEAKS = {
     # 操作配置 #
     #############
     "actions_sticky_top": True,  # 操作按钮置顶，提升操作效率
+
+    #############
+    # 响应式配置 #
+    #############
+    "sidebar_nav_compact_style": True,  # 紧凑型侧边栏
+    "sidebar_nav_legacy_style": False,  # 不使用旧版样式
+    "sidebar_nav_flat_style": True,  # 扁平化样式
+
+    #############
+    # 自定义样式 #
+    #############
+    "custom_css": {
+        "all": ("admin/css/custom-jazzmin.css",)
+    },
+    "custom_js": {
+        "all": ("admin/js/custom-jazzmin.js",)
+    },
 }

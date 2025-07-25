@@ -1,59 +1,129 @@
-/* Flow项目 - Jazzmin自定义样式 */
-/* 严格按照django-jazzmin官方文档要求编写 */
+/*!
+ * Flow项目 - Jazzmin自定义样式
+ * 基于AdminLTE 3.2 & Bootstrap 5
+ * 严格按照django-jazzmin v3.0.1官方文档要求编写
+ *
+ * @version 3.0.1
+ * @author Flow Team
+ * @description 整木定制产品库管理系统专用样式
+ */
 
-/* 主色调定义 - 符合整木定制行业特色 */
+/* =============================================================================
+   CSS自定义属性 (CSS Variables) - 支持主题切换
+   ============================================================================= */
 :root {
-    --flow-primary: #667eea;          /* 主色调：蓝紫色，体现科技感 */
+    /* 品牌色彩系统 */
+    --flow-primary: #667eea;          /* 主色调：现代蓝紫色 */
     --flow-secondary: #764ba2;        /* 辅助色：深紫色 */
     --flow-wood-brown: #8B4513;       /* 整木定制行业色：棕色 */
     --flow-wood-light: #DEB887;       /* 浅木色 */
-    --flow-success: #28a745;          /* 成功色：绿色 */
-    --flow-info: #17a2b8;             /* 信息色：青色 */
-    --flow-warning: #ffc107;          /* 警告色：黄色 */
-    --flow-danger: #dc3545;           /* 危险色：红色 */
+    --flow-wood-dark: #654321;        /* 深木色 */
+
+    /* 语义化色彩 */
+    --flow-success: #28a745;          /* 成功色 */
+    --flow-info: #17a2b8;             /* 信息色 */
+    --flow-warning: #ffc107;          /* 警告色 */
+    --flow-danger: #dc3545;           /* 危险色 */
+
+    /* 中性色彩 */
     --flow-light: #f8f9fa;            /* 浅色背景 */
     --flow-dark: #343a40;             /* 深色文字 */
-    --flow-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    --flow-wood-gradient: linear-gradient(135deg, #8B4513 0%, #DEB887 100%);
+    --flow-gray-100: #f8f9fa;
+    --flow-gray-200: #e9ecef;
+    --flow-gray-300: #dee2e6;
+    --flow-gray-400: #ced4da;
+    --flow-gray-500: #adb5bd;
+    --flow-gray-600: #6c757d;
+    --flow-gray-700: #495057;
+    --flow-gray-800: #343a40;
+    --flow-gray-900: #212529;
+
+    /* 渐变色彩 */
+    --flow-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --flow-gradient-wood: linear-gradient(135deg, #8B4513 0%, #DEB887 100%);
+    --flow-gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+
+    /* 阴影系统 */
+    --flow-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    --flow-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    --flow-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+
+    /* 边框半径 */
+    --flow-border-radius: 0.375rem;
+    --flow-border-radius-sm: 0.25rem;
+    --flow-border-radius-lg: 0.5rem;
+    --flow-border-radius-xl: 1rem;
+
+    /* 过渡动画 */
+    --flow-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --flow-transition-fast: all 0.15s ease-in-out;
+    --flow-transition-slow: all 0.5s ease-in-out;
 }
 
-/* 按照文档要求的主题特定样式 */
-/* Flatly主题定制 */
+/* =============================================================================
+   主题系统 - 支持多主题切换
+   ============================================================================= */
+
+/* Flatly主题 - 现代扁平化设计 */
 body.theme-flatly {
-    font-family: 'Lato', 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    font-feature-settings: 'cv03', 'cv04', 'cv11';
+    --bs-body-bg: #ffffff;
+    --bs-body-color: #212529;
 }
 
 body.theme-flatly .main-header .navbar {
-    background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%) !important;
-    border-bottom: 3px solid #e74c3c;
+    background: var(--flow-gradient-primary) !important;
+    border-bottom: none;
+    box-shadow: var(--flow-shadow);
+    backdrop-filter: blur(10px);
 }
 
 body.theme-flatly .main-sidebar {
-    background: #2c3e50 !important;
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%) !important;
+    box-shadow: var(--flow-shadow-lg);
 }
 
 body.theme-flatly .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
-    background: var(--flow-wood-gradient) !important;
+    background: var(--flow-gradient-wood) !important;
     color: white !important;
+    border-radius: var(--flow-border-radius);
+    margin: 0.125rem 0.5rem;
+    box-shadow: var(--flow-shadow-sm);
 }
 
-/* Darkly主题定制（暗色模式） */
+/* Darkly主题 - 深色模式优化 */
+body.theme-darkly {
+    --bs-body-bg: #1a1a1a;
+    --bs-body-color: #e9ecef;
+    --bs-border-color: #495057;
+}
+
+body.theme-darkly .main-header .navbar {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+    border-bottom: 1px solid #495057;
+}
+
+body.theme-darkly .content-wrapper {
+    background-color: #1a1a1a !important;
+}
+
+body.theme-darkly .card {
+    background-color: #2d2d2d !important;
+    border: 1px solid #495057 !important;
+    box-shadow: var(--flow-shadow);
+}
+
+body.theme-darkly .table {
+    --bs-table-bg: #2d2d2d;
+    --bs-table-border-color: #495057;
+}
+
+/* 系统暗色模式自动检测 */
 @media (prefers-color-scheme: dark) {
-    body.theme-darkly {
-        background-color: #222 !important;
-    }
-
-    body.theme-darkly .main-header .navbar {
-        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
-    }
-
-    body.theme-darkly .content-wrapper {
-        background-color: #1a1a1a !important;
-    }
-
-    body.theme-darkly .card {
-        background-color: #2d2d2d !important;
-        border: 1px solid #444 !important;
+    body:not(.theme-flatly):not(.theme-darkly) {
+        --bs-body-bg: #1a1a1a;
+        --bs-body-color: #e9ecef;
     }
 }
 
@@ -257,6 +327,83 @@ body.layout-navbar-fixed .wrapper .main-sidebar {
 /* 为固定侧边栏调整内容区域 */
 body.layout-fixed .wrapper .content-wrapper {
     margin-left: 250px !important;
+}
+
+/* =============================================================================
+   响应式设计 - 移动端和平板端优化
+   ============================================================================= */
+
+/* 移动端优化 (< 768px) */
+@media (max-width: 767.98px) {
+    body.layout-fixed .wrapper .content-wrapper {
+        margin-left: 0 !important;
+    }
+
+    .main-sidebar {
+        transform: translateX(-100%);
+        transition: var(--flow-transition);
+    }
+
+    .main-sidebar.sidebar-open {
+        transform: translateX(0);
+    }
+
+    .main-header .navbar {
+        padding: 0.5rem 1rem;
+    }
+
+    .content-wrapper {
+        padding: 1rem 0.5rem;
+    }
+
+    /* 表格响应式 */
+    .table-responsive {
+        border: none;
+    }
+
+    .table-responsive .table {
+        font-size: 0.875rem;
+    }
+
+    /* 卡片间距调整 */
+    .card {
+        margin-bottom: 1rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+}
+
+/* 平板端优化 (768px - 991.98px) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    body.layout-fixed .wrapper .content-wrapper {
+        margin-left: 200px !important;
+    }
+
+    .main-sidebar {
+        width: 200px !important;
+    }
+
+    .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+    }
+}
+
+/* 大屏幕优化 (> 1200px) */
+@media (min-width: 1200px) {
+    .content-wrapper {
+        padding: 2rem;
+    }
+
+    .card {
+        border-radius: var(--flow-border-radius-lg);
+    }
+
+    .table {
+        font-size: 0.9rem;
+    }
 }
 
 /* 内容区域美化 */
@@ -600,4 +747,184 @@ body.layout-fixed .wrapper .content-wrapper {
 .modal-footer {
     border-top: 1px solid #e3e6f0;
     border-radius: 0 0 15px 15px;
+}
+
+/* =============================================================================
+   现代化组件增强 - 基于AdminLTE 3.2 & Bootstrap 5
+   ============================================================================= */
+
+/* 产品管理专用组件 */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    margin: 1.5rem 0;
+}
+
+.product-card {
+    background: white;
+    border-radius: var(--flow-border-radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--flow-shadow);
+    transition: var(--flow-transition);
+    border-left: 4px solid var(--flow-wood-brown);
+    position: relative;
+    overflow: hidden;
+}
+
+.product-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--flow-gradient-wood);
+    transform: scaleX(0);
+    transition: var(--flow-transition);
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--flow-shadow-lg);
+}
+
+.product-card:hover::before {
+    transform: scaleX(1);
+}
+
+/* 状态徽章组件 */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--flow-border-radius-xl);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: var(--flow-transition);
+}
+
+.status-badge.active {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+}
+
+.status-badge.inactive {
+    background: linear-gradient(135deg, #dc3545 0%, #e74c3c 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+.status-badge.pending {
+    background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+    color: #212529;
+    box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
+}
+
+/* 进度条组件 */
+.progress {
+    height: 0.75rem;
+    border-radius: var(--flow-border-radius-xl);
+    background: var(--flow-gray-200);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.progress-bar {
+    background: var(--flow-gradient-primary);
+    transition: width 0.6s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.15) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.15) 50%,
+        rgba(255, 255, 255, 0.15) 75%,
+        transparent 75%,
+        transparent
+    );
+    background-size: 1rem 1rem;
+    animation: progress-bar-stripes 1s linear infinite;
+}
+
+@keyframes progress-bar-stripes {
+    0% { background-position: 1rem 0; }
+    100% { background-position: 0 0; }
+}
+
+/* 工具提示增强 */
+.tooltip {
+    font-size: 0.875rem;
+}
+
+.tooltip-inner {
+    background: rgba(0, 0, 0, 0.9);
+    border-radius: var(--flow-border-radius);
+    padding: 0.5rem 0.75rem;
+    backdrop-filter: blur(10px);
+}
+
+/* 下拉菜单增强 */
+.dropdown-menu {
+    border: none;
+    border-radius: var(--flow-border-radius-lg);
+    box-shadow: var(--flow-shadow-lg);
+    padding: 0.5rem 0;
+    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+.dropdown-item {
+    padding: 0.5rem 1rem;
+    transition: var(--flow-transition-fast);
+    border-radius: var(--flow-border-radius);
+    margin: 0.125rem 0.5rem;
+}
+
+.dropdown-item:hover {
+    background: var(--flow-gradient-primary);
+    color: white;
+    transform: translateX(4px);
+}
+
+/* 分页器增强 */
+.pagination {
+    gap: 0.25rem;
+}
+
+.page-link {
+    border: none;
+    border-radius: var(--flow-border-radius);
+    padding: 0.5rem 0.75rem;
+    transition: var(--flow-transition);
+    color: var(--flow-primary);
+    background: white;
+    box-shadow: var(--flow-shadow-sm);
+}
+
+.page-link:hover {
+    background: var(--flow-gradient-primary);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: var(--flow-shadow);
+}
+
+.page-item.active .page-link {
+    background: var(--flow-gradient-wood);
+    border: none;
+    box-shadow: var(--flow-shadow);
 }

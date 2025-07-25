@@ -211,6 +211,16 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         "code": 2,  # 产品编码输入2个字符后开始过滤
     }
 
+    # 按照django-jazzmin v3.0.1要求的表单模板配置
+    jazzmin_form_tabs = [
+        ("基本信息", ["name", "code", "spu", "description"]),
+        ("价格信息", ["price_level_1", "price_level_2", "price_level_3", "price_level_4", "price_level_5"]),
+        ("库存信息", ["stock_quantity", "min_stock_level"]),
+        ("产品信息", ["width", "height", "depth", "weight", "color"]),
+        ("状态信息", ["is_active", "status"]),
+        ("时间信息", ["created_at", "updated_at"])
+    ]
+
     class Media:
         css = {
             'all': ('admin/css/sku_admin.css',)

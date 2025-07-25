@@ -1,13 +1,20 @@
-/**
+/*!
  * Flow项目 - Jazzmin自定义JavaScript
- * 严格按照django-jazzmin官方文档要求编写
- * 专注于整木定制产品管理功能增强
+ * 基于AdminLTE 3.2 & Bootstrap 5
+ * 严格按照django-jazzmin v3.0.1官方文档要求编写
  *
- * 功能包括：
- * - 主题切换支持
- * - 固定导航栏和侧边栏增强
+ * @version 3.0.1
+ * @author Flow Team
+ * @description 整木定制产品库管理系统专用脚本
+ *
+ * 功能模块：
+ * - 现代化主题系统 (支持自动暗色模式)
+ * - 响应式布局管理
+ * - Bootstrap 5模态框增强
+ * - 移动端手势支持
+ * - 性能监控和优化
  * - 产品管理专用功能
- * - 性能优化和用户体验提升
+ * - 无障碍访问支持
  */
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -92,22 +99,92 @@ function initFlowEnhancements() {
 }
 
 /**
- * 初始化Jazzmin主题增强功能
+ * 现代化主题管理系统
+ * 支持自动暗色模式检测和手动切换
  */
 function initJazzminThemeEnhancements() {
-    // 检测系统暗色模式偏好
-    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+    const themeManager = new ThemeManager();
+    themeManager.init();
+}
 
-    // 应用主题
-    applyThemeBasedOnPreference(prefersDarkMode.matches);
+/**
+ * 主题管理器类
+ */
+class ThemeManager {
+    constructor() {
+        this.themes = ['flatly', 'darkly', 'slate', 'simplex', 'sketchy'];
+        this.currentTheme = this.getStoredTheme() || 'flatly';
+        this.prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+        this.autoMode = this.getStoredAutoMode();
+    }
 
-    // 监听系统主题变化
-    prefersDarkMode.addEventListener('change', (e) => {
-        applyThemeBasedOnPreference(e.matches);
-    });
+    init() {
+        // 应用初始主题
+        this.applyTheme(this.currentTheme);
 
-    // 添加主题切换按钮（如果需要）
-    addThemeToggleButton();
+        // 监听系统主题变化
+        this.prefersDarkMode.addEventListener('change', (e) => {
+            if (this.autoMode) {
+                this.applyAutoTheme(e.matches);
+            }
+        });
+
+        // 添加主题控制器
+        this.addThemeControls();
+
+        // 初始化主题切换动画
+        this.initThemeTransitions();
+
+        console.log('🎨 主题管理器已初始化');
+    }
+
+    applyTheme(theme) {
+        const body = document.body;
+
+        // 移除所有主题类
+        this.themes.forEach(t => body.classList.remove(`theme-${t}`));
+
+        // 应用新主题
+        body.classList.add(`theme-${theme}`);
+        this.currentTheme = theme;
+
+        // 保存到本地存储
+        localStorage.setItem('jazzmin-theme', theme);
+
+        // 触发主题变化事件
+        this.dispatchThemeChangeEvent(theme);
+
+        console.log(`🎨 已切换到主题: ${theme}`);
+    }
+
+    applyAutoTheme(isDark) {
+        const theme = isDark ? 'darkly' : 'flatly';
+        this.applyTheme(theme);
+    }
+
+    getStoredTheme() {
+        return localStorage.getItem('jazzmin-theme');
+    }
+
+    getStoredAutoMode() {
+        return localStorage.getItem('jazzmin-auto-theme') === 'true';
+    }
+
+    setAutoMode(enabled) {
+        this.autoMode = enabled;
+        localStorage.setItem('jazzmin-auto-theme', enabled.toString());
+
+        if (enabled) {
+            this.applyAutoTheme(this.prefersDarkMode.matches);
+        }
+    }
+
+    dispatchThemeChangeEvent(theme) {
+        const event = new CustomEvent('themeChanged', {
+            detail: { theme, timestamp: Date.now() }
+        });
+        document.dispatchEvent(event);
+    }
 }
 
 /**
@@ -173,19 +250,111 @@ function toggleTheme() {
 }
 
 /**
- * 初始化固定布局支持
+ * 响应式布局管理器
  */
 function initFixedLayoutSupport() {
-    const body = document.body;
+    const layoutManager = new ResponsiveLayoutManager();
+    layoutManager.init();
+}
 
-    // 添加固定布局类
-    body.classList.add('layout-navbar-fixed', 'layout-fixed');
+/**
+ * 响应式布局管理器类
+ */
+class ResponsiveLayoutManager {
+    constructor() {
+        this.breakpoints = {
+            xs: 0,
+            sm: 576,
+            md: 768,
+            lg: 992,
+            xl: 1200,
+            xxl: 1400
+        };
+        this.currentBreakpoint = this.getCurrentBreakpoint();
+        this.isMobile = this.currentBreakpoint === 'xs' || this.currentBreakpoint === 'sm';
+        this.isTablet = this.currentBreakpoint === 'md';
+    }
 
-    // 调整内容区域以适应固定导航栏和侧边栏
-    adjustLayoutForFixedElements();
+    init() {
+        // 设置初始布局
+        this.setupInitialLayout();
 
-    // 监听窗口大小变化
-    window.addEventListener('resize', debounce(adjustLayoutForFixedElements, 250));
+        // 监听窗口大小变化
+        window.addEventListener('resize', this.debounce(this.handleResize.bind(this), 250));
+
+        // 初始化移动端手势
+        if (this.isMobile) {
+            this.initMobileGestures();
+        }
+
+        // 初始化键盘导航
+        this.initKeyboardNavigation();
+
+        console.log('📱 响应式布局管理器已初始化');
+    }
+
+    setupInitialLayout() {
+        const body = document.body;
+
+        // 添加布局类
+        body.classList.add('layout-navbar-fixed');
+
+        if (!this.isMobile) {
+            body.classList.add('layout-fixed');
+        }
+
+        // 调整布局
+        this.adjustLayout();
+    }
+
+    handleResize() {
+        const newBreakpoint = this.getCurrentBreakpoint();
+        const wasMobile = this.isMobile;
+
+        this.currentBreakpoint = newBreakpoint;
+        this.isMobile = newBreakpoint === 'xs' || newBreakpoint === 'sm';
+        this.isTablet = newBreakpoint === 'md';
+
+        // 如果从移动端切换到桌面端或反之
+        if (wasMobile !== this.isMobile) {
+            this.handleBreakpointChange();
+        }
+
+        this.adjustLayout();
+    }
+
+    getCurrentBreakpoint() {
+        const width = window.innerWidth;
+
+        if (width >= this.breakpoints.xxl) return 'xxl';
+        if (width >= this.breakpoints.xl) return 'xl';
+        if (width >= this.breakpoints.lg) return 'lg';
+        if (width >= this.breakpoints.md) return 'md';
+        if (width >= this.breakpoints.sm) return 'sm';
+        return 'xs';
+    }
+
+    handleBreakpointChange() {
+        const body = document.body;
+
+        if (this.isMobile) {
+            body.classList.remove('layout-fixed');
+            this.initMobileGestures();
+        } else {
+            body.classList.add('layout-fixed');
+            this.destroyMobileGestures();
+        }
+
+        // 触发断点变化事件
+        const event = new CustomEvent('breakpointChanged', {
+            detail: {
+                breakpoint: this.currentBreakpoint,
+                isMobile: this.isMobile,
+                isTablet: this.isTablet
+            }
+        });
+        document.dispatchEvent(event);
+    }
 }
 
 /**
