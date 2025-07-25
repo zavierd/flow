@@ -11,7 +11,7 @@
    首页布局优化
    ============================================================================= */
 
-/* 隐藏多余的搜索框 - 更强力的CSS选择器 */
+/* 彻底隐藏多余的搜索框 - 使用多种选择器确保兼容性 */
 .navbar .navbar-nav .nav-item:nth-child(n+2):has(input[type="search"]) {
     display: none !important;
 }
@@ -22,6 +22,21 @@
 
 /* 通用方式隐藏多余搜索框 */
 .navbar .navbar-nav .nav-item:has(.form-control) ~ .nav-item:has(.form-control) {
+    display: none !important;
+}
+
+/* 强制隐藏所有搜索框，除了第一个 */
+.navbar .navbar-nav .nav-item:has(.form-control):not(:first-of-type) {
+    display: none !important;
+}
+
+/* 针对特定的搜索框ID或类名 */
+.navbar .navbar-nav .nav-item:has(input[placeholder*="搜索 Sku"]) {
+    display: none !important;
+}
+
+/* 使用属性选择器隐藏 */
+.navbar .navbar-nav .nav-item:has(input[name*="q"]):not(:first-child) {
     display: none !important;
 }
 

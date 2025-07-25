@@ -568,14 +568,4 @@ JAZZMIN_UI_TWEAKS = {
     "sidebar_nav_compact_style": True,  # 紧凑型侧边栏
     "sidebar_nav_legacy_style": False,  # 不使用旧版样式
     "sidebar_nav_flat_style": True,  # 扁平化样式
-
-    #############
-    # 自定义样式 #
-    #############
-    "custom_css": {
-        "all": ("admin/css/custom-jazzmin.css",)
-    },
-    "custom_js": {
-        "all": ("admin/js/custom-jazzmin.js",)
-    },
 }
