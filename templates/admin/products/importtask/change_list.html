@@ -1,0 +1,158 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+.import-actions {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.import-actions h3 {
+    margin: 0 0 15px 0;
+    font-size: 1.4em;
+    font-weight: 600;
+}
+
+.import-actions p {
+    margin: 0 0 20px 0;
+    opacity: 0.9;
+    line-height: 1.5;
+}
+
+.import-buttons {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.import-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+.import-btn:hover {
+    background: rgba(255,255,255,0.3);
+    color: white;
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.import-btn.primary {
+    background: #28a745;
+    border-color: #28a745;
+    font-size: 1.1em;
+    padding: 15px 30px;
+}
+
+.import-btn.primary:hover {
+    background: #218838;
+    border-color: #218838;
+}
+
+.import-btn .icon {
+    font-size: 1.2em;
+}
+
+.quick-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.stat-card {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 6px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.stat-number {
+    font-size: 1.8em;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 0.9em;
+    opacity: 0.8;
+}
+
+@media (max-width: 768px) {
+    .import-buttons {
+        flex-direction: column;
+    }
+    
+    .import-btn {
+        justify-content: center;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content_title %}
+<div class="import-actions">
+    <h3>🚀 产品数据导入中心</h3>
+    <p>选择适合您的导入方式，快速批量导入产品数据到系统中</p>
+    
+    <div class="import-buttons">
+        <a href="{% url 'admin:products_importtask_sample_import' %}" class="import-btn primary">
+            <span class="icon">🚀</span>
+            <span>样本册导入 3.0</span>
+        </a>
+        <a href="/admin/products/ai-data/import/" class="import-btn">
+            <span class="icon">🤖</span>
+            <span>AI数据导入</span>
+        </a>
+        <a href="/admin/products/royana-import/" class="import-btn">
+            <span class="icon">📋</span>
+            <span>传统格式导入</span>
+        </a>
+    </div>
+    
+    <div class="quick-stats">
+        <div class="stat-card">
+            <div class="stat-number">{{ cl.result_count }}</div>
+            <div class="stat-label">导入任务</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ completed_count|default:0 }}</div>
+            <div class="stat-label">已完成</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ processing_count|default:0 }}</div>
+            <div class="stat-label">处理中</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ failed_count|default:0 }}</div>
+            <div class="stat-label">失败</div>
+        </div>
+    </div>
+</div>
+
+{{ block.super }}
+{% endblock %}
+
+{% block result_list %}
+<div style="margin-top: 20px;">
+    <h2>📋 导入任务历史</h2>
+    {{ block.super }}
+</div>
+{% endblock %}

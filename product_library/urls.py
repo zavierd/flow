@@ -78,6 +78,16 @@ urlpatterns = [
     # 数据清理工具（在admin路径下）
     path('admin/clear-data-tool/', product_views.clear_data_tool_view, name='clear_data_tool'),
 
+    # 系统状态监控
+    path('admin/system-status/', product_views.system_status_view, name='system_status'),
+    path('admin/system-status-api/', product_views.system_status_api, name='system_status_api'),
+
+    # 智能学习中心
+    path('admin/intelligent-attribute-dashboard/', TemplateView.as_view(
+        template_name='admin/products/intelligent_attribute/dashboard.html',
+        extra_context={'title': '智能属性学习仪表板', 'has_permission': True}
+    ), name='intelligent_attribute_dashboard'),
+
     # 独立的清理工具页面
     path('clear-data/', TemplateView.as_view(template_name='clear_data.html'), name='clear_data_page'),
 

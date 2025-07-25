@@ -92,7 +92,7 @@ class DataPreprocessor:
                 if key == '产品描述':
                     cleaned_value = self._process_description(cleaned_value)
 
-                # 处理价格字段：去除逗号，转换数字
+                # 处理价格字段：去除逗号，转换数字，智能处理'-'
                 elif key in ['价格等级I', '价格等级II', '价格等级III', '价格等级IV', '价格等级V']:
                     cleaned_value = self._process_price_string(cleaned_value)
 
@@ -165,20 +165,96 @@ class DataPreprocessor:
             return 0.0
 
     def _validate_basic_data(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """基础数据验证"""
+        """基础数据验证（增强版）"""
         validated = data.copy()
 
         # 必填字段检查
         required_fields = ['产品描述', '产品编码']
         for field in required_fields:
-            if not validated.get(field):
+            value = validated.get(field)
+            if not value:
                 raise ValueError(f"必填字段 {field} 不能为空")
 
-        # 数据合理性检查
-        if validated.get('宽度', 0) <= 0:
-            raise ValueError("产品宽度必须大于0")
+        # 智能尺寸验证：尝试从产品描述中提取尺寸信息
+        width = validated.get('宽度', 0)
+        height = validated.get('高度', 0)
+        depth = validated.get('深度', 0)
+
+        # 如果宽度为0，尝试从产品描述中提取
+        if width <= 0:
+            extracted_dimensions = self._extract_dimensions_from_description(
+                validated.get('产品描述', '')
+            )
+            if extracted_dimensions.get('width'):
+                validated['宽度'] = extracted_dimensions['width']
+                width = extracted_dimensions['width']
+
+        # 如果高度为0，尝试从产品描述中提取
+        if height <= 0:
+            extracted_dimensions = self._extract_dimensions_from_description(
+                validated.get('产品描述', '')
+            )
+            if extracted_dimensions.get('height'):
+                validated['高度'] = extracted_dimensions['height']
+                height = extracted_dimensions['height']
+
+        # 如果深度为0，尝试从产品描述中提取
+        if depth <= 0:
+            extracted_dimensions = self._extract_dimensions_from_description(
+                validated.get('产品描述', '')
+            )
+            if extracted_dimensions.get('depth'):
+                validated['深度'] = extracted_dimensions['depth']
+                depth = extracted_dimensions['depth']
+
+        # 灵活的尺寸验证：至少需要有一个有效尺寸
+        valid_dimensions = sum([1 for dim in [width, height, depth] if dim > 0])
+        if valid_dimensions == 0:
+            raise ValueError("产品必须至少有一个有效的尺寸信息（宽度、高度或深度）")
 
         return validated
+
+    def _extract_dimensions_from_description(self, description: str) -> Dict[str, float]:
+        """从产品描述中提取尺寸信息"""
+        dimensions = {'width': 0, 'height': 0, 'depth': 0}
+
+        if not description:
+            return dimensions
+
+        import re
+
+        # 匹配各种尺寸格式
+        patterns = [
+            # H.2150 D.630 格式
+            r'H\.(\d+(?:\.\d+)?)\s*D\.(\d+(?:\.\d+)?)',
+            # W.xxx H.xxx D.xxx 格式
+            r'W\.(\d+(?:\.\d+)?)\s*H\.(\d+(?:\.\d+)?)\s*D\.(\d+(?:\.\d+)?)',
+            # 宽xxx高xxx深xxx 格式
+            r'宽(\d+(?:\.\d+)?)\s*高(\d+(?:\.\d+)?)\s*深(\d+(?:\.\d+)?)',
+            # W:xxx H:xxx D:xxx 格式
+            r'W:(\d+(?:\.\d+)?)\s*H:(\d+(?:\.\d+)?)\s*D:(\d+(?:\.\d+)?)',
+        ]
+
+        for pattern in patterns:
+            match = re.search(pattern, description, re.IGNORECASE)
+            if match:
+                groups = match.groups()
+
+                if len(groups) == 2:  # H.xxx D.xxx 格式
+                    dimensions['height'] = float(groups[0]) / 10  # 转换为cm
+                    dimensions['depth'] = float(groups[1]) / 10   # 转换为cm
+                elif len(groups) == 3:  # W.xxx H.xxx D.xxx 格式
+                    dimensions['width'] = float(groups[0]) / 10   # 转换为cm
+                    dimensions['height'] = float(groups[1]) / 10  # 转换为cm
+                    dimensions['depth'] = float(groups[2]) / 10   # 转换为cm
+
+                break
+
+        # 记录提取结果
+        if any(dimensions.values()):
+            logger.info(f"从描述中提取尺寸: {dimensions}")
+
+        return dimensions
 
     def _process_description(self, description: str) -> str:
         """处理产品描述 - 分离中英文信息"""

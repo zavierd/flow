@@ -152,6 +152,24 @@ class ProductsPricingRule(BaseModel, CreatedByMixin):
     def priority(self):
         """返回规则优先级，SKU专属规则优先级更高"""
         return 10 if self.sku else 5
+
+    def is_effective(self):
+        """检查规则是否在有效期内"""
+        from django.utils import timezone
+
+        # 检查是否激活
+        if not self.is_active:
+            return False
+
+        # 检查生效日期
+        if self.effective_date > timezone.now().date():
+            return False
+
+        # 检查失效日期
+        if self.expiry_date and self.expiry_date <= timezone.now().date():
+            return False
+
+        return True
     
     def clean(self):
         """模型验证"""
@@ -358,6 +376,14 @@ class ProductsDimension(BaseModel, CreatedByMixin):
         verbose_name="是否关键尺寸",
         db_comment="是否为影响定价的关键尺寸",
         help_text="是否为影响定价的关键尺寸"
+    )
+
+    description = models.TextField(
+        blank=True,
+        default='',
+        verbose_name="描述",
+        db_comment="尺寸的详细描述和说明",
+        help_text="尺寸的详细描述和说明"
     )
 
     class Meta:

@@ -1,0 +1,287 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+.result-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.result-summary {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.result-summary h3 {
+    margin-top: 0;
+    color: #495057;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.stat-card {
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.success { color: #28a745; }
+.danger { color: #dc3545; }
+.info { color: #17a2b8; }
+.warning { color: #ffc107; }
+
+.section {
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.section h4 {
+    margin-top: 0;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 0.5rem;
+}
+
+.error-list {
+    list-style: none;
+    padding: 0;
+}
+
+.error-item {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.metadata-display {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    text-decoration: none;
+    display: inline-block;
+    margin-right: 0.5rem;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    color: white;
+}
+
+.btn-success {
+    background-color: #28a745;
+    color: white;
+}
+
+.brand-badge {
+    background-color: #17a2b8;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: bold;
+}
+
+.status-completed {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.status-failed {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.status-processing {
+    background-color: #fff3cd;
+    color: #856404;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-container">
+    <h1>{{ title }}</h1>
+    
+    <!-- 任务基本信息 -->
+    <div class="result-summary">
+        <h3>📊 导入任务信息</h3>
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>任务名称：</strong>{{ task.name }}</p>
+                <p><strong>创建时间：</strong>{{ task.created_at|date:"Y-m-d H:i:s" }}</p>
+                <p><strong>创建用户：</strong>{{ task.created_by.username|default:"未知" }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>任务状态：</strong>
+                    <span class="status-badge status-{{ task.status }}">
+                        {% if task.status == 'completed' %}✅ 已完成
+                        {% elif task.status == 'failed' %}❌ 失败
+                        {% elif task.status == 'processing' %}⏳ 处理中
+                        {% else %}⏸️ {{ task.status }}
+                        {% endif %}
+                    </span>
+                </p>
+                {% if task.result_summary.brand_code %}
+                <p><strong>品牌：</strong>
+                    <span class="brand-badge">{{ task.result_summary.brand_code|upper }}</span>
+                </p>
+                {% endif %}
+                <p><strong>版本：</strong>{{ task.result_summary.version|default:"3.0" }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导入统计 -->
+    {% if task.result_summary.stats %}
+    <div class="section">
+        <h4>📈 导入统计</h4>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number info">{{ task.result_summary.stats.total_rows|default:0 }}</div>
+                <div class="stat-label">总行数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number info">{{ task.result_summary.stats.parsed_rows|default:0 }}</div>
+                <div class="stat-label">解析成功</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number info">{{ task.result_summary.stats.analyzed_rows|default:0 }}</div>
+                <div class="stat-label">AI分析成功</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number success">{{ task.result_summary.stats.imported_rows|default:0 }}</div>
+                <div class="stat-label">导入成功</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number danger">{{ task.result_summary.stats.error_rows|default:0 }}</div>
+                <div class="stat-label">失败数量</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- 错误信息 -->
+    {% if task.error_message or task.metadata.stats.errors %}
+    <div class="section">
+        <h4>⚠️ 错误信息</h4>
+        
+        {% if task.error_message %}
+        <div class="error-item">
+            <strong>任务错误：</strong>{{ task.error_message }}
+        </div>
+        {% endif %}
+        
+        {% if task.result_summary.stats.errors %}
+        <ul class="error-list">
+            {% for error in task.result_summary.stats.errors %}
+            <li class="error-item">
+                <strong>{{ error.type|default:"错误" }}：</strong>
+                {% if error.code %}[{{ error.code }}] {% endif %}
+                {{ error.message }}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- 导入结果详情 -->
+    {% if task.result_summary.import_result %}
+    <div class="section">
+        <h4>📋 导入结果详情</h4>
+        <div class="metadata-display">{{ task.result_summary.import_result|pprint }}</div>
+    </div>
+    {% endif %}
+
+    <!-- 完整元数据 -->
+    {% if task.result_summary %}
+    <div class="section">
+        <h4>🔧 完整元数据</h4>
+        <details>
+            <summary>点击查看完整元数据</summary>
+            <div class="metadata-display">{{ task.result_summary|pprint }}</div>
+        </details>
+    </div>
+    {% endif %}
+    
+    <!-- 操作按钮 -->
+    <div class="section">
+        <h4>🛠️ 操作</h4>
+        <a href="{% url 'admin:products_importtask_sample_import' %}" class="btn btn-primary">
+            🚀 新建导入
+        </a>
+        <a href="{% url 'admin:products_importtask_changelist' %}" class="btn btn-secondary">
+            📋 返回列表
+        </a>
+        {% if task.status == 'completed' %}
+        <a href="{% url 'admin:products_spu_changelist' %}" class="btn btn-success">
+            📦 查看产品
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 如果任务状态是处理中，每5秒刷新一次页面
+    {% if task.status == 'processing' %}
+    setTimeout(function() {
+        location.reload();
+    }, 5000);
+    {% endif %}
+});
+</script>
+{% endblock %}

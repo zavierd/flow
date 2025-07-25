@@ -41,15 +41,17 @@ class RelationBuilder:
                 logger.debug(f"🏷️ SKU {sku.code}: 创建属性 {attributes_created}个")
 
             # 智能属性处理（处理未定义的属性）
-            logger.error(f"🤖 行{context.row_number}: 启动智能属性识别和处理...")  # 临时改为ERROR确保能看到
+            logger.info(f"🤖 行{context.row_number}: 启动智能属性识别和处理...")
             try:
                 smart_attributes_created = self._process_smart_attributes(context)
                 total_attributes_created += smart_attributes_created
-                logger.error(f"🤖 行{context.row_number}: 智能属性处理完成，创建 {smart_attributes_created} 个属性")
+                logger.info(f"🤖 行{context.row_number}: 智能属性处理完成，创建 {smart_attributes_created} 个属性")
             except Exception as e:
                 logger.error(f"❌ 行{context.row_number}: 智能属性处理异常: {str(e)}")
                 import traceback
                 logger.error(f"详细错误: {traceback.format_exc()}")
+                # 不要重新抛出异常，让导入继续进行
+                logger.warning(f"智能属性处理失败，但继续导入流程")
 
             # 记录处理指标
             processing_time = time.time() - start_time

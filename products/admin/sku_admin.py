@@ -9,11 +9,9 @@ from django.utils.html import format_html
 from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django import forms
-from django.http import HttpResponseRedirect
-from django.shortcuts import render
-from django.urls import path, reverse
+from django.db import IntegrityError
 
-from ..models import SKU, SKUAttributeValue, Attribute, AttributeValue, ProductImage, ProductsDimension, ProductsPricingRule
+from ..models import SKU, SKUAttributeValue, Attribute, AttributeValue, ProductImage, ProductsDimension, ProductsPricingRule, SPU
 from .base import BaseModelAdmin
 from .filters import ActiveFilter, DateRangeFilter, SeriesFilter, WidthFilter
 from .mixins import BulkActionMixin, DisplayMixin
@@ -71,54 +69,6 @@ class SKUAttributeValueForm(forms.ModelForm):
         
         return cleaned_data
 
-
-class BulkStatusUpdateForm(forms.Form):
-    """批量状态更新表单"""
-
-    STATUS_CHOICES = [
-        ('active', '在售'),
-        ('inactive', '停售'),
-        ('out_of_stock', '缺货'),
-        ('discontinued', '停产'),
-        ('pre_order', '预售'),
-    ]
-
-    new_status = forms.ChoiceField(
-        choices=STATUS_CHOICES,
-        label='新状态',
-        help_text='选择要批量设置的新状态'
-    )
-
-    update_stock = forms.BooleanField(
-        required=False,
-        label='同时更新库存',
-        help_text='勾选此项可以同时设置库存数量'
-    )
-
-    stock_quantity = forms.IntegerField(
-        required=False,
-        min_value=0,
-        label='库存数量',
-        help_text='当勾选"同时更新库存"时，设置的库存数量'
-    )
-
-    reason = forms.CharField(
-        max_length=200,
-        required=False,
-        widget=forms.Textarea(attrs={'rows': 3}),
-        label='变更原因',
-        help_text='可选：记录状态变更的原因'
-    )
-
-    def clean(self):
-        cleaned_data = super().clean()
-        update_stock = cleaned_data.get('update_stock')
-        stock_quantity = cleaned_data.get('stock_quantity')
-
-        if update_stock and stock_quantity is None:
-            raise forms.ValidationError('勾选"同时更新库存"时，必须填写库存数量')
-
-        return cleaned_data
 
 
 class SKUAttributeValueInline(admin.TabularInline):
@@ -216,17 +166,17 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     inlines = [SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
     actions = [
         'sync_from_spu_action',
-        'bulk_update_status_action',
-        'bulk_set_active_action',
-        'bulk_set_inactive_action',
-        'bulk_set_out_of_stock_action'
+        'make_active',
+        'make_inactive',
+        'make_out_of_stock',
+        'make_discontinued'
     ]
     
     class Media:
         css = {
-            'all': ('admin/css/sku_admin.css', 'admin/css/sku_bulk_actions.css')
+            'all': ('admin/css/sku_admin.css',)
         }
-        js = ('admin/js/enhanced_admin.js', 'admin/js/sku_dimension_sync.js', 'admin/js/sku_bulk_actions.js')
+        js = ('admin/js/enhanced_admin.js', 'admin/js/sku_dimension_sync.js')
     
     fieldsets = (
         ('基本信息', {
@@ -474,7 +424,7 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
                     custom_unit=template.custom_unit,
                     tolerance=template.tolerance,
                     is_key_dimension=template.is_key_dimension,
-                    description=template.description,
+                    description=f"从SPU模板同步: {template.get_dimension_type_display()}",
                     created_by=getattr(request, 'user', None) if hasattr(self, 'request') else None
                 )
                 print(f"  同步尺寸: {template.get_dimension_type_display()} = {template.default_value}{template.get_display_unit()}")
@@ -492,28 +442,32 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
             existing_rule = ProductsPricingRule.objects.filter(
                 spu=sku.spu,
                 sku=sku,
-                name=spu_rule.name,
-                rule_type=spu_rule.rule_type
+                rule_type=spu_rule.rule_type,
+                threshold_value=spu_rule.threshold_value
             ).first()
             
             if not existing_rule:
-                ProductsPricingRule.objects.create(
-                    spu=sku.spu,
-                    sku=sku,
-                    name=f"{spu_rule.name} (SKU专属)",
-                    rule_type=spu_rule.rule_type,
-                    threshold_value=spu_rule.threshold_value,
-                    price_increment=spu_rule.price_increment,
-                    unit_increment=spu_rule.unit_increment,
-                    calculation_method=spu_rule.calculation_method,
-                    multiplier=spu_rule.multiplier,
-                    max_increment=spu_rule.max_increment,
-                    effective_date=spu_rule.effective_date,
-                    expiry_date=spu_rule.expiry_date,
-                    is_active=spu_rule.is_active,
-                    description=f"从SPU规则自动同步: {spu_rule.name}"
-                )
-                print(f"  同步加价规则: {spu_rule.name} -> {spu_rule.name} (SKU专属)")
+                try:
+                    ProductsPricingRule.objects.create(
+                        spu=sku.spu,
+                        sku=sku,
+                        name=f"{spu_rule.name} (SKU专属)",
+                        rule_type=spu_rule.rule_type,
+                        threshold_value=spu_rule.threshold_value,
+                        price_increment=spu_rule.price_increment,
+                        unit_increment=spu_rule.unit_increment,
+                        calculation_method=spu_rule.calculation_method,
+                        multiplier=spu_rule.multiplier,
+                        max_increment=spu_rule.max_increment,
+                        effective_date=spu_rule.effective_date,
+                        expiry_date=spu_rule.expiry_date,
+                        is_active=spu_rule.is_active
+                    )
+                    print(f"  同步加价规则: {spu_rule.name} -> {spu_rule.name} (SKU专属)")
+                except IntegrityError:
+                    print(f"  跳过重复规则: {spu_rule.name} (已存在相同的规则类型和阈值)")
+            else:
+                print(f"  规则已存在: {spu_rule.name} -> {existing_rule.name}")
         
         print(f"同步完成：SPU '{sku.spu.name}' -> SKU '{sku.name}'")
 
@@ -544,98 +498,45 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     
     sync_from_spu_action.short_description = "🔄 从SPU同步属性、尺寸和规则"
 
-    def get_urls(self):
-        """添加自定义URL"""
-        urls = super().get_urls()
-        custom_urls = [
-            path(
-                'bulk-status-update/',
-                self.admin_site.admin_view(self.bulk_status_update_view),
-                name='products_sku_bulk_status_update',
-            ),
-        ]
-        return custom_urls + urls
-
-    def bulk_update_status_action(self, request, queryset):
-        """批量更新状态 - 高级选项"""
-        selected = queryset.values_list('pk', flat=True)
-        return HttpResponseRedirect(
-            reverse('admin:products_sku_bulk_status_update') +
-            f'?ids={",".join(str(pk) for pk in selected)}'
-        )
-    bulk_update_status_action.short_description = "📝 批量修改状态（高级）"
-
-    def bulk_status_update_view(self, request):
-        """批量状态更新视图"""
-        if request.method == 'POST':
-            form = BulkStatusUpdateForm(request.POST)
-            if form.is_valid():
-                ids = request.POST.get('ids', '').split(',')
-                if ids and ids[0]:
-                    queryset = SKU.objects.filter(pk__in=ids)
-
-                    new_status = form.cleaned_data['new_status']
-                    update_stock = form.cleaned_data['update_stock']
-                    stock_quantity = form.cleaned_data['stock_quantity']
-                    reason = form.cleaned_data['reason']
-
-                    updated_count = 0
-                    for sku in queryset:
-                        sku.status = new_status
-                        if update_stock:
-                            sku.stock_quantity = stock_quantity
-                        sku.save()
-                        updated_count += 1
-
-                    # 记录操作日志
-                    status_display = dict(form.STATUS_CHOICES)[new_status]
-                    message = f'批量更新了 {updated_count} 个SKU的状态为"{status_display}"'
-                    if update_stock:
-                        message += f'，库存设置为 {stock_quantity}'
-                    if reason:
-                        message += f'。原因：{reason}'
-
-                    self.message_user(request, message)
-                    return HttpResponseRedirect(reverse('admin:products_sku_changelist'))
-        else:
-            ids = request.GET.get('ids', '')
-            form = BulkStatusUpdateForm(initial={'ids': ids})
-
-        # 获取选中的SKU信息
-        if request.GET.get('ids'):
-            ids = request.GET.get('ids').split(',')
-            selected_skus = SKU.objects.filter(pk__in=ids).select_related('spu', 'brand')
-        else:
-            selected_skus = SKU.objects.none()
-
-        context = {
-            'form': form,
-            'selected_skus': selected_skus,
-            'ids': request.GET.get('ids', ''),
-            'title': '批量修改SKU状态',
-            'opts': self.model._meta,
-            'has_view_permission': self.has_view_permission(request),
-        }
-
-        return render(request, 'admin/products/sku/bulk_status_update.html', context)
-
-    def bulk_set_active_action(self, request, queryset):
-        """批量设置为在售"""
+    def make_active(self, request, queryset):
+        """批量设置为在售状态"""
         updated = queryset.update(status='active')
-        self.message_user(request, f'成功将 {updated} 个SKU设置为在售状态')
-    bulk_set_active_action.short_description = "✅ 批量设置为在售"
+        self.message_user(
+            request,
+            f'成功将 {updated} 个SKU设置为在售状态',
+            messages.SUCCESS
+        )
+    make_active.short_description = "设置为在售状态"
 
-    def bulk_set_inactive_action(self, request, queryset):
-        """批量设置为停售"""
+    def make_inactive(self, request, queryset):
+        """批量设置为停售状态"""
         updated = queryset.update(status='inactive')
-        self.message_user(request, f'成功将 {updated} 个SKU设置为停售状态')
-    bulk_set_inactive_action.short_description = "⏸️ 批量设置为停售"
+        self.message_user(
+            request,
+            f'成功将 {updated} 个SKU设置为停售状态',
+            messages.SUCCESS
+        )
+    make_inactive.short_description = "设置为停售状态"
 
-    def bulk_set_out_of_stock_action(self, request, queryset):
-        """批量设置为缺货"""
+    def make_out_of_stock(self, request, queryset):
+        """批量设置为缺货状态"""
         updated = queryset.update(status='out_of_stock', stock_quantity=0)
-        self.message_user(request, f'成功将 {updated} 个SKU设置为缺货状态，库存已清零')
-    bulk_set_out_of_stock_action.short_description = "📦 批量设置为缺货"
+        self.message_user(
+            request,
+            f'成功将 {updated} 个SKU设置为缺货状态，库存已清零',
+            messages.WARNING
+        )
+    make_out_of_stock.short_description = "设置为缺货状态"
+
+    def make_discontinued(self, request, queryset):
+        """批量设置为停产状态"""
+        updated = queryset.update(status='discontinued')
+        self.message_user(
+            request,
+            f'成功将 {updated} 个SKU设置为停产状态',
+            messages.INFO
+        )
+    make_discontinued.short_description = "设置为停产状态"
 
 
 @admin.register(SKUAttributeValue)

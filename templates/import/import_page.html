@@ -911,6 +911,99 @@
             }
         }
 
+        // 检测Markdown表格分隔行 - 增强版本
+        function isMarkdownSeparatorLine(line) {
+            line = line.trim();
+
+            // 冗余检测1: 简单字符串包含检测
+            const simpleSeparatorIndicators = [
+                '---', ':---', '---:', ':---:',  // 标准分隔符
+                '--', ':--', '--:', ':--:',      // 短分隔符
+                '-', ':-', '-:', ':-:'           // 最短分隔符
+            ];
+
+            const hasSeparatorIndicator = simpleSeparatorIndicators.some(indicator => line.includes(indicator));
+
+            // 冗余检测2: 检查是否主要由 |、-、: 和空格组成
+            const separatorChars = new Set(['|', '-', ':', ' ', '\t']);
+            const lineChars = new Set(line);
+            const nonSeparatorChars = [...lineChars].filter(c => !separatorChars.has(c));
+            const isMostlySeparatorChars = nonSeparatorChars.length <= 1; // 允许1个其他字符的容错
+
+            // 如果既没有分隔符指示符，也不主要由分隔符字符组成，直接返回false
+            if (!hasSeparatorIndicator && !isMostlySeparatorChars) {
+                return false;
+            }
+
+            // 必须以|开头和结尾
+            if (!line.startsWith('|') || !line.endsWith('|')) {
+                return false;
+            }
+
+            // 移除首尾的|
+            const content = line.slice(1, -1);
+            const cells = content.split('|');
+
+            // 冗余检测3: 如果单元格数量合理且大部分单元格都是短横线，认为是分隔行
+            if (cells.length >= 2) {
+                let dashCells = 0;
+                for (const cell of cells) {
+                    const cellContent = cell.trim();
+                    if (!cellContent) continue; // 空单元格
+
+                    // 检查是否主要由短横线和冒号组成
+                    const cellChars = new Set(cellContent);
+                    const allowedChars = new Set(['-', ':', ' ', '\t']);
+                    const hasOnlyAllowedChars = [...cellChars].every(c => allowedChars.has(c));
+
+                    if (hasOnlyAllowedChars && cellContent.includes('-')) {
+                        dashCells++;
+                    }
+                }
+
+                // 如果超过一半的非空单元格都是短横线格式，认为是分隔行
+                const nonEmptyCells = cells.filter(c => c.trim()).length;
+                if (nonEmptyCells > 0 && dashCells / nonEmptyCells >= 0.5) {
+                    return true;
+                }
+            }
+
+            // 精确模式检测
+            const separatorPatterns = [
+                /^-+$/,           // - 或 -- 或 --- 或更多短横线
+                /^:-+$/,          // :- 或 :-- 或 :--- 左对齐
+                /^-+:$/,          // -: 或 --: 或 ---: 右对齐
+                /^:-+:$/,         // :-: 或 :--: 或 :---: 居中对齐
+                /^\s*-+\s*$/,     // 带空格的短横线
+                /^\s*:-+\s*$/,    // 带空格的左对齐
+                /^\s*-+:\s*$/,    // 带空格的右对齐
+                /^\s*:-+:\s*$/    // 带空格的居中对齐
+            ];
+
+            if (cells.length < 2) {
+                return false;
+            }
+
+            let validSeparatorCells = 0;
+            for (const cell of cells) {
+                const trimmedCell = cell.trim();
+
+                if (!trimmedCell) { // 空单元格也算有效
+                    validSeparatorCells++;
+                    continue;
+                }
+
+                // 检查是否匹配任何分隔行模式
+                const isSeparatorCell = separatorPatterns.some(pattern => pattern.test(trimmedCell));
+                if (isSeparatorCell) {
+                    validSeparatorCells++;
+                }
+            }
+
+            // 如果大部分单元格都符合分隔行格式，认为是分隔行
+            return cells.length > 0 && validSeparatorCells / cells.length >= 0.8; // 80%的容错率
+        }
+
         // 解析Markdown表格 - 更健壮的版本
         function parseMarkdownTable(markdownData) {
             try {
@@ -927,8 +1020,8 @@
                         continue;
                     }
 
-                    // 跳过分隔行（包含 --- 的行）
-                    if (line.includes('---') || line.includes(':---')) {
+                    // 跳过分隔行（更精确的检测）
+                    if (isMarkdownSeparatorLine(line)) {
                         console.log(`跳过分隔行 ${i+1}:`, line);
                         continue;
                     }

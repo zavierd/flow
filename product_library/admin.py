@@ -129,6 +129,7 @@ admin_site = ProductLibraryAdminSite(name='custom_admin')  # 修复：使用唯�
 
 # 重新注册所有模型到自定义站点
 from products.admin import *
+from products.admin.import_v3_admin import ImportTaskV3Admin
 from products.models import (
     Category, Brand, Attribute, AttributeValue, SPU, SPUAttribute, SKU, SKUAttributeValue, 
     ProductImage, ProductsPricingRule, ProductsDimension, 
@@ -149,7 +150,7 @@ admin_site.register(ProductsPricingRule, ProductsPricingRuleAdmin)
 admin_site.register(ProductsDimension, ProductsDimensionAdmin)
 
 # 注册导入功能模型
-admin_site.register(ImportTask, ImportTaskAdmin)
+admin_site.register(ImportTask, ImportTaskV3Admin)  # 使用V3版本的Admin
 admin_site.register(ImportError, ImportErrorAdmin)
 admin_site.register(ImportTemplate, ImportTemplateAdmin)
 

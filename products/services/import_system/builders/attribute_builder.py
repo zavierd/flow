@@ -29,9 +29,8 @@ class AttributeBuilder:
             # 1. 准备属性数据
             attribute_data = self._prepare_attribute_data(context)
 
-            # 2. 批量创建属性
-            with transaction.atomic():
-                prepared_attributes = self._batch_create_attributes(attribute_data)
+            # 2. 批量创建属性（移除嵌套事务，使用外层事务）
+            prepared_attributes = self._batch_create_attributes(attribute_data)
 
             # 3. 存储到上下文
             context.prepared_attributes = prepared_attributes

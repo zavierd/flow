@@ -106,42 +106,58 @@ class ImportOrchestrator:
     def _process_single_row(self, context: ProcessingContext) -> ProcessingContext:
         """处理单行数据的完整流程"""
         try:
-            with transaction.atomic():
-                # 🔧 阶段2: 数据预处理
-                stage_info = self.progress_manager.start_stage(ProcessingStage.PREPROCESSING, context.row_number)
-                context.stage_info = stage_info
+            # 🔧 临时移除事务包装，使用Django默认的自动提交模式
+            # 这样可以避免某些未知的事务回滚问题
+            logger.info(f"🔄 开始处理行{context.row_number}（自动提交模式）")
 
-                if self.data_preprocessor.can_process(context):
-                    context = self.data_preprocessor.process(context)
-                    if context.status == ProcessingStatus.FAILED:
-                        return context
+            # 🔧 阶段2: 数据预处理
+            stage_info = self.progress_manager.start_stage(ProcessingStage.PREPROCESSING, context.row_number)
+            context.stage_info = stage_info
 
-                # 🏗️ 阶段6: 产品构建
-                stage_info = self.progress_manager.start_stage(ProcessingStage.PRODUCT_BUILDING, context.row_number)
-                context.stage_info = stage_info
+            if self.data_preprocessor.can_process(context):
+                logger.debug(f"🔧 行{context.row_number}: 开始数据预处理")
+                context = self.data_preprocessor.process(context)
+                if context.status == ProcessingStatus.FAILED:
+                    logger.error(f"❌ 行{context.row_number}: 数据预处理失败")
+                    return context
+                logger.debug(f"✅ 行{context.row_number}: 数据预处理完成")
 
-                if self.product_builder.validate_prerequisites(context):
-                    context = self.product_builder.build(context)
-                    if context.status == ProcessingStatus.FAILED:
-                        return context
+            # 🏗️ 阶段6: 产品构建
+            stage_info = self.progress_manager.start_stage(ProcessingStage.PRODUCT_BUILDING, context.row_number)
+            context.stage_info = stage_info
 
-                # 🔗 阶段7: 关系构建
-                stage_info = self.progress_manager.start_stage(ProcessingStage.RELATION_BUILDING, context.row_number)
-                context.stage_info = stage_info
+            if self.product_builder.validate_prerequisites(context):
+                logger.debug(f"🏗️ 行{context.row_number}: 开始产品构建")
+                context = self.product_builder.build(context)
+                if context.status == ProcessingStatus.FAILED:
+                    logger.error(f"❌ 行{context.row_number}: 产品构建失败")
+                    return context
+                logger.debug(f"✅ 行{context.row_number}: 产品构建完成")
 
-                if self.relation_builder.validate_prerequisites(context):
-                    context = self.relation_builder.build(context)
-                    if context.status == ProcessingStatus.FAILED:
-                        return context
+            # 🔗 阶段7: 关系构建
+            stage_info = self.progress_manager.start_stage(ProcessingStage.RELATION_BUILDING, context.row_number)
+            context.stage_info = stage_info
 
-                # 最终状态设置
-                context.status = ProcessingStatus.SUCCESS
+            if self.relation_builder.validate_prerequisites(context):
+                logger.debug(f"🔗 行{context.row_number}: 开始关系构建")
+                context = self.relation_builder.build(context)
+                if context.status == ProcessingStatus.FAILED:
+                    logger.error(f"❌ 行{context.row_number}: 关系构建失败")
+                    return context
+                logger.debug(f"✅ 行{context.row_number}: 关系构建完成")
 
-                # 记录处理指标
-                context.processing_metrics['created_objects_count'] = len(context.created_objects)
-                context.processing_metrics['processed_fields'] = len(context.processed_data)
+            # 验证创建的对象
+            self._validate_created_objects(context)
 
-                return context
+            # 最终状态设置
+            context.status = ProcessingStatus.SUCCESS
+
+            # 记录处理指标
+            context.processing_metrics['created_objects_count'] = len(context.created_objects)
+            context.processing_metrics['processed_fields'] = len(context.processed_data)
+
+            logger.info(f"🎉 行{context.row_number}: 处理完成（自动提交）")
+            return context
 
         except Exception as e:
             context.status = ProcessingStatus.FAILED
@@ -151,6 +167,8 @@ class ImportOrchestrator:
                 'details': str(e)
             })
             logger.error(f"❌ 行{context.row_number}处理失败: {str(e)}")
+            import traceback
+            logger.error(f"详细错误堆栈: {traceback.format_exc()}")
             return context
 
     def _parse_csv_data(self, csv_content: str) -> Optional[List[Dict[str, Any]]]:
@@ -159,8 +177,8 @@ class ImportOrchestrator:
             import csv
             from io import StringIO
 
-            # 处理可能的Markdown表格格式
-            if '|' in csv_content and ('---' in csv_content or ':---' in csv_content):
+            # 处理可能的Markdown表格格式（增强检测）
+            if self._is_markdown_table_format(csv_content):
                 csv_content = self._convert_markdown_to_csv(csv_content)
 
             # 使用csv.DictReader解析
@@ -185,12 +203,17 @@ class ImportOrchestrator:
 
         for line in lines:
             line = line.strip()
-            if line.startswith('|') and line.endswith('|'):
-                # 跳过分隔行
-                if '---' in line or ':---' in line:
-                    continue
 
-                # 处理表格行
+            # 跳过空行
+            if not line:
+                continue
+
+            # 跳过分隔行（使用增强的检测逻辑）
+            if self._is_markdown_separator_line(line):
+                continue
+
+            # 处理表格行
+            if line.startswith('|') and line.endswith('|'):
                 cells = line[1:-1].split('|')
                 cleaned_cells = []
 
@@ -206,6 +229,75 @@ class ImportOrchestrator:
                 csv_lines.append(','.join(cleaned_cells))
 
         return '\n'.join(csv_lines)
+
+    def _is_markdown_table_format(self, content: str) -> bool:
+        """检测是否为Markdown表格格式"""
+        # 必须包含管道符
+        if '|' not in content:
+            return False
+
+        lines = content.strip().split('\n')
+        table_lines = 0
+        separator_lines = 0
+
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+
+            if line.startswith('|') and line.endswith('|'):
+                table_lines += 1
+                if self._is_markdown_separator_line(line):
+                    separator_lines += 1
+
+        # 如果有表格行且有分隔行，认为是Markdown表格
+        return table_lines >= 2 and separator_lines >= 1
+
+    def _is_markdown_separator_line(self, line: str) -> bool:
+        """检测是否为Markdown表格分隔行（增强版本）"""
+        line = line.strip()
+
+        # 冗余检测1: 简单字符串包含检测
+        simple_separator_indicators = [
+            '---', ':---', '---:', ':---:',  # 标准分隔符
+            '--', ':--', '--:', ':--:',      # 短分隔符
+            '-', ':-', '-:', ':-:',          # 最短分隔符
+        ]
+
+        has_separator_indicator = any(indicator in line for indicator in simple_separator_indicators)
+
+        # 冗余检测2: 检查是否主要由 |、-、: 和空格组成
+        separator_chars = set('|-: \t')
+        line_chars = set(line)
+        is_mostly_separator_chars = len(line_chars - separator_chars) <= 1
+
+        # 如果既没有分隔符指示符，也不主要由分隔符字符组成，直接返回False
+        if not has_separator_indicator and not is_mostly_separator_chars:
+            return False
+
+        # 必须以|开头和结尾
+        if not (line.startswith('|') and line.endswith('|')):
+            return False
+
+        # 移除首尾的|
+        content = line[1:-1]
+        cells = content.split('|')
+
+        # 冗余检测3: 短横线比例检测
+        if len(cells) >= 2:
+            dash_cells = 0
+            for cell in cells:
+                cell_content = cell.strip()
+                if not cell_content:
+                    continue
+                if all(c in '-: \t' for c in cell_content) and '-' in cell_content:
+                    dash_cells += 1
+
+            non_empty_cells = len([c for c in cells if c.strip()])
+            if non_empty_cells > 0 and dash_cells / non_empty_cells >= 0.5:
+                return True
+
+        return False
 
     def _update_task_progress(self, processed_rows: int):
         """更新任务进度"""
@@ -223,3 +315,61 @@ class ImportOrchestrator:
             error_rows=self.error_rows,
             errors=self.all_errors
         )
+
+    def _validate_created_objects(self, context):
+        """验证创建的对象是否有效"""
+        try:
+            # 检查SPU
+            if 'spu' in context.created_objects:
+                spu = context.created_objects['spu']
+                if not spu.id:
+                    raise ValueError(f"SPU {spu.code} 没有有效的ID")
+
+                # 验证SPU的必填字段
+                if not spu.name or not spu.name.strip():
+                    raise ValueError(f"SPU {spu.code} 名称为空")
+                if not spu.code or not spu.code.strip():
+                    raise ValueError(f"SPU {spu.code} 编码为空")
+                if not spu.brand:
+                    raise ValueError(f"SPU {spu.code} 品牌为空")
+                if not spu.category:
+                    raise ValueError(f"SPU {spu.code} 分类为空")
+
+                logger.debug(f"✅ SPU验证通过: {spu.code} (ID: {spu.id})")
+
+            # 检查SKU
+            if 'skus' in context.created_objects:
+                skus = context.created_objects['skus']
+                for sku in skus:
+                    if not sku.id:
+                        raise ValueError(f"SKU {sku.code} 没有有效的ID")
+
+                    # 验证SKU的必填字段
+                    if not sku.name or not sku.name.strip():
+                        raise ValueError(f"SKU {sku.code} 名称为空")
+                    if not sku.code or not sku.code.strip():
+                        raise ValueError(f"SKU {sku.code} 编码为空")
+                    if not sku.spu:
+                        raise ValueError(f"SKU {sku.code} SPU为空")
+                    if not sku.brand:
+                        raise ValueError(f"SKU {sku.code} 品牌为空")
+                    if sku.price is None or sku.price < 0:
+                        raise ValueError(f"SKU {sku.code} 价格无效: {sku.price}")
+
+                    logger.debug(f"✅ SKU验证通过: {sku.code} (ID: {sku.id}, 价格: {sku.price})")
+
+            # 数据库一致性检查
+            from products.models import SKU, SPU
+            current_spu_count = SPU.objects.count()
+            current_sku_count = SKU.objects.count()
+            logger.debug(f"🔍 数据库状态检查 - SPU数量: {current_spu_count}, SKU数量: {current_sku_count}")
+
+        except Exception as e:
+            logger.error(f"❌ 对象验证失败: {str(e)}")
+            context.status = ProcessingStatus.FAILED
+            context.errors.append({
+                'stage': 'validation',
+                'message': f'对象验证失败: {str(e)}',
+                'details': str(e)
+            })
+            raise

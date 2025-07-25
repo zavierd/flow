@@ -201,7 +201,25 @@ class ProductBuilder:
 
     def _create_single_sku(self, sku_code: str, sku_name: str, price: float, level: str,
                           spu: SPU, brand: Brand, description: str) -> SKU:
-        """创建单个SKU"""
+        """创建单个SKU（增强版）"""
+        # 验证输入参数
+        if not sku_code or not sku_code.strip():
+            raise ValueError(f"SKU编码不能为空")
+        if not sku_name or not sku_name.strip():
+            raise ValueError(f"SKU名称不能为空")
+        if not spu or not spu.id:
+            raise ValueError(f"无效的SPU: {spu}")
+        if not brand or not brand.id:
+            raise ValueError(f"无效的品牌: {brand}")
+        if not price or price <= 0:
+            raise ValueError(f"无效的价格: {price}")
+
+        logger.debug(f"🔨 处理SKU: {sku_code}")
+        logger.debug(f"  - 名称: '{sku_name}'")
+        logger.debug(f"  - SPU: {spu.code} (ID: {spu.id})")
+        logger.debug(f"  - 品牌: {brand.name} (ID: {brand.id})")
+        logger.debug(f"  - 价格: {price}")
+
         try:
             sku = SKU.objects.get(code=sku_code)
             # 更新现有SKU
@@ -212,25 +230,39 @@ class ProductBuilder:
             sku.description = description
             sku.save()
 
-            logger.debug(f"📝 更新现有SKU: {sku_code}")
+            logger.debug(f"📝 更新现有SKU: {sku_code} (ID: {sku.id})")
             return sku
 
         except SKU.DoesNotExist:
             # 创建新SKU
-            sku = SKU.objects.create(
-                code=sku_code,
-                name=sku_name,
-                spu=spu,
-                brand=brand,
-                price=Decimal(str(price)),
-                stock_quantity=0,
-                min_stock=10,
-                is_active=True,
-                description=description
-            )
+            try:
+                sku = SKU.objects.create(
+                    code=sku_code,
+                    name=sku_name,
+                    spu=spu,
+                    brand=brand,
+                    price=Decimal(str(price)),
+                    stock_quantity=0,
+                    min_stock=10,
+                    is_active=True,
+                    description=description
+                )
 
-            logger.debug(f"✨ 创建新SKU: {sku_code}")
-            return sku
+                logger.debug(f"✨ 创建新SKU成功: {sku_code} (ID: {sku.id})")
+
+                # 验证创建的SKU
+                if not sku.id:
+                    raise ValueError(f"SKU创建失败，没有获得有效ID: {sku_code}")
+
+                return sku
+
+            except Exception as e:
+                logger.error(f"❌ SKU创建失败: {sku_code}, 错误: {str(e)}")
+                raise ValueError(f"SKU创建失败: {sku_code}, 原因: {str(e)}")
+
+        except Exception as e:
+            logger.error(f"❌ SKU处理异常: {sku_code}, 错误: {str(e)}")
+            raise
 
     def _extract_spu_name_from_description(self, description: str, series: str, type_code: str) -> str:
         """从产品描述提取SPU名称（去除具体规格信息）"""

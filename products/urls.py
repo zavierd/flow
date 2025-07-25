@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
+from .view_modules.system_status_view import system_status_view, system_status_api
 
 # 创建路由器并注册视图集
 router = DefaultRouter()
@@ -31,11 +32,14 @@ urlpatterns = [
     # 动态价格计算API路由
     path('api/pricing/calculate/', views.calculate_dynamic_price, name='calculate_dynamic_price'),
     
+    # 获取SKU信息
+    path('api/skus/<int:sku_id>/', views.get_sku_info, name='get_sku_info'),
+
     # 获取SKU尺寸信息
     path('api/sku/<int:sku_id>/dimensions/', views.get_sku_dimensions, name='get_sku_dimensions'),
-    
+
     # 获取SPU的加价规则
-    path('api/spu/<int:spu_id>/pricing-rules/', views.get_pricing_rules, name='get_spu_pricing_rules'),
+    path('api/pricing/rules/<int:spu_id>/', views.get_pricing_rules, name='get_pricing_rules'),
     
     # 获取SPU下的SKU列表（管理界面用）
     path('api/sku-by-spu/', views.get_sku_by_spu, name='get_sku_by_spu'),
@@ -57,4 +61,8 @@ urlpatterns = [
 
     # 数据清理工具页面
     path('admin/clear-data-tool/', views.clear_data_tool_view, name='clear_data_tool'),
+
+    # 系统状态监控
+    path('admin/system-status/', system_status_view, name='system_status'),
+    path('admin/system-status-api/', system_status_api, name='system_status_api'),
 ]

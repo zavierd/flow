@@ -806,6 +806,146 @@ document.addEventListener('DOMContentLoaded', function() {
         priceResult.style.display = 'none';
     }
 
+    // 获取SPU规则信息
+    function fetchSPURules(skuId) {
+        // 首先获取SKU信息以获得SPU ID
+        fetch(`/products/api/skus/${skuId}/`)
+            .then(response => response.json())
+            .then(skuData => {
+                if (skuData.spu && skuData.spu.id) {
+                    // 获取SPU的加价规则
+                    return fetch(`/products/api/pricing/rules/${skuData.spu.id}/`);
+                } else {
+                    throw new Error('该产品没有关联的SPU');
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('获取规则失败: ' + data.error);
+                } else {
+                    showRulesModal(data);
+                }
+            })
+            .catch(error => {
+                console.error('获取规则失败:', error);
+                alert('获取规则失败: ' + error.message);
+            });
+    }
+
+    // 获取SPU信息用于添加规则
+    function fetchSPUForAddRule(skuId) {
+        fetch(`/products/api/skus/${skuId}/`)
+            .then(response => response.json())
+            .then(skuData => {
+                if (skuData.spu && skuData.spu.id) {
+                    // 跳转到添加规则页面
+                    const addRuleUrl = `/admin/products/productspricingrule/add/?spu=${skuData.spu.id}`;
+                    window.open(addRuleUrl, '_blank');
+                } else {
+                    alert('该产品没有关联的SPU，无法添加规则');
+                }
+            })
+            .catch(error => {
+                console.error('获取SPU信息失败:', error);
+                alert('获取SPU信息失败，请稍后重试');
+            });
+    }
+
+    // 显示规则模态框
+    function showRulesModal(data) {
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        `;
+
+        const modalContent = document.createElement('div');
+        modalContent.style.cssText = `
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        `;
+
+        let rulesHtml = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>📋 ${data.spu_name} - 加价规则</h3>
+                <button onclick="this.closest('.modal').remove()" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">✕</button>
+            </div>
+        `;
+
+        if (data.rules && data.rules.length > 0) {
+            rulesHtml += '<div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse; margin-top: 10px;">';
+            rulesHtml += `
+                <thead>
+                    <tr style="background: #f8f9fa;">
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">规则名称</th>
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">类型</th>
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">阈值</th>
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">单位增量</th>
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">价格增量</th>
+                        <th style="padding: 10px; border: 1px solid #dee2e6; text-align: left;">计算方式</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            data.rules.forEach(rule => {
+                rulesHtml += `
+                    <tr>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">${rule.name}</td>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">${rule.rule_type_display}</td>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">${rule.threshold_value}</td>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">${rule.unit_increment}</td>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">¥${rule.price_increment}</td>
+                        <td style="padding: 10px; border: 1px solid #dee2e6;">${rule.calculation_method_display}</td>
+                    </tr>
+                `;
+            });
+
+            rulesHtml += '</tbody></table></div>';
+        } else {
+            rulesHtml += '<p style="text-align: center; color: #6c757d; margin: 20px 0;">该产品暂无加价规则</p>';
+        }
+
+        rulesHtml += `
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="/admin/products/productspricingrule/?spu__id__exact=${data.spu_id}" target="_blank"
+                   style="background: #007cba; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px; margin-right: 10px;">
+                   📝 管理规则
+                </a>
+                <a href="/admin/products/productspricingrule/add/?spu=${data.spu_id}" target="_blank"
+                   style="background: #28a745; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px;">
+                   ➕ 添加规则
+                </a>
+            </div>
+        `;
+
+        modalContent.innerHTML = rulesHtml;
+        modal.appendChild(modalContent);
+        modal.className = 'modal';
+        document.body.appendChild(modal);
+
+        // 点击背景关闭模态框
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
+    }
+
     // 重置表单
     resetBtn.addEventListener('click', function() {
         form.reset();

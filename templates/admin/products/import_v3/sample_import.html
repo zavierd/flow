@@ -1,0 +1,226 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+.import-form {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.help-text {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+}
+
+.sample-template {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    margin-top: 1rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+}
+
+.brand-info {
+    background-color: #e3f2fd;
+    border: 1px solid #bbdefb;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    border-color: #007bff;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    text-decoration: none;
+    display: inline-block;
+    margin-right: 0.5rem;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.alert {
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+}
+
+.alert-info {
+    color: #0c5460;
+    background-color: #d1ecf1;
+    border-color: #bee5eb;
+}
+
+.steps {
+    background-color: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.steps h4 {
+    margin-top: 0;
+    color: #856404;
+}
+
+.steps ol {
+    margin-bottom: 0;
+    padding-left: 1.5rem;
+}
+
+.steps li {
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="import-form">
+    <h1>{{ title }}</h1>
+    
+    <!-- 导入流程说明 -->
+    <div class="steps">
+        <h4>🚀 导入流程说明</h4>
+        <ol>
+            <li><strong>选择品牌</strong>：选择要导入的产品品牌，系统将使用对应的AI分析规则</li>
+            <li><strong>粘贴数据</strong>：从样本册复制产品数据，支持Markdown表格格式</li>
+            <li><strong>AI分析</strong>：系统将自动分析产品编码，提取尺寸、类型等信息</li>
+            <li><strong>数据导入</strong>：转换为标准格式并导入到产品库</li>
+        </ol>
+    </div>
+    
+    <!-- 品牌信息 -->
+    <div class="brand-info">
+        <h4>🏷️ 支持的品牌</h4>
+        <ul>
+            <li><strong>罗亚纳整木定制</strong>：包含NOVO、TALOS、LUNA、HERA等系列</li>
+            <li><strong>诺沃系列</strong>：NOVO系列专用导入</li>
+            <li><strong>塔洛斯系列</strong>：TALOS系列专用导入</li>
+            <li><strong>月亮女神系列</strong>：LUNA系列专用导入</li>
+            <li><strong>赫拉系列</strong>：HERA系列专用导入</li>
+        </ul>
+    </div>
+    
+    <form method="post" novalidate>
+        {% csrf_token %}
+        
+        <!-- 任务名称 -->
+        <div class="form-group">
+            <label for="{{ form.task_name.id_for_label }}">{{ form.task_name.label }}</label>
+            {{ form.task_name }}
+            {% if form.task_name.help_text %}
+                <div class="help-text">{{ form.task_name.help_text }}</div>
+            {% endif %}
+            {% if form.task_name.errors %}
+                <div class="text-danger">
+                    {% for error in form.task_name.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 品牌选择 -->
+        <div class="form-group">
+            <label for="{{ form.brand_code.id_for_label }}">{{ form.brand_code.label }}</label>
+            {{ form.brand_code }}
+            {% if form.brand_code.help_text %}
+                <div class="help-text">{{ form.brand_code.help_text }}</div>
+            {% endif %}
+            {% if form.brand_code.errors %}
+                <div class="text-danger">
+                    {% for error in form.brand_code.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 样本数据 -->
+        <div class="form-group">
+            <label for="{{ form.sample_data.id_for_label }}">{{ form.sample_data.label }}</label>
+            {{ form.sample_data }}
+            {% if form.sample_data.help_text %}
+                <div class="help-text">{{ form.sample_data.help_text }}</div>
+            {% endif %}
+            {% if form.sample_data.errors %}
+                <div class="text-danger">
+                    {% for error in form.sample_data.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- 样本模板 -->
+        <div class="alert alert-info">
+            <h5>📋 数据格式示例</h5>
+            <p>请按照以下格式准备您的样本册数据：</p>
+            <div class="sample-template">{{ sample_template }}</div>
+        </div>
+        
+        <!-- 提交按钮 -->
+        <div class="form-group">
+            <button type="submit" class="btn-primary">🚀 开始导入</button>
+            <a href="{% url 'admin:products_importtask_changelist' %}" class="btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 自动生成任务名称
+    const taskNameField = document.getElementById('{{ form.task_name.id_for_label }}');
+    const brandField = document.getElementById('{{ form.brand_code.id_for_label }}');
+    
+    function generateTaskName() {
+        const now = new Date();
+        const timestamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+        const brandText = brandField.options[brandField.selectedIndex].text;
+        return `${brandText}样本册导入_${timestamp}`;
+    }
+    
+    // 如果任务名称为空，自动生成
+    if (!taskNameField.value.trim()) {
+        taskNameField.value = generateTaskName();
+    }
+    
+    // 品牌变更时更新任务名称
+    brandField.addEventListener('change', function() {
+        if (!taskNameField.value.trim() || taskNameField.value.includes('样本册导入_')) {
+            taskNameField.value = generateTaskName();
+        }
+    });
+});
+</script>
+{% endblock %}

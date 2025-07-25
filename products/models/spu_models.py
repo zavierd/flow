@@ -332,6 +332,13 @@ class SPUDimensionTemplate(BaseModel, CreatedByMixin):
         help_text="是否为影响定价的关键尺寸"
     )
     
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="是否启用",
+        db_comment="记录状态，false表示已禁用",
+        help_text="禁用后该记录将不在前台显示"
+    )
+    
     order = models.IntegerField(
         default=0,
         verbose_name="排序",

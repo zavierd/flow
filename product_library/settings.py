@@ -16,6 +16,20 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# 加载.env文件
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / '.env')
+except ImportError:
+    # 如果没有安装python-dotenv，尝试手动加载.env文件
+    env_file = BASE_DIR / '.env'
+    if env_file.exists():
+        with open(env_file) as f:
+            for line in f:
+                if line.strip() and not line.startswith('#'):
+                    key, value = line.strip().split('=', 1)
+                    os.environ.setdefault(key, value)
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
@@ -268,7 +282,7 @@ AI_FEATURES = {
 
 # DeepSeek API配置
 DEEPSEEK_CONFIG = {
-    'api_key': os.getenv('DEEPSEEK_API_KEY', 'sk-0b887a439c0346e4a23d0af456df2506'),
+    'api_key': os.getenv('DEEPSEEK_API_KEY', ''),
     'base_url': 'https://api.deepseek.com/v1',
     'model': 'deepseek-chat',
     'max_tokens': 1000,

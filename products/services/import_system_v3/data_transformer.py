@@ -1,0 +1,300 @@
+"""
+数据转换器
+负责将原始样本册数据转换为标准导入格式
+"""
+
+import csv
+import logging
+import re
+from io import StringIO
+from typing import Dict, List, Optional, Any
+from .multiline_data_processor import multiline_processor
+
+logger = logging.getLogger(__name__)
+
+class DataTransformer:
+    """数据转换器，处理样本册数据格式转换"""
+    
+    # 标准输出字段映射
+    STANDARD_OUTPUT_FIELDS = [
+        "产品描述 (Description)",
+        "产品编码 (Code)", 
+        "系列 (Series)",
+        "类型代码 (Type_Code)",
+        "宽度 (Width_cm)",
+        "高度 (Height_cm)",
+        "深度 (Depth_cm)",
+        "配置代码 (Config_Code)",
+        "开门方向 (Door_Swing)",
+        "等级Ⅰ",
+        "等级Ⅱ", 
+        "等级Ⅲ",
+        "等级Ⅳ",
+        "等级Ⅴ",
+        "备注 (Remarks)"
+    ]
+    
+    # 输入字段映射（支持多种格式）
+    INPUT_FIELD_MAPPING = {
+        'description': ['Description', 'description', '产品描述', '描述'],
+        'code': ['code', 'Code', '产品编码', '编码'],
+        'price_1': ['Ⅰ', 'I', '等级Ⅰ', '等级I', '价格1'],
+        'price_2': ['Ⅱ', 'II', '等级Ⅱ', '等级II', '价格2'],
+        'price_3': ['Ⅲ', 'III', '等级Ⅲ', '等级III', '价格3'],
+        'price_4': ['Ⅳ', 'IV', '等级Ⅳ', '等级IV', '价格4'],
+        'price_5': ['Ⅴ', 'V', '等级Ⅴ', '等级V', '价格5'],
+        'remarks': ['Remarks', 'remarks', '备注', '说明', '注释']
+    }
+    
+    def __init__(self):
+        """初始化数据转换器"""
+        logger.info("数据转换器初始化完成")
+    
+    def parse_sample_data(self, raw_data: str) -> List[Dict[str, Any]]:
+        """
+        解析样本册数据
+
+        Args:
+            raw_data: 原始数据字符串（支持Markdown表格格式）
+
+        Returns:
+            解析后的产品数据列表
+        """
+        logger.info("开始解析样本册数据")
+
+        # 检测数据格式
+        if self._is_markdown_table(raw_data):
+            logger.info("检测到Markdown表格格式")
+
+            # 检查是否包含多行内容
+            if self._has_multiline_content(raw_data):
+                logger.info("检测到多行内容，使用多行数据处理器")
+                return multiline_processor.process_multiline_table(raw_data)
+            else:
+                return self._parse_markdown_table(raw_data)
+        elif self._is_csv_format(raw_data):
+            logger.info("检测到CSV格式")
+            return self._parse_csv_data(raw_data)
+        else:
+            logger.warning("未识别的数据格式，尝试作为CSV处理")
+            return self._parse_csv_data(raw_data)
+    
+    def _is_markdown_table(self, data: str) -> bool:
+        """检测是否为Markdown表格格式"""
+        lines = data.strip().split('\n')
+        if len(lines) < 2:
+            return False
+        
+        # 检查是否有表格分隔符
+        for line in lines[:3]:  # 检查前3行
+            if ('|' in line and ('---' in line or ':---' in line or
+                (line.count('--') >= 3 and line.count('|') >= 2))):  # 支持多种分隔符格式
+                return True
+        
+        return False
+    
+    def _is_csv_format(self, data: str) -> bool:
+        """检测是否为CSV格式"""
+        return ',' in data and '|' not in data
+
+    def _has_multiline_content(self, data: str) -> bool:
+        """检测是否包含多行内容"""
+        # 检查是否包含<br>标签
+        if '<br>' in data:
+            logger.debug("检测到<br>标签，判定为多行内容")
+            return True
+
+        # 检查是否有单元格包含多行编码格式
+        lines = data.strip().split('\n')
+        for line in lines:
+            if '|' in line and not ('---' in line or ':---' in line):
+                cells = line.split('|')
+                for cell in cells:
+                    # 检查是否包含多个产品编码模式
+                    if cell.count('-') >= 6:  # 如 L-W30-120-L/R L-W45-120-L/R
+                        logger.debug("检测到多个产品编码，判定为多行内容")
+                        return True
+
+        return False
+    
+    def _parse_markdown_table(self, data: str) -> List[Dict[str, Any]]:
+        """解析Markdown表格"""
+        lines = data.strip().split('\n')
+        parsed_data = []
+        headers = []
+        
+        for i, line in enumerate(lines):
+            line = line.strip()
+            if not line:
+                continue
+            
+            # 跳过分隔符行（支持多种格式）
+            if ('---' in line or ':---' in line or
+                (line.count('--') >= 3 and line.count('|') >= 2)):  # 支持 |--|--|--| 格式
+                continue
+            
+            if '|' in line:
+                # 处理表格行
+                cells = [cell.strip() for cell in line.split('|')]
+                # 移除首尾的空单元格
+                if cells and not cells[0]:
+                    cells = cells[1:]
+                if cells and not cells[-1]:
+                    cells = cells[:-1]
+                
+                if not headers:
+                    # 第一行作为表头
+                    headers = cells
+                    logger.debug(f"检测到表头: {headers}")
+                else:
+                    # 数据行
+                    if len(cells) >= len(headers):
+                        row_data = {}
+                        for j, header in enumerate(headers):
+                            if j < len(cells):
+                                row_data[header] = self._clean_cell_value(cells[j])
+                        parsed_data.append(row_data)
+        
+        logger.info(f"Markdown表格解析完成，共{len(parsed_data)}行数据")
+        return parsed_data
+    
+    def _parse_csv_data(self, data: str) -> List[Dict[str, Any]]:
+        """解析CSV数据"""
+        try:
+            reader = csv.DictReader(StringIO(data))
+            parsed_data = []
+            
+            for row in reader:
+                # 清理数据
+                cleaned_row = {}
+                for key, value in row.items():
+                    if key:  # 跳过空键
+                        cleaned_row[key.strip()] = self._clean_cell_value(value)
+                parsed_data.append(cleaned_row)
+            
+            logger.info(f"CSV数据解析完成，共{len(parsed_data)}行数据")
+            return parsed_data
+            
+        except Exception as e:
+            logger.error(f"CSV解析失败: {e}")
+            raise
+    
+    def _clean_cell_value(self, value: str) -> str:
+        """清理单元格值"""
+        if not value:
+            return ''
+        
+        # 移除HTML标签
+        value = re.sub(r'<[^>]+>', '', value)
+        
+        # 移除多余的空白字符
+        value = re.sub(r'\s+', ' ', value).strip()
+        
+        return value
+    
+    def normalize_field_names(self, data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """标准化字段名称"""
+        normalized_data = []
+        
+        for row in data:
+            normalized_row = {}
+            
+            # 映射已知字段
+            for standard_field, possible_names in self.INPUT_FIELD_MAPPING.items():
+                for possible_name in possible_names:
+                    if possible_name in row:
+                        if standard_field == 'description':
+                            normalized_row['Description'] = row[possible_name]
+                        elif standard_field == 'code':
+                            normalized_row['code'] = row[possible_name]
+                        elif standard_field.startswith('price_'):
+                            # 价格等级字段
+                            level = standard_field.split('_')[1]
+                            normalized_row[f'Ⅰ' if level == '1' else 
+                                         f'Ⅱ' if level == '2' else
+                                         f'Ⅲ' if level == '3' else
+                                         f'Ⅳ' if level == '4' else 'Ⅴ'] = row[possible_name]
+                        elif standard_field == 'remarks':
+                            normalized_row['Remarks'] = row[possible_name]
+                        break
+            
+            # 保留未映射的字段
+            for key, value in row.items():
+                if key not in [name for names in self.INPUT_FIELD_MAPPING.values() for name in names]:
+                    normalized_row[key] = value
+            
+            normalized_data.append(normalized_row)
+        
+        logger.info(f"字段名称标准化完成，处理{len(normalized_data)}行数据")
+        return normalized_data
+    
+    def convert_to_standard_format(self, analyzed_data: List[Dict[str, Any]]) -> str:
+        """
+        将分析后的数据转换为标准CSV格式
+        
+        Args:
+            analyzed_data: AI分析后的产品数据列表
+            
+        Returns:
+            标准CSV格式的字符串
+        """
+        logger.info("开始转换为标准CSV格式")
+        
+        output = StringIO()
+        writer = csv.DictWriter(output, fieldnames=self.STANDARD_OUTPUT_FIELDS)
+        
+        # 写入表头
+        writer.writeheader()
+        
+        # 写入数据行
+        for row in analyzed_data:
+            standard_row = {}
+            for field in self.STANDARD_OUTPUT_FIELDS:
+                standard_row[field] = row.get(field, '')
+            writer.writerow(standard_row)
+        
+        csv_content = output.getvalue()
+        output.close()
+        
+        logger.info(f"标准CSV格式转换完成，共{len(analyzed_data)}行数据")
+        return csv_content
+    
+    def validate_required_fields(self, data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """验证必填字段"""
+        validated_data = []
+        errors = []
+        
+        for i, row in enumerate(data, 1):
+            row_errors = []
+            
+            # 检查必填字段
+            if not row.get('Description') and not row.get('description'):
+                row_errors.append("缺少产品描述")
+            
+            if not row.get('code') and not row.get('Code'):
+                row_errors.append("缺少产品编码")
+            
+            if row_errors:
+                errors.append(f"第{i}行: {', '.join(row_errors)}")
+                logger.warning(f"第{i}行数据验证失败: {', '.join(row_errors)}")
+            else:
+                validated_data.append(row)
+        
+        if errors:
+            logger.error(f"数据验证失败，共{len(errors)}个错误")
+            for error in errors:
+                logger.error(error)
+        
+        logger.info(f"数据验证完成，有效数据{len(validated_data)}行")
+        return validated_data
+    
+    def get_sample_template(self) -> str:
+        """获取样本数据模板"""
+        template = """
+|Description|code|Ⅱ|Ⅲ|Ⅳ|Ⅴ|Remarks|
+|---|---|---|---|---|---|---|
+|单门底柜|N-U30-7256-L/R|2800|3200|3600|4000|标准单门底柜|
+|双门底柜|N-U90-7256|4200|4800|5400|6000|标准双门底柜|
+|单门单抽底柜|N-US30-10-7256-L/R|3200|3600|4000|4400|带外部抽屉|
+"""
+        return template.strip()

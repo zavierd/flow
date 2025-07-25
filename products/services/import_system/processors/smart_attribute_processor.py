@@ -15,9 +15,16 @@ class SmartAttributeProcessor:
     """智能属性处理器 - 处理未定义属性的完整流程"""
     
     def __init__(self):
-        self.analyzer = AttributeAnalyzer()
-        self.mapper = SmartAttributeMapper()
-        self.enabled = True  # 可通过配置控制是否启用
+        try:
+            self.analyzer = AttributeAnalyzer()
+            self.mapper = SmartAttributeMapper()
+            self.enabled = True  # 启用智能属性处理
+            logger.info("智能属性处理器初始化成功")
+        except Exception as e:
+            logger.error(f"智能属性处理器初始化失败: {str(e)}")
+            self.analyzer = None
+            self.mapper = None
+            self.enabled = False  # 初始化失败时禁用
         
     def process(self, context: ProcessingContext) -> ProcessingContext:
         """处理智能属性识别和映射"""

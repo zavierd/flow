@@ -1,13 +1,15 @@
 from django.contrib import admin
-from django.urls import reverse
+from django.urls import reverse, path
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.db import models
 from django.forms import Textarea
+from django.http import HttpResponseRedirect
 from products.models import ImportTask, ImportError, ImportTemplate
 
 
-@admin.register(ImportTask)
+# ImportTask的注册移到import_v3_admin.py中
+# @admin.register(ImportTask)
 class ImportTaskAdmin(admin.ModelAdmin):
     """导入任务管理"""
     
@@ -40,7 +42,40 @@ class ImportTaskAdmin(admin.ModelAdmin):
             'classes': ['collapse']
         }),
     ]
-    
+
+    # 自定义模板
+    change_list_template = 'admin/products/importtask/change_list.html'
+
+    def get_urls(self):
+        """添加自定义URL"""
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                'sample-import/',
+                self.admin_site.admin_view(self.sample_import_redirect),
+                name='products_importtask_sample_import'
+            ),
+        ]
+        return custom_urls + urls
+
+    def sample_import_redirect(self, request):
+        """重定向到样本册导入页面"""
+        return HttpResponseRedirect('/admin/products/importtask/sample-import/')
+
+    def changelist_view(self, request, extra_context=None):
+        """添加统计数据到changelist视图"""
+        extra_context = extra_context or {}
+
+        # 获取统计数据
+        queryset = self.get_queryset(request)
+        extra_context.update({
+            'completed_count': queryset.filter(status='completed').count(),
+            'processing_count': queryset.filter(status='processing').count(),
+            'failed_count': queryset.filter(status='failed').count(),
+        })
+
+        return super().changelist_view(request, extra_context)
+
     def status_badge(self, obj):
         """状态徽章"""
         colors = {

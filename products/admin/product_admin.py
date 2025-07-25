@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.contrib import messages
 
-from ..models import ProductImage, ProductsPricingRule, ProductsDimension
+from ..models import ProductImage, ProductsPricingRule, ProductsDimension, SKU, SPU
 from .base import BaseModelAdmin
 from .filters import ActiveFilter, DateRangeFilter
 from .mixins import BulkActionMixin, DisplayMixin

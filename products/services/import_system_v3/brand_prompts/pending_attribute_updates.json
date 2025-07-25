@@ -1,0 +1,1880 @@
+{
+  "luna": [
+    {
+      "timestamp": "2025-07-24T19:55:16.989251",
+      "brand_code": "luna",
+      "new_attributes": {
+        "智能感应": {
+          "value": "红外感应",
+          "analysis": {
+            "attribute_type": "color",
+            "data_type": "str",
+            "confidence": 0.9,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T19:55:16.986306",
+          "brand_code": "luna"
+        },
+        "LED亮度": {
+          "value": "可调节",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989088",
+          "brand_code": "luna"
+        },
+        "材质等级": {
+          "value": "E1级环保板材",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.8,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "material"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989128",
+          "brand_code": "luna"
+        },
+        "表面处理": {
+          "value": "哑光烤漆",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989167",
+          "brand_code": "luna"
+        },
+        "承重能力": {
+          "value": "40kg",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989192",
+          "brand_code": "luna"
+        },
+        "安装方式": {
+          "value": "壁挂式",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989217",
+          "brand_code": "luna"
+        },
+        "保修期限": {
+          "value": "5年",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.989240",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "智能感应": {
+          "field_name": "智能感应",
+          "suggested_code": "ATTR_4_597",
+          "suggested_type": "color",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'智能感应'映射为color类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "智能感应": "功能特性 - 智能感应"
+          }
+        },
+        "LED亮度": {
+          "field_name": "LED亮度",
+          "suggested_code": "ATTR_2_042",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'LED亮度'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "LED亮度": "产品属性 - LED亮度"
+          }
+        },
+        "材质等级": {
+          "field_name": "材质等级",
+          "suggested_code": "MATERIAL",
+          "suggested_type": "select",
+          "suggested_category": "material",
+          "confidence": 0.8,
+          "reasoning": "基于分析，建议将'材质等级'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "材质等级": "产品属性 - 材质等级"
+          }
+        },
+        "表面处理": {
+          "field_name": "表面处理",
+          "suggested_code": "ATTR_4_881",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'表面处理'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "表面处理": "产品属性 - 表面处理"
+          }
+        },
+        "承重能力": {
+          "field_name": "承重能力",
+          "suggested_code": "ATTR_4_536",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'承重能力'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "承重能力": "产品属性 - 承重能力"
+          }
+        },
+        "安装方式": {
+          "field_name": "安装方式",
+          "suggested_code": "ATTR_4_248",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'安装方式'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "安装方式": "产品属性 - 安装方式"
+          }
+        },
+        "保修期限": {
+          "field_name": "保修期限",
+          "suggested_code": "ATTR_4_890",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'保修期限'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "保修期限": "产品属性 - 保修期限"
+          }
+        }
+      },
+      "status": "pending_review"
+    },
+    {
+      "timestamp": "2025-07-24T19:55:16.991893",
+      "brand_code": "luna",
+      "new_attributes": {
+        "触控开关": {
+          "value": "轻触开启",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.991793",
+          "brand_code": "luna"
+        },
+        "节能模式": {
+          "value": "自动休眠",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.991835",
+          "brand_code": "luna"
+        },
+        "防潮等级": {
+          "value": "IPX4",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.991860",
+          "brand_code": "luna"
+        },
+        "噪音等级": {
+          "value": "<30dB",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:16.991883",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "触控开关": {
+          "field_name": "触控开关",
+          "suggested_code": "ATTR_4_841",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'触控开关'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "触控开关": "产品属性 - 触控开关"
+          }
+        },
+        "节能模式": {
+          "field_name": "节能模式",
+          "suggested_code": "ATTR_4_506",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'节能模式'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "节能模式": "产品属性 - 节能模式"
+          }
+        },
+        "防潮等级": {
+          "field_name": "防潮等级",
+          "suggested_code": "ATTR_4_011",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'防潮等级'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "防潮等级": "产品属性 - 防潮等级"
+          }
+        },
+        "噪音等级": {
+          "field_name": "噪音等级",
+          "suggested_code": "ATTR_4_328",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'噪音等级'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "噪音等级": "产品属性 - 噪音等级"
+          }
+        }
+      },
+      "status": "pending_review"
+    },
+    {
+      "timestamp": "2025-07-24T19:55:17.071734",
+      "brand_code": "luna",
+      "new_attributes": {
+        "产品描述 (Description)": {
+          "value": "智能感应单门墙柜 Smart sensing wall unit H. 1200 D. 350",
+          "analysis": {
+            "attribute_type": "text",
+            "data_type": "str",
+            "confidence": 0.9,
+            "characteristics": [
+              "long_text"
+            ],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071157",
+          "brand_code": "luna"
+        },
+        "产品编码 (Code)": {
+          "value": "L-WS30-120-L/R",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071205",
+          "brand_code": "luna"
+        },
+        "系列 (Series)": {
+          "value": "Luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071231",
+          "brand_code": "luna"
+        },
+        "类型代码 (Type_Code)": {
+          "value": "WS",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071255",
+          "brand_code": "luna"
+        },
+        "宽度 (Width_cm)": {
+          "value": 30,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071274",
+          "brand_code": "luna"
+        },
+        "开门方向 (Door_Swing)": {
+          "value": "L/R",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071299",
+          "brand_code": "luna"
+        },
+        "备注 (Remarks)": {
+          "value": "使用备用解析器分析",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071325",
+          "brand_code": "luna"
+        },
+        "等级Ⅰ": {
+          "value": "7680",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071344",
+          "brand_code": "luna"
+        },
+        "等级Ⅱ": {
+          "value": "8040",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071372",
+          "brand_code": "luna"
+        },
+        "等级Ⅲ": {
+          "value": "8380",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071416",
+          "brand_code": "luna"
+        },
+        "等级Ⅳ": {
+          "value": "9290",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071451",
+          "brand_code": "luna"
+        },
+        "_ai_analyzed": {
+          "value": true,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "bool",
+            "confidence": 0.8,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071488",
+          "brand_code": "luna"
+        },
+        "_brand": {
+          "value": "luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071664",
+          "brand_code": "luna"
+        },
+        "_original_data": {
+          "value": {
+            "Description": "智能感应单门墙柜 Smart sensing wall unit H. 1200 D. 350",
+            "code": "L-WS30-120-L/R",
+            "Ⅰ": "7680",
+            "Ⅱ": "8040",
+            "Ⅲ": "8380",
+            "Ⅳ": "9290",
+            "Ⅴ": "无",
+            "Remarks": "红外感应开启 LED照明 防潮IPX4"
+          },
+          "analysis": {
+            "attribute_type": "unknown",
+            "data_type": "dict",
+            "confidence": 0.9,
+            "characteristics": [],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T19:55:17.071719",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "产品描述 (Description)": {
+          "field_name": "产品描述 (Description)",
+          "suggested_code": "ATTR_4_934",
+          "suggested_type": "text",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'产品描述 (Description)'映射为text类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "产品描述 (Description)": "功能特性 - 产品描述 (Description)"
+          }
+        },
+        "产品编码 (Code)": {
+          "field_name": "产品编码 (Code)",
+          "suggested_code": "ATTR_4_345",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品编码 (Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品编码 (Code)": "产品属性 - 产品编码 (Code)"
+          }
+        },
+        "系列 (Series)": {
+          "field_name": "系列 (Series)",
+          "suggested_code": "ATTR_2_262",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'系列 (Series)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "系列 (Series)": "产品属性 - 系列 (Series)"
+          }
+        },
+        "类型代码 (Type_Code)": {
+          "field_name": "类型代码 (Type_Code)",
+          "suggested_code": "ATTR_4_180",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'类型代码 (Type_Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "类型代码 (Type_Code)": "产品属性 - 类型代码 (Type_Code)"
+          }
+        },
+        "宽度 (Width_cm)": {
+          "field_name": "宽度 (Width_cm)",
+          "suggested_code": "ATTR_2_013",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'宽度 (Width_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "宽度 (Width_cm)": "尺寸属性 - 宽度 (Width_cm)"
+          }
+        },
+        "开门方向 (Door_Swing)": {
+          "field_name": "开门方向 (Door_Swing)",
+          "suggested_code": "ATTR_4_515",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'开门方向 (Door_Swing)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "开门方向 (Door_Swing)": "产品属性 - 开门方向 (Door_Swing)"
+          }
+        },
+        "备注 (Remarks)": {
+          "field_name": "备注 (Remarks)",
+          "suggested_code": "ATTR_2_451",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'备注 (Remarks)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "备注 (Remarks)": "产品属性 - 备注 (Remarks)"
+          }
+        },
+        "等级Ⅰ": {
+          "field_name": "等级Ⅰ",
+          "suggested_code": "ATTR_2_338",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅰ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅰ": "产品属性 - 等级Ⅰ"
+          }
+        },
+        "等级Ⅱ": {
+          "field_name": "等级Ⅱ",
+          "suggested_code": "ATTR_2_951",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅱ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅱ": "产品属性 - 等级Ⅱ"
+          }
+        },
+        "等级Ⅲ": {
+          "field_name": "等级Ⅲ",
+          "suggested_code": "ATTR_2_066",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅲ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅲ": "产品属性 - 等级Ⅲ"
+          }
+        },
+        "等级Ⅳ": {
+          "field_name": "等级Ⅳ",
+          "suggested_code": "ATTR_2_831",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅳ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅳ": "产品属性 - 等级Ⅳ"
+          }
+        },
+        "_ai_analyzed": {
+          "field_name": "_ai_analyzed",
+          "suggested_code": "AI_ANA",
+          "suggested_type": "number",
+          "suggested_category": "custom",
+          "confidence": 0.8,
+          "reasoning": "基于分析，建议将'_ai_analyzed'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_ai_analyzed": "产品属性 - _ai_analyzed"
+          }
+        },
+        "_brand": {
+          "field_name": "_brand",
+          "suggested_code": "BRA",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'_brand'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_brand": "产品属性 - _brand"
+          }
+        },
+        "_original_data": {
+          "field_name": "_original_data",
+          "suggested_code": "ORI_DAT",
+          "suggested_type": "unknown",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'_original_data'映射为unknown类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "_original_data": "功能特性 - _original_data"
+          }
+        }
+      },
+      "status": "pending_review"
+    },
+    {
+      "timestamp": "2025-07-24T19:55:17.075201",
+      "brand_code": "luna",
+      "new_attributes": {
+        "产品描述 (Description)": {
+          "value": "触控双门墙柜 Touch control wall unit H. 1200 D. 350",
+          "analysis": {
+            "attribute_type": "text",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "long_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.074884",
+          "brand_code": "luna"
+        },
+        "产品编码 (Code)": {
+          "value": "L-WT90-120",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.074927",
+          "brand_code": "luna"
+        },
+        "系列 (Series)": {
+          "value": "Luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.074960",
+          "brand_code": "luna"
+        },
+        "类型代码 (Type_Code)": {
+          "value": "WT",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.074984",
+          "brand_code": "luna"
+        },
+        "宽度 (Width_cm)": {
+          "value": 90,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075003",
+          "brand_code": "luna"
+        },
+        "备注 (Remarks)": {
+          "value": "使用备用解析器分析",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075035",
+          "brand_code": "luna"
+        },
+        "等级Ⅰ": {
+          "value": "13950",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075057",
+          "brand_code": "luna"
+        },
+        "等级Ⅱ": {
+          "value": "14720",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075076",
+          "brand_code": "luna"
+        },
+        "等级Ⅲ": {
+          "value": "15660",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075094",
+          "brand_code": "luna"
+        },
+        "等级Ⅳ": {
+          "value": "17640",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075112",
+          "brand_code": "luna"
+        },
+        "_ai_analyzed": {
+          "value": true,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "bool",
+            "confidence": 0.8,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075128",
+          "brand_code": "luna"
+        },
+        "_brand": {
+          "value": "luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075156",
+          "brand_code": "luna"
+        },
+        "_original_data": {
+          "value": {
+            "Description": "触控双门墙柜 Touch control wall unit H. 1200 D. 350",
+            "code": "L-WT90-120",
+            "Ⅰ": "13950",
+            "Ⅱ": "14720",
+            "Ⅲ": "15660",
+            "Ⅳ": "17640",
+            "Ⅴ": "无",
+            "Remarks": "触控面板 智能锁 节能模式"
+          },
+          "analysis": {
+            "attribute_type": "unknown",
+            "data_type": "dict",
+            "confidence": 0.9,
+            "characteristics": [],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T19:55:17.075186",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "产品描述 (Description)": {
+          "field_name": "产品描述 (Description)",
+          "suggested_code": "ATTR_4_934",
+          "suggested_type": "text",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品描述 (Description)'映射为text类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品描述 (Description)": "产品属性 - 产品描述 (Description)"
+          }
+        },
+        "产品编码 (Code)": {
+          "field_name": "产品编码 (Code)",
+          "suggested_code": "ATTR_4_345",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品编码 (Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品编码 (Code)": "产品属性 - 产品编码 (Code)"
+          }
+        },
+        "系列 (Series)": {
+          "field_name": "系列 (Series)",
+          "suggested_code": "ATTR_2_262",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'系列 (Series)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "系列 (Series)": "产品属性 - 系列 (Series)"
+          }
+        },
+        "类型代码 (Type_Code)": {
+          "field_name": "类型代码 (Type_Code)",
+          "suggested_code": "ATTR_4_180",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'类型代码 (Type_Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "类型代码 (Type_Code)": "产品属性 - 类型代码 (Type_Code)"
+          }
+        },
+        "宽度 (Width_cm)": {
+          "field_name": "宽度 (Width_cm)",
+          "suggested_code": "ATTR_2_013",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'宽度 (Width_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "宽度 (Width_cm)": "尺寸属性 - 宽度 (Width_cm)"
+          }
+        },
+        "备注 (Remarks)": {
+          "field_name": "备注 (Remarks)",
+          "suggested_code": "ATTR_2_451",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'备注 (Remarks)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "备注 (Remarks)": "产品属性 - 备注 (Remarks)"
+          }
+        },
+        "等级Ⅰ": {
+          "field_name": "等级Ⅰ",
+          "suggested_code": "ATTR_2_338",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅰ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅰ": "产品属性 - 等级Ⅰ"
+          }
+        },
+        "等级Ⅱ": {
+          "field_name": "等级Ⅱ",
+          "suggested_code": "ATTR_2_951",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅱ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅱ": "产品属性 - 等级Ⅱ"
+          }
+        },
+        "等级Ⅲ": {
+          "field_name": "等级Ⅲ",
+          "suggested_code": "ATTR_2_066",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅲ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅲ": "产品属性 - 等级Ⅲ"
+          }
+        },
+        "等级Ⅳ": {
+          "field_name": "等级Ⅳ",
+          "suggested_code": "ATTR_2_831",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅳ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅳ": "产品属性 - 等级Ⅳ"
+          }
+        },
+        "_ai_analyzed": {
+          "field_name": "_ai_analyzed",
+          "suggested_code": "AI_ANA",
+          "suggested_type": "number",
+          "suggested_category": "custom",
+          "confidence": 0.8,
+          "reasoning": "基于分析，建议将'_ai_analyzed'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_ai_analyzed": "产品属性 - _ai_analyzed"
+          }
+        },
+        "_brand": {
+          "field_name": "_brand",
+          "suggested_code": "BRA",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'_brand'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_brand": "产品属性 - _brand"
+          }
+        },
+        "_original_data": {
+          "field_name": "_original_data",
+          "suggested_code": "ORI_DAT",
+          "suggested_type": "unknown",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'_original_data'映射为unknown类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "_original_data": "功能特性 - _original_data"
+          }
+        }
+      },
+      "status": "pending_review"
+    },
+    {
+      "timestamp": "2025-07-24T20:02:48.074051",
+      "brand_code": "luna",
+      "new_attributes": {
+        "产品描述 (Description)": {
+          "value": "智能感应墙柜 Smart wall cabinet W30cm H120cm D35cm",
+          "analysis": {
+            "attribute_type": "text",
+            "data_type": "str",
+            "confidence": 0.9,
+            "characteristics": [
+              "long_text"
+            ],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T20:02:48.070953",
+          "brand_code": "luna"
+        },
+        "产品编码 (Code)": {
+          "value": "L-WS30-120-L/R",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073615",
+          "brand_code": "luna"
+        },
+        "系列 (Series)": {
+          "value": "Luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073659",
+          "brand_code": "luna"
+        },
+        "类型代码 (Type_Code)": {
+          "value": "WS",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073685",
+          "brand_code": "luna"
+        },
+        "宽度 (Width_cm)": {
+          "value": 30,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073706",
+          "brand_code": "luna"
+        },
+        "高度 (Height_cm)": {
+          "value": 120,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073725",
+          "brand_code": "luna"
+        },
+        "深度 (Depth_cm)": {
+          "value": 35,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073742",
+          "brand_code": "luna"
+        },
+        "开门方向 (Door_Swing)": {
+          "value": "L/R",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073766",
+          "brand_code": "luna"
+        },
+        "备注 (Remarks)": {
+          "value": "使用增强备用解析器分析",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073793",
+          "brand_code": "luna"
+        },
+        "等级Ⅰ": {
+          "value": "8680",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073813",
+          "brand_code": "luna"
+        },
+        "等级Ⅱ": {
+          "value": "9040",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073832",
+          "brand_code": "luna"
+        },
+        "等级Ⅲ": {
+          "value": "9380",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073851",
+          "brand_code": "luna"
+        },
+        "等级Ⅳ": {
+          "value": "10290",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073869",
+          "brand_code": "luna"
+        },
+        "_ai_analyzed": {
+          "value": true,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "bool",
+            "confidence": 0.8,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.073892",
+          "brand_code": "luna"
+        },
+        "_brand": {
+          "value": "luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.074002",
+          "brand_code": "luna"
+        },
+        "_original_data": {
+          "value": {
+            "Description": "智能感应墙柜 Smart wall cabinet W30cm H120cm D35cm",
+            "code": "L-WS30-120-L/R",
+            "Ⅰ": "8680",
+            "Ⅱ": "9040",
+            "Ⅲ": "9380",
+            "Ⅳ": "10290",
+            "Ⅴ": "无",
+            "Remarks": "红外感应 LED照明 防潮IPX4 承重40kg"
+          },
+          "analysis": {
+            "attribute_type": "unknown",
+            "data_type": "dict",
+            "confidence": 0.9,
+            "characteristics": [],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T20:02:48.074038",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "产品描述 (Description)": {
+          "field_name": "产品描述 (Description)",
+          "suggested_code": "ATTR_4_069",
+          "suggested_type": "text",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'产品描述 (Description)'映射为text类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "产品描述 (Description)": "功能特性 - 产品描述 (Description)"
+          }
+        },
+        "产品编码 (Code)": {
+          "field_name": "产品编码 (Code)",
+          "suggested_code": "ATTR_4_331",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品编码 (Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品编码 (Code)": "产品属性 - 产品编码 (Code)"
+          }
+        },
+        "系列 (Series)": {
+          "field_name": "系列 (Series)",
+          "suggested_code": "ATTR_2_053",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'系列 (Series)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "系列 (Series)": "产品属性 - 系列 (Series)"
+          }
+        },
+        "类型代码 (Type_Code)": {
+          "field_name": "类型代码 (Type_Code)",
+          "suggested_code": "ATTR_4_765",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'类型代码 (Type_Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "类型代码 (Type_Code)": "产品属性 - 类型代码 (Type_Code)"
+          }
+        },
+        "宽度 (Width_cm)": {
+          "field_name": "宽度 (Width_cm)",
+          "suggested_code": "ATTR_2_933",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'宽度 (Width_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "宽度 (Width_cm)": "尺寸属性 - 宽度 (Width_cm)"
+          }
+        },
+        "高度 (Height_cm)": {
+          "field_name": "高度 (Height_cm)",
+          "suggested_code": "ATTR_2_010",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'高度 (Height_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "高度 (Height_cm)": "尺寸属性 - 高度 (Height_cm)"
+          }
+        },
+        "深度 (Depth_cm)": {
+          "field_name": "深度 (Depth_cm)",
+          "suggested_code": "ATTR_2_913",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'深度 (Depth_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "深度 (Depth_cm)": "尺寸属性 - 深度 (Depth_cm)"
+          }
+        },
+        "开门方向 (Door_Swing)": {
+          "field_name": "开门方向 (Door_Swing)",
+          "suggested_code": "ATTR_4_149",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'开门方向 (Door_Swing)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "开门方向 (Door_Swing)": "产品属性 - 开门方向 (Door_Swing)"
+          }
+        },
+        "备注 (Remarks)": {
+          "field_name": "备注 (Remarks)",
+          "suggested_code": "ATTR_2_409",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'备注 (Remarks)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "备注 (Remarks)": "产品属性 - 备注 (Remarks)"
+          }
+        },
+        "等级Ⅰ": {
+          "field_name": "等级Ⅰ",
+          "suggested_code": "ATTR_2_077",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅰ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅰ": "产品属性 - 等级Ⅰ"
+          }
+        },
+        "等级Ⅱ": {
+          "field_name": "等级Ⅱ",
+          "suggested_code": "ATTR_2_860",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅱ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅱ": "产品属性 - 等级Ⅱ"
+          }
+        },
+        "等级Ⅲ": {
+          "field_name": "等级Ⅲ",
+          "suggested_code": "ATTR_2_712",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅲ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅲ": "产品属性 - 等级Ⅲ"
+          }
+        },
+        "等级Ⅳ": {
+          "field_name": "等级Ⅳ",
+          "suggested_code": "ATTR_2_360",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅳ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅳ": "产品属性 - 等级Ⅳ"
+          }
+        },
+        "_ai_analyzed": {
+          "field_name": "_ai_analyzed",
+          "suggested_code": "AI_ANA",
+          "suggested_type": "number",
+          "suggested_category": "custom",
+          "confidence": 0.8,
+          "reasoning": "基于分析，建议将'_ai_analyzed'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_ai_analyzed": "产品属性 - _ai_analyzed"
+          }
+        },
+        "_brand": {
+          "field_name": "_brand",
+          "suggested_code": "BRA",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'_brand'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_brand": "产品属性 - _brand"
+          }
+        },
+        "_original_data": {
+          "field_name": "_original_data",
+          "suggested_code": "ORI_DAT",
+          "suggested_type": "unknown",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'_original_data'映射为unknown类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "_original_data": "功能特性 - _original_data"
+          }
+        }
+      },
+      "status": "pending_review"
+    },
+    {
+      "timestamp": "2025-07-24T20:02:48.080310",
+      "brand_code": "luna",
+      "new_attributes": {
+        "产品描述 (Description)": {
+          "value": "触控双门墙柜 Touch wall cabinet 宽度90cm 高度120cm 深度35cm",
+          "analysis": {
+            "attribute_type": "text",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "long_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.079950",
+          "brand_code": "luna"
+        },
+        "产品编码 (Code)": {
+          "value": "L-WT90-120",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.079999",
+          "brand_code": "luna"
+        },
+        "系列 (Series)": {
+          "value": "Luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080026",
+          "brand_code": "luna"
+        },
+        "类型代码 (Type_Code)": {
+          "value": "WT",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080050",
+          "brand_code": "luna"
+        },
+        "宽度 (Width_cm)": {
+          "value": 90,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080070",
+          "brand_code": "luna"
+        },
+        "高度 (Height_cm)": {
+          "value": 120,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080087",
+          "brand_code": "luna"
+        },
+        "深度 (Depth_cm)": {
+          "value": 35,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "int",
+            "confidence": 0.9,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "dimension"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080112",
+          "brand_code": "luna"
+        },
+        "备注 (Remarks)": {
+          "value": "使用增强备用解析器分析",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080140",
+          "brand_code": "luna"
+        },
+        "等级Ⅰ": {
+          "value": "15950",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080160",
+          "brand_code": "luna"
+        },
+        "等级Ⅱ": {
+          "value": "16720",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080185",
+          "brand_code": "luna"
+        },
+        "等级Ⅲ": {
+          "value": "17660",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080205",
+          "brand_code": "luna"
+        },
+        "等级Ⅳ": {
+          "value": "19640",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080224",
+          "brand_code": "luna"
+        },
+        "_ai_analyzed": {
+          "value": true,
+          "analysis": {
+            "attribute_type": "number",
+            "data_type": "bool",
+            "confidence": 0.8,
+            "characteristics": [
+              "numeric_value"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080241",
+          "brand_code": "luna"
+        },
+        "_brand": {
+          "value": "luna",
+          "analysis": {
+            "attribute_type": "select",
+            "data_type": "str",
+            "confidence": 0.5,
+            "characteristics": [
+              "short_text"
+            ],
+            "suggested_category": "custom"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080267",
+          "brand_code": "luna"
+        },
+        "_original_data": {
+          "value": {
+            "Description": "触控双门墙柜 Touch wall cabinet 宽度90cm 高度120cm 深度35cm",
+            "code": "L-WT90-120",
+            "Ⅰ": "15950",
+            "Ⅱ": "16720",
+            "Ⅲ": "17660",
+            "Ⅳ": "19640",
+            "Ⅴ": "无",
+            "Remarks": "触控面板 智能锁 E1级环保板材"
+          },
+          "analysis": {
+            "attribute_type": "unknown",
+            "data_type": "dict",
+            "confidence": 0.9,
+            "characteristics": [],
+            "suggested_category": "smart_feature"
+          },
+          "discovered_at": "2025-07-24T20:02:48.080298",
+          "brand_code": "luna"
+        }
+      },
+      "suggestions": {
+        "产品描述 (Description)": {
+          "field_name": "产品描述 (Description)",
+          "suggested_code": "ATTR_4_069",
+          "suggested_type": "text",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品描述 (Description)'映射为text类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品描述 (Description)": "产品属性 - 产品描述 (Description)"
+          }
+        },
+        "产品编码 (Code)": {
+          "field_name": "产品编码 (Code)",
+          "suggested_code": "ATTR_4_331",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'产品编码 (Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "产品编码 (Code)": "产品属性 - 产品编码 (Code)"
+          }
+        },
+        "系列 (Series)": {
+          "field_name": "系列 (Series)",
+          "suggested_code": "ATTR_2_053",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'系列 (Series)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "系列 (Series)": "产品属性 - 系列 (Series)"
+          }
+        },
+        "类型代码 (Type_Code)": {
+          "field_name": "类型代码 (Type_Code)",
+          "suggested_code": "ATTR_4_765",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'类型代码 (Type_Code)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "类型代码 (Type_Code)": "产品属性 - 类型代码 (Type_Code)"
+          }
+        },
+        "宽度 (Width_cm)": {
+          "field_name": "宽度 (Width_cm)",
+          "suggested_code": "ATTR_2_933",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'宽度 (Width_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "宽度 (Width_cm)": "尺寸属性 - 宽度 (Width_cm)"
+          }
+        },
+        "高度 (Height_cm)": {
+          "field_name": "高度 (Height_cm)",
+          "suggested_code": "ATTR_2_010",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'高度 (Height_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "高度 (Height_cm)": "尺寸属性 - 高度 (Height_cm)"
+          }
+        },
+        "深度 (Depth_cm)": {
+          "field_name": "深度 (Depth_cm)",
+          "suggested_code": "ATTR_2_913",
+          "suggested_type": "number",
+          "suggested_category": "dimension",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'深度 (Depth_cm)'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "深度 (Depth_cm)": "尺寸属性 - 深度 (Depth_cm)"
+          }
+        },
+        "备注 (Remarks)": {
+          "field_name": "备注 (Remarks)",
+          "suggested_code": "ATTR_2_409",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'备注 (Remarks)'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "备注 (Remarks)": "产品属性 - 备注 (Remarks)"
+          }
+        },
+        "等级Ⅰ": {
+          "field_name": "等级Ⅰ",
+          "suggested_code": "ATTR_2_077",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅰ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅰ": "产品属性 - 等级Ⅰ"
+          }
+        },
+        "等级Ⅱ": {
+          "field_name": "等级Ⅱ",
+          "suggested_code": "ATTR_2_860",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅱ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅱ": "产品属性 - 等级Ⅱ"
+          }
+        },
+        "等级Ⅲ": {
+          "field_name": "等级Ⅲ",
+          "suggested_code": "ATTR_2_712",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅲ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅲ": "产品属性 - 等级Ⅲ"
+          }
+        },
+        "等级Ⅳ": {
+          "field_name": "等级Ⅳ",
+          "suggested_code": "ATTR_2_360",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'等级Ⅳ'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "等级Ⅳ": "产品属性 - 等级Ⅳ"
+          }
+        },
+        "_ai_analyzed": {
+          "field_name": "_ai_analyzed",
+          "suggested_code": "AI_ANA",
+          "suggested_type": "number",
+          "suggested_category": "custom",
+          "confidence": 0.8,
+          "reasoning": "基于分析，建议将'_ai_analyzed'映射为number类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_ai_analyzed": "产品属性 - _ai_analyzed"
+          }
+        },
+        "_brand": {
+          "field_name": "_brand",
+          "suggested_code": "BRA",
+          "suggested_type": "select",
+          "suggested_category": "custom",
+          "confidence": 0.5,
+          "reasoning": "基于分析，建议将'_brand'映射为select类型",
+          "mapping_target": "cabinet_types",
+          "suggested_mapping": {
+            "_brand": "产品属性 - _brand"
+          }
+        },
+        "_original_data": {
+          "field_name": "_original_data",
+          "suggested_code": "ORI_DAT",
+          "suggested_type": "unknown",
+          "suggested_category": "smart_feature",
+          "confidence": 0.9,
+          "reasoning": "基于分析，建议将'_original_data'映射为unknown类型",
+          "mapping_target": "special_rules",
+          "suggested_mapping": {
+            "_original_data": "功能特性 - _original_data"
+          }
+        }
+      },
+      "status": "pending_review"
+    }
+  ]
+}

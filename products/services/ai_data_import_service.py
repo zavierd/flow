@@ -4,11 +4,26 @@ AI数据格式导入服务
 """
 
 import logging
+import re
+import csv
+from io import StringIO
 from typing import Dict, Any, Optional, List
+from django.utils import timezone
 
 from products.models import ImportTask
+from products.config.ai_data_mapping import INTELLIGENT_FIELD_RECOGNITION
 
 logger = logging.getLogger(__name__)
+
+
+def is_quality_detection_enabled():
+    """检查是否启用AI质量检测服务"""
+    return False  # 暂时禁用
+
+
+def is_smart_attributes_enabled():
+    """检查是否启用智能属性提取服务"""
+    return False  # 暂时禁用
 
 
 class AIDataImportService:
@@ -41,14 +56,304 @@ class AIDataImportService:
                 logger.info("智能属性提取服务已启用")
             except ImportError as e:
                 logger.warning(f"智能属性提取服务导入失败: {e}")
-        
+
+    def _intelligent_field_mapping(self, headers: List[str]) -> Dict[str, str]:
+        """
+        智能字段映射：将AI识别的各种字段格式映射到标准字段名
+
+        Args:
+            headers: CSV文件的表头列表
+
+        Returns:
+            Dict[原字段名, 标准字段名]
+        """
+        field_mapping = {}
+
+        for header in headers:
+            # 清理表头：去除多余空格和特殊字符
+            clean_header = header.strip()
+
+            # 尝试直接匹配
+            standard_field = self._find_standard_field(clean_header)
+            if standard_field:
+                field_mapping[header] = standard_field
+                logger.info(f"字段映射: '{header}' -> '{standard_field}'")
+            else:
+                logger.warning(f"未识别的字段: '{header}'")
+
+        return field_mapping
+
+    def _find_standard_field(self, field_name: str) -> Optional[str]:
+        """
+        查找字段名对应的标准字段
+
+        Args:
+            field_name: 原始字段名
+
+        Returns:
+            标准字段名或None
+        """
+        # 去除空格和特殊字符进行模糊匹配
+        clean_field = re.sub(r'[^\w\u4e00-\u9fff]', '', field_name)
+
+        for standard_field, variants in INTELLIGENT_FIELD_RECOGNITION.items():
+            for variant in variants:
+                clean_variant = re.sub(r'[^\w\u4e00-\u9fff]', '', variant)
+
+                # 精确匹配
+                if clean_field == clean_variant:
+                    return standard_field
+
+                # 包含匹配（用于处理额外的修饰词）
+                if clean_field in clean_variant or clean_variant in clean_field:
+                    # 确保不是误匹配（长度差异不能太大）
+                    if abs(len(clean_field) - len(clean_variant)) <= 3:
+                        return standard_field
+
+        return None
+
+    def _normalize_field_mapping(self, field_mapping: Dict[str, str]) -> Dict[str, str]:
+        """
+        标准化字段映射，确保所有必需字段都存在
+
+        Args:
+            field_mapping: 原始字段映射
+
+        Returns:
+            标准化后的字段映射
+        """
+        # 必需字段检查
+        required_fields = ['产品描述', '产品编码']
+        missing_fields = []
+
+        for required_field in required_fields:
+            if required_field not in field_mapping.values():
+                missing_fields.append(required_field)
+
+        if missing_fields:
+            logger.warning(f"缺少必需字段: {missing_fields}")
+
+        # 价格字段检查
+        price_fields = [f'价格等级{level}' for level in ['I', 'II', 'III', 'IV', 'V']]
+        found_price_fields = [field for field in field_mapping.values() if field in price_fields]
+
+        if not found_price_fields:
+            logger.warning("未找到任何价格等级字段")
+        else:
+            logger.info(f"找到价格字段: {found_price_fields}")
+
+        return field_mapping
+
+    def _detect_and_convert_format(self, content: str) -> str:
+        """
+        检测并转换数据格式为标准CSV
+        支持：Markdown表格、制表符分隔、标准CSV
+        """
+        content = content.strip()
+
+        # 检测Markdown表格格式
+        if '|' in content and ('---' in content or ':---' in content):
+            logger.info("检测到Markdown表格格式，正在转换...")
+            return self._convert_markdown_to_csv(content)
+
+        # 检测制表符分隔格式
+        elif '\t' in content and content.count('\t') > content.count(','):
+            logger.info("检测到制表符分隔格式，正在转换...")
+            return self._convert_tab_to_csv(content)
+
+        # 默认为CSV格式
+        else:
+            logger.info("使用标准CSV格式解析")
+            return content
+
+    def _convert_markdown_to_csv(self, markdown_content: str) -> str:
+        """
+        将Markdown表格转换为CSV格式
+        增强版本，支持更多格式变体
+        """
+        lines = markdown_content.strip().split('\n')
+        csv_lines = []
+
+        for i, line in enumerate(lines):
+            line = line.strip()
+
+            # 跳过空行
+            if not line:
+                continue
+
+            # 跳过分隔行（检测各种Markdown表格分隔行格式）
+            if self._is_markdown_separator_line(line):
+                continue
+
+            # 处理表格行
+            if line.startswith('|') and line.endswith('|'):
+                # 移除首尾的 |
+                line = line[1:-1]
+
+                # 分割单元格
+                cells = []
+                for cell in line.split('|'):
+                    cell = cell.strip()
+
+                    # 处理HTML标签（如<br>）
+                    cell = re.sub(r'<br\s*/?>', '\n', cell, flags=re.IGNORECASE)
+                    cell = re.sub(r'<[^>]*>', '', cell)  # 移除其他HTML标签
+
+                    # 处理CSV转义
+                    if ',' in cell or '\n' in cell or '"' in cell:
+                        cell = '"' + cell.replace('"', '""') + '"'
+
+                    cells.append(cell)
+
+                csv_lines.append(','.join(cells))
+
+        result = '\n'.join(csv_lines)
+        logger.info(f"Markdown转换完成，生成{len(csv_lines)}行CSV数据")
+        return result
+
+    def _convert_tab_to_csv(self, tab_content: str) -> str:
+        """
+        将制表符分隔的内容转换为CSV格式
+        """
+        lines = tab_content.strip().split('\n')
+        csv_lines = []
+
+        for line in lines:
+            if not line.strip():
+                continue
+
+            # 分割制表符
+            cells = []
+            for cell in line.split('\t'):
+                cell = cell.strip()
+
+                # CSV转义
+                if ',' in cell or '\n' in cell or '"' in cell:
+                    cell = '"' + cell.replace('"', '""') + '"'
+
+                cells.append(cell)
+
+            csv_lines.append(','.join(cells))
+
+        result = '\n'.join(csv_lines)
+        logger.info(f"制表符转换完成，生成{len(csv_lines)}行CSV数据")
+        return result
+
+    def _is_markdown_separator_line(self, line: str) -> bool:
+        """
+        检测是否为Markdown表格分隔行
+        支持各种分隔行格式，增加冗余性检测
+        """
+        line = line.strip()
+
+        # 添加调试日志
+        logger.debug(f"检测分隔行: '{line}'")
+
+        # 冗余检测1: 简单字符串包含检测
+        simple_separator_indicators = [
+            '---', ':---', '---:', ':---:',  # 标准分隔符
+            '--', ':--', '--:', ':--:',      # 短分隔符
+            '-', ':-', '-:', ':-:',          # 最短分隔符
+        ]
+
+        # 如果包含明显的分隔符指示符，进一步检查
+        has_separator_indicator = any(indicator in line for indicator in simple_separator_indicators)
+
+        # 冗余检测2: 检查是否主要由 |、-、: 和空格组成
+        separator_chars = set('|-: \t')
+        line_chars = set(line)
+        is_mostly_separator_chars = len(line_chars - separator_chars) <= 1  # 允许1个其他字符的容错
+
+        # 如果既没有分隔符指示符，也不主要由分隔符字符组成，直接返回False
+        if not has_separator_indicator and not is_mostly_separator_chars:
+            logger.debug(f"不包含分隔符特征: '{line}'")
+            return False
+
+        # 必须以|开头和结尾
+        if not (line.startswith('|') and line.endswith('|')):
+            logger.debug(f"不是表格行格式: '{line}'")
+            return False
+
+        # 移除首尾的|
+        content = line[1:-1]
+        logger.debug(f"移除首尾|后的内容: '{content}'")
+
+        # 分割单元格
+        cells = content.split('|')
+        logger.debug(f"分割后的单元格: {cells}")
+
+        # 冗余检测3: 如果单元格数量合理且大部分单元格都是短横线，认为是分隔行
+        if len(cells) >= 2:
+            dash_cells = 0
+            for cell in cells:
+                cell_content = cell.strip()
+                if not cell_content:  # 空单元格
+                    continue
+                # 检查是否主要由短横线和冒号组成
+                if all(c in '-: \t' for c in cell_content) and '-' in cell_content:
+                    dash_cells += 1
+
+            # 如果超过一半的非空单元格都是短横线格式，认为是分隔行
+            non_empty_cells = len([c for c in cells if c.strip()])
+            if non_empty_cells > 0 and dash_cells / non_empty_cells >= 0.5:
+                logger.debug(f"基于短横线比例判断为分隔行: {dash_cells}/{non_empty_cells}")
+                return True
+
+        # 检查每个单元格是否符合分隔行格式（精确模式）
+        separator_patterns = [
+            r'^-{1,}$',           # - 或 -- 或 --- 或更多短横线
+            r'^:-{1,}$',          # :- 或 :-- 或 :--- 左对齐
+            r'^-{1,}:$',          # -: 或 --: 或 ---: 右对齐
+            r'^:-{1,}:$',         # :-: 或 :--: 或 :---: 居中对齐
+            r'^\s*-{1,}\s*$',     # 带空格的短横线
+            r'^\s*:-{1,}\s*$',    # 带空格的左对齐
+            r'^\s*-{1,}:\s*$',    # 带空格的右对齐
+            r'^\s*:-{1,}:\s*$',   # 带空格的居中对齐
+        ]
+
+        # 至少要有2个单元格
+        if len(cells) < 2:
+            logger.debug(f"单元格数量不足: {len(cells)}")
+            return False
+
+        # 精确模式：每个单元格都必须符合分隔行格式
+        valid_separator_cells = 0
+        for i, cell in enumerate(cells):
+            cell = cell.strip()
+            logger.debug(f"检查单元格 {i}: '{cell}'")
+
+            if not cell:  # 空单元格也算有效
+                logger.debug(f"单元格 {i} 为空，算作有效分隔符")
+                valid_separator_cells += 1
+                continue
+
+            # 检查是否匹配任何分隔行模式
+            is_separator_cell = False
+            for pattern in separator_patterns:
+                if re.match(pattern, cell):
+                    logger.debug(f"单元格 {i} 匹配模式 {pattern}: '{cell}'")
+                    is_separator_cell = True
+                    valid_separator_cells += 1
+                    break
+
+            if not is_separator_cell:
+                logger.debug(f"单元格 {i} 不符合分隔行格式: '{cell}'")
+
+        # 如果大部分单元格都符合分隔行格式，认为是分隔行
+        if len(cells) > 0 and valid_separator_cells / len(cells) >= 0.8:  # 80%的容错率
+            logger.debug(f"基于精确模式判断为分隔行: {valid_separator_cells}/{len(cells)}")
+            return True
+
+        logger.debug(f"不是分隔行: '{line}'")
+        return False
+
     def process_ai_data_import(self, csv_content: str) -> Dict[str, Any]:
         """
-        处理AI数据格式的CSV导入
-        
+        处理AI数据格式的CSV导入（支持多种格式）
+
         Args:
-            csv_content: CSV文件内容
-            
+            csv_content: 数据内容（支持CSV、Markdown表格、制表符分隔）
+
         Returns:
             Dict: 导入结果统计
         """
@@ -57,9 +362,14 @@ class AIDataImportService:
             self.task.status = 'processing'
             self.task.started_at = timezone.now()
             self.task.save()
-            
+
+            logger.info("开始处理AI数据格式导入")
+
+            # 检测并转换数据格式
+            standardized_csv = self._detect_and_convert_format(csv_content)
+
             # 解析CSV数据
-            rows = self._parse_ai_csv_data(csv_content)
+            rows = self._parse_ai_csv_data(standardized_csv)
             if rows is None:
                 return self._handle_task_failure("CSV数据解析失败")
 
@@ -115,49 +425,72 @@ class AIDataImportService:
             return self._handle_task_failure(f"导入过程出错: {str(e)}")
     
     def _parse_ai_csv_data(self, csv_content: str) -> Optional[List[Dict[str, Any]]]:
-        """解析AI输出的CSV数据"""
+        """解析AI输出的CSV数据（支持智能字段识别）"""
         try:
             # 使用csv模块读取CSV内容
             csv_reader = csv.DictReader(StringIO(csv_content))
 
-            # 验证列结构
-            expected_columns = [
-                '产品描述 (Description)', '产品编码 (Code)', '系列 (Series)',
-                '类型代码 (Type_Code)', '宽度 (Width_cm)', '高度 (Height_cm)',
-                '深度 (Depth_cm)', '配置代码 (Config_Code)', '开门方向 (Door_Swing)',
-                '等级Ⅰ', '等级Ⅱ', '等级Ⅲ', '等级Ⅳ', '等级Ⅴ', '备注 (Remarks)'
-            ]
-
-            # 检查列是否匹配
-            if not all(col in csv_reader.fieldnames for col in expected_columns):
-                missing_cols = [col for col in expected_columns if col not in csv_reader.fieldnames]
-                logger.error(f"CSV缺少必要列: {missing_cols}")
+            if not csv_reader.fieldnames:
+                logger.error("CSV文件没有表头")
                 return None
+
+            # 智能字段映射
+            field_mapping = self._intelligent_field_mapping(csv_reader.fieldnames)
+            field_mapping = self._normalize_field_mapping(field_mapping)
+
+            logger.info(f"字段映射结果: {field_mapping}")
 
             # 读取所有行并预处理数据
             rows = []
-            for row in csv_reader:
-                processed_row = self._preprocess_ai_data_row(row)
-                rows.append(processed_row)
+            for row_num, row in enumerate(csv_reader, 1):
+                try:
+                    # 使用字段映射转换行数据
+                    mapped_row = {}
+                    for original_field, value in row.items():
+                        if original_field in field_mapping:
+                            standard_field = field_mapping[original_field]
+                            mapped_row[standard_field] = value
+                        else:
+                            # 保留未映射的字段（可能是额外信息）
+                            mapped_row[original_field] = value
 
+                    # 预处理数据
+                    processed_row = self._preprocess_ai_data_row(mapped_row, field_mapping)
+                    processed_row['_row_number'] = row_num  # 添加行号用于错误追踪
+                    rows.append(processed_row)
+
+                except Exception as e:
+                    logger.error(f"处理第{row_num}行数据时出错: {str(e)}")
+                    # 继续处理其他行
+                    continue
+
+            logger.info(f"成功解析 {len(rows)} 行数据")
             return rows
 
         except Exception as e:
             logger.error(f"CSV解析失败: {str(e)}")
             return None
     
-    def _preprocess_ai_data_row(self, row: Dict[str, Any]) -> Dict[str, Any]:
-        """预处理单行AI数据"""
+    def _preprocess_ai_data_row(self, row: Dict[str, Any], field_mapping: Dict[str, str]) -> Dict[str, Any]:
+        """预处理单行AI数据（支持智能字段映射）"""
         processed_row = row.copy()
 
         # 处理产品描述：提取中文部分
-        processed_row['产品描述_处理'] = self._extract_chinese_description(row.get('产品描述 (Description)', ''))
-        processed_row['英文名称'] = self._extract_english_name(row.get('产品描述 (Description)', ''))
+        description_field = row.get('产品描述', '')
+        processed_row['产品描述_处理'] = self._extract_chinese_description(description_field)
+        processed_row['英文名称'] = self._extract_english_name(description_field)
 
         # 处理价格数据：去除逗号，转换为数字
-        price_columns = ['等级Ⅰ', '等级Ⅱ', '等级Ⅲ', '等级Ⅳ', '等级Ⅴ']
-        for col in price_columns:
-            processed_row[col] = self._clean_price_data(row.get(col, ''))
+        price_fields = ['价格等级I', '价格等级II', '价格等级III', '价格等级IV', '价格等级V']
+        for field in price_fields:
+            if field in row:
+                processed_row[field] = self._clean_price_data(row.get(field, ''))
+
+        # 兼容旧格式的价格字段
+        old_price_columns = ['等级Ⅰ', '等级Ⅱ', '等级Ⅲ', '等级Ⅳ', '等级Ⅴ']
+        for col in old_price_columns:
+            if col in row:
+                processed_row[col] = self._clean_price_data(row.get(col, ''))
 
         # 处理尺寸数据
         dimension_columns = ['宽度 (Width_cm)', '高度 (Height_cm)', '深度 (Depth_cm)']

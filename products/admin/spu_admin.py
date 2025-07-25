@@ -12,7 +12,7 @@ from django.utils.html import format_html
 from django.core.exceptions import ValidationError
 from django.contrib import messages
 
-from ..models import SPU, SPUAttribute, SPUDimensionTemplate, Attribute, AttributeValue, ProductsPricingRule
+from ..models import SPU, SPUAttribute, SPUDimensionTemplate, Attribute, AttributeValue, ProductsPricingRule, Brand, Category, SKU
 from .base import BaseModelAdmin
 from .filters import ActiveFilter, DateRangeFilter
 from .mixins import BulkActionMixin, DisplayMixin

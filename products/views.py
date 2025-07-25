@@ -1145,6 +1145,39 @@ def get_sku_dimensions(request, sku_id):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def get_sku_info(request, sku_id):
+    """
+    获取SKU基本信息API
+    """
+    try:
+        sku = get_object_or_404(SKU, id=sku_id)
+
+        result = {
+            'id': sku.id,
+            'name': sku.name,
+            'code': sku.code,
+            'price': float(sku.price) if sku.price else 0,
+            'brand': {
+                'id': sku.brand.id,
+                'name': sku.brand.name
+            } if sku.brand else None,
+            'spu': {
+                'id': sku.spu.id,
+                'name': sku.spu.name
+            } if sku.spu else None
+        }
+
+        return Response(result, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': f'获取SKU信息时发生错误: {str(e)}'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def get_pricing_rules(request, spu_id):
     """
     获取SPU的加价规则API
@@ -1152,15 +1185,15 @@ def get_pricing_rules(request, spu_id):
     try:
         from .models import SPU
         spu = get_object_or_404(SPU, id=spu_id)
-        
+
         rules = spu.pricing_rules.filter(is_active=True).order_by('rule_type', 'threshold_value')
-        
+
         result = {
             'spu_id': spu_id,
             'spu_name': spu.name,
             'rules': []
         }
-        
+
         for rule in rules:
             if rule.is_effective():
                 result['rules'].append({
@@ -1174,12 +1207,11 @@ def get_pricing_rules(request, spu_id):
                     'calculation_method_display': rule.get_calculation_method_display(),
                     'price_increment': float(rule.price_increment),
                     'multiplier': float(rule.multiplier),
-                    'max_increment': float(rule.max_increment) if rule.max_increment else None,
-                    'description': rule.description
+                    'max_increment': float(rule.max_increment) if rule.max_increment else None
                 })
-        
+
         return Response(result, status=status.HTTP_200_OK)
-        
+
     except Exception as e:
         return Response(
             {'error': f'获取加价规则时发生错误: {str(e)}'},
@@ -1619,3 +1651,6 @@ def download_ai_template(request):
 def debug_paste_view(request):
     """调试粘贴功能的页面"""
     return render(request, 'import/debug_paste.html')
+
+# 导入系统状态视图
+from products.view_modules.system_status_view import system_status_view, system_status_api
