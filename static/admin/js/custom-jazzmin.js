@@ -74,6 +74,9 @@ function initFlowEnhancements() {
     const features = [
         { name: 'Jazzmin主题增强', func: initJazzminThemeEnhancements },
         { name: '固定布局支持', func: initFixedLayoutSupport },
+        { name: '微交互效果', func: initMicroInteractions },
+        { name: '滚动动画', func: initScrollAnimations },
+        { name: '加载动画', func: initLoadingAnimations },
         { name: '页面动画', func: addPageAnimations },
         { name: '产品表格功能', func: enhanceProductTableFeatures },
         { name: '快捷键支持', func: addProductManagementShortcuts },
@@ -81,7 +84,8 @@ function initFlowEnhancements() {
         { name: '工具提示', func: initTooltips },
         { name: '产品搜索', func: enhanceProductSearch },
         { name: 'SKU配置管理', func: initSKUConfigurationManagement },
-        { name: '属性管理', func: initAttributeManagement }
+        { name: '属性管理', func: initAttributeManagement },
+        { name: '性能监控', func: initPerformanceMonitoring }
     ];
 
     let successCount = 0;
@@ -994,4 +998,152 @@ function throttle(func, limit) {
             setTimeout(() => inThrottle = false, limit);
         }
     };
+}
+
+/**
+ * 微交互效果管理器
+ */
+function initMicroInteractions() {
+    // 添加波纹效果
+    addRippleEffect();
+
+    // 添加磁性吸附效果
+    addMagneticEffect();
+
+    // 添加悬停增强效果
+    addHoverEnhancements();
+
+    console.log('✨ 微交互效果已初始化');
+}
+
+function addRippleEffect() {
+    const buttons = document.querySelectorAll('.btn, .nav-link');
+
+    buttons.forEach(button => {
+        button.classList.add('ripple');
+
+        button.addEventListener('click', function(e) {
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            ripple.classList.add('ripple-effect');
+
+            this.appendChild(ripple);
+
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
+}
+
+function addMagneticEffect() {
+    const magneticElements = document.querySelectorAll('.btn-primary, .card');
+
+    magneticElements.forEach(element => {
+        element.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.02) translateY(-2px)';
+        });
+
+        element.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1) translateY(0)';
+        });
+    });
+}
+
+function addHoverEnhancements() {
+    // 为表格行添加悬停效果
+    const tableRows = document.querySelectorAll('.table tbody tr');
+
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(4px) translateY(-1px)';
+            this.style.boxShadow = 'var(--flow-shadow-md)';
+        });
+
+        row.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0) translateY(0)';
+            this.style.boxShadow = 'none';
+        });
+    });
+}
+
+/**
+ * 滚动动画管理器
+ */
+function initScrollAnimations() {
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('scroll-fade-in');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+
+    // 观察卡片和表格
+    const animatedElements = document.querySelectorAll('.card, .table, .form-group');
+    animatedElements.forEach(el => {
+        observer.observe(el);
+    });
+
+    console.log('📜 滚动动画已初始化');
+}
+
+/**
+ * 加载动画管理器
+ */
+function initLoadingAnimations() {
+    // 为表单提交添加加载状态
+    const forms = document.querySelectorAll('form');
+
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"], input[type="submit"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<span class="loading-spinner"></span> 处理中...';
+                submitBtn.disabled = true;
+            }
+        });
+    });
+
+    console.log('⏳ 加载动画已初始化');
+}
+
+/**
+ * 性能监控管理器
+ */
+function initPerformanceMonitoring() {
+    // 监控页面加载性能
+    window.addEventListener('load', () => {
+        if ('performance' in window) {
+            const perfData = performance.getEntriesByType('navigation')[0];
+            if (perfData) {
+                const loadTime = perfData.loadEventEnd - perfData.loadEventStart;
+                const domTime = perfData.domContentLoadedEventEnd - perfData.domContentLoadedEventStart;
+
+                console.log('📊 页面性能数据:');
+                console.log(`- DOM加载时间: ${Math.round(domTime)}ms`);
+                console.log(`- 页面完全加载时间: ${Math.round(loadTime)}ms`);
+
+                // 如果加载时间过长，显示提示
+                if (loadTime > 3000) {
+                    console.warn('⚠️ 页面加载时间较长，建议优化');
+                }
+            }
+        }
+    });
+
+    console.log('📈 性能监控已启动');
 }

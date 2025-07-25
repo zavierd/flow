@@ -483,6 +483,7 @@ JAZZMIN_SETTINGS = {
     "custom_css": [
         "admin/css/custom-jazzmin.css",
         "admin/css/form-enhancements.css",
+        "admin/css/micro-interactions.css",
     ],
     "custom_js": "admin/js/custom-jazzmin.js",
     "use_google_fonts_cdn": True,

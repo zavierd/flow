@@ -9,121 +9,538 @@
  */
 
 /* =============================================================================
-   CSS自定义属性 (CSS Variables) - 支持主题切换
+   设计令牌系统 (Design Tokens) - 完整的视觉设计系统
    ============================================================================= */
 :root {
-    /* 品牌色彩系统 */
-    --flow-primary: #667eea;          /* 主色调：现代蓝紫色 */
-    --flow-secondary: #764ba2;        /* 辅助色：深紫色 */
-    --flow-wood-brown: #8B4513;       /* 整木定制行业色：棕色 */
-    --flow-wood-light: #DEB887;       /* 浅木色 */
-    --flow-wood-dark: #654321;        /* 深木色 */
+    /* ===================
+       品牌色彩系统
+       =================== */
 
-    /* 语义化色彩 */
-    --flow-success: #28a745;          /* 成功色 */
-    --flow-info: #17a2b8;             /* 信息色 */
-    --flow-warning: #ffc107;          /* 警告色 */
-    --flow-danger: #dc3545;           /* 危险色 */
+    /* 主品牌色 - 现代科技感 */
+    --flow-primary-50: #f0f4ff;
+    --flow-primary-100: #e0e9ff;
+    --flow-primary-200: #c7d6fe;
+    --flow-primary-300: #a5b8fc;
+    --flow-primary-400: #8b93f8;
+    --flow-primary-500: #667eea;      /* 主色调 */
+    --flow-primary-600: #5a67d8;
+    --flow-primary-700: #4c51bf;
+    --flow-primary-800: #434190;
+    --flow-primary-900: #3c366b;
 
-    /* 中性色彩 */
-    --flow-light: #f8f9fa;            /* 浅色背景 */
-    --flow-dark: #343a40;             /* 深色文字 */
-    --flow-gray-100: #f8f9fa;
-    --flow-gray-200: #e9ecef;
-    --flow-gray-300: #dee2e6;
-    --flow-gray-400: #ced4da;
-    --flow-gray-500: #adb5bd;
-    --flow-gray-600: #6c757d;
-    --flow-gray-700: #495057;
-    --flow-gray-800: #343a40;
-    --flow-gray-900: #212529;
+    /* 辅助色 - 深紫色系 */
+    --flow-secondary-50: #f7f5ff;
+    --flow-secondary-100: #ede9fe;
+    --flow-secondary-200: #ddd6fe;
+    --flow-secondary-300: #c4b5fd;
+    --flow-secondary-400: #a78bfa;
+    --flow-secondary-500: #764ba2;    /* 辅助色 */
+    --flow-secondary-600: #6b46c1;
+    --flow-secondary-700: #553c9a;
+    --flow-secondary-800: #44337a;
+    --flow-secondary-900: #362b5c;
 
-    /* 渐变色彩 */
-    --flow-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    --flow-gradient-wood: linear-gradient(135deg, #8B4513 0%, #DEB887 100%);
-    --flow-gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    /* ===================
+       整木定制行业色彩
+       =================== */
 
-    /* 阴影系统 */
-    --flow-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-    --flow-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-    --flow-shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+    /* 木材色系 - 核心行业色彩 */
+    --flow-wood-mahogany: #C04000;    /* 红木色 */
+    --flow-wood-walnut: #654321;      /* 胡桃木色 */
+    --flow-wood-oak: #8B4513;         /* 橡木色 */
+    --flow-wood-pine: #DEB887;        /* 松木色 */
+    --flow-wood-bamboo: #E6D690;      /* 竹色 */
+    --flow-wood-cherry: #DE3163;      /* 樱桃木色 */
+    --flow-wood-maple: #D2691E;       /* 枫木色 */
+    --flow-wood-birch: #F5DEB3;       /* 桦木色 */
 
-    /* 边框半径 */
-    --flow-border-radius: 0.375rem;
-    --flow-border-radius-sm: 0.25rem;
-    --flow-border-radius-lg: 0.5rem;
-    --flow-border-radius-xl: 1rem;
+    /* 木材质感渐变 */
+    --flow-gradient-mahogany: linear-gradient(135deg, #C04000 0%, #8B0000 100%);
+    --flow-gradient-walnut: linear-gradient(135deg, #654321 0%, #4A2C17 100%);
+    --flow-gradient-oak: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);
+    --flow-gradient-pine: linear-gradient(135deg, #DEB887 0%, #D2B48C 100%);
+    --flow-gradient-luxury: linear-gradient(135deg, #C04000 0%, #8B4513 50%, #DEB887 100%);
 
-    /* 过渡动画 */
-    --flow-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --flow-transition-fast: all 0.15s ease-in-out;
-    --flow-transition-slow: all 0.5s ease-in-out;
+    /* 金属装饰色 - 高端定制感 */
+    --flow-gold: #FFD700;
+    --flow-gold-dark: #B8860B;
+    --flow-silver: #C0C0C0;
+    --flow-bronze: #CD7F32;
+    --flow-copper: #B87333;
+
+    /* ===================
+       语义化色彩系统
+       =================== */
+
+    /* 成功色系 */
+    --flow-success-50: #f0fff4;
+    --flow-success-100: #dcfce7;
+    --flow-success-200: #bbf7d0;
+    --flow-success-300: #86efac;
+    --flow-success-400: #4ade80;
+    --flow-success-500: #22c55e;
+    --flow-success-600: #16a34a;
+    --flow-success-700: #15803d;
+    --flow-success-800: #166534;
+    --flow-success-900: #14532d;
+
+    /* 警告色系 */
+    --flow-warning-50: #fffbeb;
+    --flow-warning-100: #fef3c7;
+    --flow-warning-200: #fde68a;
+    --flow-warning-300: #fcd34d;
+    --flow-warning-400: #fbbf24;
+    --flow-warning-500: #f59e0b;
+    --flow-warning-600: #d97706;
+    --flow-warning-700: #b45309;
+    --flow-warning-800: #92400e;
+    --flow-warning-900: #78350f;
+
+    /* 危险色系 */
+    --flow-danger-50: #fef2f2;
+    --flow-danger-100: #fee2e2;
+    --flow-danger-200: #fecaca;
+    --flow-danger-300: #fca5a5;
+    --flow-danger-400: #f87171;
+    --flow-danger-500: #ef4444;
+    --flow-danger-600: #dc2626;
+    --flow-danger-700: #b91c1c;
+    --flow-danger-800: #991b1b;
+    --flow-danger-900: #7f1d1d;
+
+    /* 信息色系 */
+    --flow-info-50: #f0f9ff;
+    --flow-info-100: #e0f2fe;
+    --flow-info-200: #bae6fd;
+    --flow-info-300: #7dd3fc;
+    --flow-info-400: #38bdf8;
+    --flow-info-500: #0ea5e9;
+    --flow-info-600: #0284c7;
+    --flow-info-700: #0369a1;
+    --flow-info-800: #075985;
+    --flow-info-900: #0c4a6e;
+
+    /* ===================
+       中性色彩系统
+       =================== */
+
+    /* 灰色系 - 精细化分级 */
+    --flow-gray-50: #fafafa;
+    --flow-gray-100: #f4f4f5;
+    --flow-gray-200: #e4e4e7;
+    --flow-gray-300: #d4d4d8;
+    --flow-gray-400: #a1a1aa;
+    --flow-gray-500: #71717a;
+    --flow-gray-600: #52525b;
+    --flow-gray-700: #3f3f46;
+    --flow-gray-800: #27272a;
+    --flow-gray-900: #18181b;
+    --flow-gray-950: #09090b;
+
+    /* 暖灰色系 - 配合木材色调 */
+    --flow-warm-gray-50: #fafaf9;
+    --flow-warm-gray-100: #f5f5f4;
+    --flow-warm-gray-200: #e7e5e4;
+    --flow-warm-gray-300: #d6d3d1;
+    --flow-warm-gray-400: #a8a29e;
+    --flow-warm-gray-500: #78716c;
+    --flow-warm-gray-600: #57534e;
+    --flow-warm-gray-700: #44403c;
+    --flow-warm-gray-800: #292524;
+    --flow-warm-gray-900: #1c1917;
+
+    /* ===================
+       阴影系统
+       =================== */
+
+    /* 基础阴影 */
+    --flow-shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --flow-shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    --flow-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --flow-shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --flow-shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    --flow-shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    --flow-shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+    /* 彩色阴影 - 品牌色调 */
+    --flow-shadow-primary: 0 10px 15px -3px rgba(102, 126, 234, 0.1), 0 4px 6px -2px rgba(102, 126, 234, 0.05);
+    --flow-shadow-wood: 0 10px 15px -3px rgba(139, 69, 19, 0.1), 0 4px 6px -2px rgba(139, 69, 19, 0.05);
+    --flow-shadow-success: 0 10px 15px -3px rgba(34, 197, 94, 0.1), 0 4px 6px -2px rgba(34, 197, 94, 0.05);
+    --flow-shadow-danger: 0 10px 15px -3px rgba(239, 68, 68, 0.1), 0 4px 6px -2px rgba(239, 68, 68, 0.05);
+
+    /* 内阴影 */
+    --flow-shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+    --flow-shadow-inner-lg: inset 0 4px 8px 0 rgba(0, 0, 0, 0.1);
+
+    /* ===================
+       边框半径系统
+       =================== */
+
+    --flow-radius-none: 0;
+    --flow-radius-sm: 0.125rem;       /* 2px */
+    --flow-radius: 0.25rem;           /* 4px */
+    --flow-radius-md: 0.375rem;       /* 6px */
+    --flow-radius-lg: 0.5rem;         /* 8px */
+    --flow-radius-xl: 0.75rem;        /* 12px */
+    --flow-radius-2xl: 1rem;          /* 16px */
+    --flow-radius-3xl: 1.5rem;        /* 24px */
+    --flow-radius-full: 9999px;       /* 完全圆角 */
+
+    /* ===================
+       间距系统
+       =================== */
+
+    --flow-space-px: 1px;
+    --flow-space-0: 0;
+    --flow-space-0-5: 0.125rem;       /* 2px */
+    --flow-space-1: 0.25rem;          /* 4px */
+    --flow-space-1-5: 0.375rem;       /* 6px */
+    --flow-space-2: 0.5rem;           /* 8px */
+    --flow-space-2-5: 0.625rem;       /* 10px */
+    --flow-space-3: 0.75rem;          /* 12px */
+    --flow-space-3-5: 0.875rem;       /* 14px */
+    --flow-space-4: 1rem;             /* 16px */
+    --flow-space-5: 1.25rem;          /* 20px */
+    --flow-space-6: 1.5rem;           /* 24px */
+    --flow-space-7: 1.75rem;          /* 28px */
+    --flow-space-8: 2rem;             /* 32px */
+    --flow-space-9: 2.25rem;          /* 36px */
+    --flow-space-10: 2.5rem;          /* 40px */
+    --flow-space-11: 2.75rem;         /* 44px */
+    --flow-space-12: 3rem;            /* 48px */
+    --flow-space-14: 3.5rem;          /* 56px */
+    --flow-space-16: 4rem;            /* 64px */
+    --flow-space-20: 5rem;            /* 80px */
+    --flow-space-24: 6rem;            /* 96px */
+    --flow-space-28: 7rem;            /* 112px */
+    --flow-space-32: 8rem;            /* 128px */
+
+    /* ===================
+       字体系统
+       =================== */
+
+    /* 字体族 */
+    --flow-font-sans: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    --flow-font-serif: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+    --flow-font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+
+    /* 字体大小 */
+    --flow-text-xs: 0.75rem;          /* 12px */
+    --flow-text-sm: 0.875rem;         /* 14px */
+    --flow-text-base: 1rem;           /* 16px */
+    --flow-text-lg: 1.125rem;         /* 18px */
+    --flow-text-xl: 1.25rem;          /* 20px */
+    --flow-text-2xl: 1.5rem;          /* 24px */
+    --flow-text-3xl: 1.875rem;        /* 30px */
+    --flow-text-4xl: 2.25rem;         /* 36px */
+    --flow-text-5xl: 3rem;            /* 48px */
+    --flow-text-6xl: 3.75rem;         /* 60px */
+    --flow-text-7xl: 4.5rem;          /* 72px */
+    --flow-text-8xl: 6rem;            /* 96px */
+    --flow-text-9xl: 8rem;            /* 128px */
+
+    /* 行高 */
+    --flow-leading-none: 1;
+    --flow-leading-tight: 1.25;
+    --flow-leading-snug: 1.375;
+    --flow-leading-normal: 1.5;
+    --flow-leading-relaxed: 1.625;
+    --flow-leading-loose: 2;
+
+    /* 字重 */
+    --flow-font-thin: 100;
+    --flow-font-extralight: 200;
+    --flow-font-light: 300;
+    --flow-font-normal: 400;
+    --flow-font-medium: 500;
+    --flow-font-semibold: 600;
+    --flow-font-bold: 700;
+    --flow-font-extrabold: 800;
+    --flow-font-black: 900;
+
+    /* ===================
+       动画系统
+       =================== */
+
+    /* 缓动函数 */
+    --flow-ease-linear: linear;
+    --flow-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --flow-ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --flow-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --flow-ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --flow-ease-elastic: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+    /* 动画持续时间 */
+    --flow-duration-75: 75ms;
+    --flow-duration-100: 100ms;
+    --flow-duration-150: 150ms;
+    --flow-duration-200: 200ms;
+    --flow-duration-300: 300ms;
+    --flow-duration-500: 500ms;
+    --flow-duration-700: 700ms;
+    --flow-duration-1000: 1000ms;
+
+    /* 过渡效果 */
+    --flow-transition-none: none;
+    --flow-transition-all: all var(--flow-duration-150) var(--flow-ease-out);
+    --flow-transition-colors: color var(--flow-duration-150) var(--flow-ease-out), background-color var(--flow-duration-150) var(--flow-ease-out), border-color var(--flow-duration-150) var(--flow-ease-out);
+    --flow-transition-opacity: opacity var(--flow-duration-150) var(--flow-ease-out);
+    --flow-transition-shadow: box-shadow var(--flow-duration-150) var(--flow-ease-out);
+    --flow-transition-transform: transform var(--flow-duration-150) var(--flow-ease-out);
+
+    /* ===================
+       Z-Index 层级系统
+       =================== */
+
+    --flow-z-0: 0;
+    --flow-z-10: 10;
+    --flow-z-20: 20;
+    --flow-z-30: 30;
+    --flow-z-40: 40;
+    --flow-z-50: 50;
+    --flow-z-auto: auto;
+    --flow-z-dropdown: 1000;
+    --flow-z-sticky: 1020;
+    --flow-z-fixed: 1030;
+    --flow-z-modal-backdrop: 1040;
+    --flow-z-modal: 1050;
+    --flow-z-popover: 1060;
+    --flow-z-tooltip: 1070;
+    --flow-z-toast: 1080;
+
+    /* ===================
+       断点系统
+       =================== */
+
+    --flow-screen-sm: 640px;
+    --flow-screen-md: 768px;
+    --flow-screen-lg: 1024px;
+    --flow-screen-xl: 1280px;
+    --flow-screen-2xl: 1536px;
 }
 
 /* =============================================================================
-   主题系统 - 支持多主题切换
+   高级主题系统 - 支持多主题和精细化控制
    ============================================================================= */
 
-/* Flatly主题 - 现代扁平化设计 */
+/* ===================
+   浅色主题 (Flatly)
+   =================== */
 body.theme-flatly {
-    font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    /* 字体系统 */
+    font-family: var(--flow-font-sans);
     font-feature-settings: 'cv03', 'cv04', 'cv11';
+    font-weight: var(--flow-font-normal);
+    line-height: var(--flow-leading-normal);
+
+    /* 基础色彩 */
     --bs-body-bg: #ffffff;
-    --bs-body-color: #212529;
+    --bs-body-color: var(--flow-gray-900);
+    --bs-border-color: var(--flow-gray-200);
+
+    /* 表面色彩 */
+    --surface-primary: #ffffff;
+    --surface-secondary: var(--flow-gray-50);
+    --surface-tertiary: var(--flow-gray-100);
+
+    /* 文本色彩 */
+    --text-primary: var(--flow-gray-900);
+    --text-secondary: var(--flow-gray-700);
+    --text-tertiary: var(--flow-gray-500);
+    --text-inverse: #ffffff;
+
+    /* 边框色彩 */
+    --border-primary: var(--flow-gray-200);
+    --border-secondary: var(--flow-gray-300);
+    --border-focus: var(--flow-primary-500);
 }
 
 body.theme-flatly .main-header .navbar {
-    background: var(--flow-gradient-primary) !important;
+    background: var(--flow-gradient-luxury) !important;
     border-bottom: none;
-    box-shadow: var(--flow-shadow);
-    backdrop-filter: blur(10px);
+    box-shadow: var(--flow-shadow-lg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
 }
 
 body.theme-flatly .main-sidebar {
-    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%) !important;
-    box-shadow: var(--flow-shadow-lg);
+    background: linear-gradient(180deg, var(--flow-warm-gray-800) 0%, var(--flow-warm-gray-900) 100%) !important;
+    box-shadow: var(--flow-shadow-xl);
+    border-right: 1px solid var(--flow-warm-gray-700);
 }
 
 body.theme-flatly .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
-    background: var(--flow-gradient-wood) !important;
-    color: white !important;
-    border-radius: var(--flow-border-radius);
-    margin: 0.125rem 0.5rem;
-    box-shadow: var(--flow-shadow-sm);
+    background: var(--flow-gradient-oak) !important;
+    color: var(--text-inverse) !important;
+    border-radius: var(--flow-radius-lg);
+    margin: var(--flow-space-1) var(--flow-space-2);
+    box-shadow: var(--flow-shadow-wood);
+    border-left: 4px solid var(--flow-gold);
 }
 
-/* Darkly主题 - 深色模式优化 */
+body.theme-flatly .content-wrapper {
+    background: linear-gradient(135deg, var(--flow-gray-50) 0%, var(--flow-warm-gray-50) 100%);
+}
+
+/* ===================
+   深色主题 (Darkly)
+   =================== */
 body.theme-darkly {
-    --bs-body-bg: #1a1a1a;
-    --bs-body-color: #e9ecef;
-    --bs-border-color: #495057;
+    /* 字体系统 */
+    font-family: var(--flow-font-sans);
+    font-weight: var(--flow-font-normal);
+    line-height: var(--flow-leading-normal);
+
+    /* 基础色彩 */
+    --bs-body-bg: var(--flow-gray-900);
+    --bs-body-color: var(--flow-gray-100);
+    --bs-border-color: var(--flow-gray-700);
+
+    /* 表面色彩 */
+    --surface-primary: var(--flow-gray-800);
+    --surface-secondary: var(--flow-gray-850);
+    --surface-tertiary: var(--flow-gray-900);
+
+    /* 文本色彩 */
+    --text-primary: var(--flow-gray-100);
+    --text-secondary: var(--flow-gray-300);
+    --text-tertiary: var(--flow-gray-500);
+    --text-inverse: var(--flow-gray-900);
+
+    /* 边框色彩 */
+    --border-primary: var(--flow-gray-700);
+    --border-secondary: var(--flow-gray-600);
+    --border-focus: var(--flow-primary-400);
 }
 
 body.theme-darkly .main-header .navbar {
-    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
-    border-bottom: 1px solid #495057;
+    background: linear-gradient(135deg, var(--flow-gray-900) 0%, var(--flow-gray-800) 100%) !important;
+    border-bottom: 1px solid var(--flow-gray-700);
+    box-shadow: var(--flow-shadow-xl);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+body.theme-darkly .main-sidebar {
+    background: linear-gradient(180deg, var(--flow-gray-900) 0%, var(--flow-gray-950) 100%) !important;
+    box-shadow: var(--flow-shadow-xl);
+    border-right: 1px solid var(--flow-gray-800);
+}
+
+body.theme-darkly .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--flow-gradient-walnut) !important;
+    color: var(--text-inverse) !important;
+    border-radius: var(--flow-radius-lg);
+    margin: var(--flow-space-1) var(--flow-space-2);
+    box-shadow: var(--flow-shadow-wood);
+    border-left: 4px solid var(--flow-gold);
 }
 
 body.theme-darkly .content-wrapper {
-    background-color: #1a1a1a !important;
+    background: linear-gradient(135deg, var(--flow-gray-900) 0%, var(--flow-gray-800) 100%);
 }
 
 body.theme-darkly .card {
-    background-color: #2d2d2d !important;
-    border: 1px solid #495057 !important;
-    box-shadow: var(--flow-shadow);
+    background: var(--surface-primary) !important;
+    border: 1px solid var(--border-primary) !important;
+    box-shadow: var(--flow-shadow-lg);
 }
 
 body.theme-darkly .table {
-    --bs-table-bg: #2d2d2d;
-    --bs-table-border-color: #495057;
+    --bs-table-bg: var(--surface-primary);
+    --bs-table-border-color: var(--border-primary);
+    --bs-table-hover-bg: var(--surface-secondary);
 }
 
-/* 系统暗色模式自动检测 */
+/* ===================
+   高端定制主题 (Luxury)
+   =================== */
+body.theme-luxury {
+    /* 字体系统 */
+    font-family: var(--flow-font-serif);
+    font-weight: var(--flow-font-normal);
+    line-height: var(--flow-leading-relaxed);
+
+    /* 基础色彩 */
+    --bs-body-bg: #faf8f5;
+    --bs-body-color: var(--flow-warm-gray-900);
+    --bs-border-color: var(--flow-warm-gray-300);
+
+    /* 表面色彩 */
+    --surface-primary: #ffffff;
+    --surface-secondary: #faf8f5;
+    --surface-tertiary: #f5f2ed;
+
+    /* 文本色彩 */
+    --text-primary: var(--flow-warm-gray-900);
+    --text-secondary: var(--flow-warm-gray-700);
+    --text-tertiary: var(--flow-warm-gray-500);
+    --text-inverse: #ffffff;
+
+    /* 边框色彩 */
+    --border-primary: var(--flow-warm-gray-200);
+    --border-secondary: var(--flow-warm-gray-300);
+    --border-focus: var(--flow-wood-oak);
+}
+
+body.theme-luxury .main-header .navbar {
+    background: var(--flow-gradient-mahogany) !important;
+    border-bottom: 2px solid var(--flow-gold);
+    box-shadow: var(--flow-shadow-xl);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+body.theme-luxury .main-sidebar {
+    background: linear-gradient(180deg, var(--flow-wood-walnut) 0%, var(--flow-warm-gray-900) 100%) !important;
+    box-shadow: var(--flow-shadow-2xl);
+    border-right: 2px solid var(--flow-gold);
+}
+
+body.theme-luxury .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--flow-gradient-luxury) !important;
+    color: var(--text-inverse) !important;
+    border-radius: var(--flow-radius-xl);
+    margin: var(--flow-space-1) var(--flow-space-3);
+    box-shadow: var(--flow-shadow-xl);
+    border: 2px solid var(--flow-gold);
+    position: relative;
+}
+
+body.theme-luxury .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: var(--flow-gradient-luxury);
+    border-radius: var(--flow-radius-xl);
+    z-index: -1;
+    filter: blur(4px);
+    opacity: 0.7;
+}
+
+body.theme-luxury .content-wrapper {
+    background: linear-gradient(135deg, #faf8f5 0%, #f5f2ed 100%);
+}
+
+/* ===================
+   系统主题自动检测
+   =================== */
 @media (prefers-color-scheme: dark) {
-    body:not(.theme-flatly):not(.theme-darkly) {
-        --bs-body-bg: #1a1a1a;
-        --bs-body-color: #e9ecef;
+    body:not(.theme-flatly):not(.theme-darkly):not(.theme-luxury) {
+        --bs-body-bg: var(--flow-gray-900);
+        --bs-body-color: var(--flow-gray-100);
+        --bs-border-color: var(--flow-gray-700);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
 
@@ -243,90 +660,257 @@ body.theme-darkly .table {
     border-radius: 0 0 15px 15px;
 }
 
-/* 导航栏美化 - 按照文档要求的固定导航栏样式 */
+/* =============================================================================
+   导航栏组件 - 现代化固定导航栏
+   ============================================================================= */
+
 .main-header.navbar {
-    background: var(--flow-gradient) !important;
-    border-bottom: none;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    /* 固定导航栏样式 */
+    /* 定位和层级 */
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    z-index: 1030 !important;
+    z-index: var(--flow-z-fixed) !important;
+
+    /* 视觉样式 */
+    background: var(--flow-gradient-luxury) !important;
+    border-bottom: none;
+    box-shadow: var(--flow-shadow-lg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    /* 高度和内边距 */
+    min-height: 60px;
+    padding: var(--flow-space-2) var(--flow-space-4);
+
+    /* 动画 */
+    transition: var(--flow-transition-all);
 }
 
-/* 为固定导航栏调整body padding */
+/* 导航栏悬停效果 */
+.main-header.navbar:hover {
+    box-shadow: var(--flow-shadow-xl);
+    transform: translateY(-1px);
+}
+
+/* 为固定导航栏调整布局 */
 body.layout-navbar-fixed .wrapper .content-wrapper {
-    margin-top: 57px !important;
+    margin-top: 60px !important;
+    transition: var(--flow-transition-all);
 }
 
 body.layout-navbar-fixed .wrapper .main-sidebar {
-    margin-top: 57px !important;
+    margin-top: 60px !important;
+    transition: var(--flow-transition-all);
 }
 
+/* 导航链接样式 */
 .navbar-nav .nav-link {
     color: rgba(255, 255, 255, 0.9) !important;
-    transition: all 0.3s ease;
-    padding: 0.5rem 1rem !important;
-    border-radius: 4px !important;
-    margin: 0 2px !important;
+    font-weight: var(--flow-font-medium);
+    font-size: var(--flow-text-sm);
+    padding: var(--flow-space-2) var(--flow-space-4) !important;
+    border-radius: var(--flow-radius-lg) !important;
+    margin: 0 var(--flow-space-1) !important;
+    transition: var(--flow-transition-all);
+    position: relative;
+    overflow: hidden;
 }
 
+/* 导航链接悬停效果 */
 .navbar-nav .nav-link:hover {
     color: white !important;
-    background: rgba(255, 255, 255, 0.1) !important;
-    transform: translateY(-1px) !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: var(--flow-shadow-md);
 }
 
-/* 侧边栏美化 - 按照文档要求的固定侧边栏和扁平化样式 */
+/* 导航链接激活状态 */
+.navbar-nav .nav-link.active {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+    box-shadow: var(--flow-shadow-inner);
+}
+
+/* 导航链接光泽效果 */
+.navbar-nav .nav-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: var(--flow-transition-transform);
+}
+
+.navbar-nav .nav-link:hover::before {
+    left: 100%;
+}
+
+/* 品牌标志样式 */
+.navbar-brand {
+    font-family: var(--flow-font-serif);
+    font-weight: var(--flow-font-bold);
+    font-size: var(--flow-text-xl);
+    color: white !important;
+    text-decoration: none;
+    transition: var(--flow-transition-all);
+}
+
+.navbar-brand:hover {
+    transform: scale(1.05);
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+}
+
+/* =============================================================================
+   侧边栏组件 - 现代化固定侧边栏
+   ============================================================================= */
+
 .main-sidebar {
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
-    /* 固定侧边栏样式 */
+    /* 定位和层级 */
     position: fixed !important;
-    top: 57px !important;
+    top: 60px !important;
     left: 0 !important;
     bottom: 0 !important;
-    z-index: 1020 !important;
+    z-index: var(--flow-z-sticky) !important;
+    width: 260px;
+
+    /* 视觉样式 */
+    box-shadow: var(--flow-shadow-xl);
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+
+    /* 滚动 */
     overflow-y: auto !important;
+    overflow-x: hidden;
+
+    /* 动画 */
+    transition: var(--flow-transition-all);
 }
 
-/* 扁平化侧边栏样式 */
+/* 侧边栏滚动条样式 */
+.main-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.main-sidebar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.main-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: var(--flow-radius-full);
+}
+
+.main-sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* 侧边栏导航项 */
 .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link {
     border-radius: 0 !important;
-    margin: 0 !important;
-    border-left: 3px solid transparent !important;
-    transition: all 0.3s ease !important;
+    margin: var(--flow-space-1) var(--flow-space-2) !important;
+    border-left: 4px solid transparent !important;
+    padding: var(--flow-space-3) var(--flow-space-4) !important;
+    font-weight: var(--flow-font-medium);
+    font-size: var(--flow-text-sm);
+    transition: var(--flow-transition-all);
+    position: relative;
+    overflow: hidden;
 }
 
-.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
-    background: var(--flow-wood-gradient) !important;
-    color: white !important;
-    border-left: 3px solid #fff !important;
-    font-weight: 600 !important;
-}
-
+/* 导航项悬停效果 */
 .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover {
-    background: rgba(139, 69, 19, 0.2) !important;
-    color: var(--flow-wood-light) !important;
-    border-left: 3px solid var(--flow-wood-light) !important;
+    background: rgba(139, 69, 19, 0.15) !important;
+    color: var(--flow-wood-pine) !important;
+    border-left-color: var(--flow-wood-pine) !important;
+    transform: translateX(4px);
+    border-radius: var(--flow-radius-lg) !important;
+    box-shadow: var(--flow-shadow-md);
 }
 
-/* 子菜单缩进样式 */
+/* 导航项激活状态 */
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--flow-gradient-oak) !important;
+    color: white !important;
+    border-left-color: var(--flow-gold) !important;
+    border-radius: var(--flow-radius-lg) !important;
+    font-weight: var(--flow-font-semibold) !important;
+    box-shadow: var(--flow-shadow-wood);
+    transform: translateX(6px);
+}
+
+/* 导航项激活状态光晕效果 */
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--flow-gradient-oak);
+    border-radius: var(--flow-radius-lg);
+    filter: blur(8px);
+    opacity: 0.3;
+    z-index: -1;
+}
+
+/* 导航项图标 */
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link > .nav-icon {
+    margin-right: var(--flow-space-3);
+    font-size: var(--flow-text-lg);
+    transition: var(--flow-transition-transform);
+}
+
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover > .nav-icon {
+    transform: scale(1.1) rotate(5deg);
+}
+
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active > .nav-icon {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.5));
+}
+
+/* 子菜单样式 */
+.sidebar-dark-primary .nav-sidebar .nav-treeview {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: var(--flow-radius-lg);
+    margin: var(--flow-space-1) var(--flow-space-2);
+    padding: var(--flow-space-2) 0;
+}
+
 .sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link {
-    padding-left: 2rem !important;
-    font-size: 0.9rem !important;
+    padding-left: var(--flow-space-12) !important;
+    font-size: var(--flow-text-xs) !important;
+    margin: var(--flow-space-0-5) var(--flow-space-2) !important;
+    border-left: 2px solid transparent !important;
 }
 
 .sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link:before {
     content: "→" !important;
-    margin-right: 0.5rem !important;
-    color: var(--flow-wood-light) !important;
+    margin-right: var(--flow-space-2) !important;
+    color: var(--flow-wood-pine) !important;
+    font-weight: var(--flow-font-bold);
+    transition: var(--flow-transition-transform);
+}
+
+.sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link:hover:before {
+    transform: translateX(4px);
 }
 
 /* 为固定侧边栏调整内容区域 */
 body.layout-fixed .wrapper .content-wrapper {
-    margin-left: 250px !important;
+    margin-left: 260px !important;
+    transition: var(--flow-transition-all);
+}
+
+/* 侧边栏折叠状态 */
+.sidebar-collapse .main-sidebar {
+    width: 60px !important;
+}
+
+.sidebar-collapse body.layout-fixed .wrapper .content-wrapper {
+    margin-left: 60px !important;
 }
 
 /* =============================================================================
@@ -419,24 +1003,304 @@ body.layout-fixed .wrapper .content-wrapper {
     padding: 20px;
 }
 
-/* 卡片美化 */
+/* =============================================================================
+   卡片组件 - 现代化设计
+   ============================================================================= */
+
 .card {
+    /* 基础样式 */
     border: none;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-    transition: all 0.3s ease;
+    border-radius: var(--flow-radius-2xl);
+    background: var(--surface-primary);
+    box-shadow: var(--flow-shadow-lg);
+    transition: var(--flow-transition-all);
+    position: relative;
+    overflow: hidden;
+
+    /* 边框装饰 */
+    border-top: 4px solid transparent;
+    background-clip: padding-box;
 }
 
+/* 卡片悬停效果 */
 .card:hover {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
+    box-shadow: var(--flow-shadow-2xl);
+    transform: translateY(-4px) scale(1.02);
+    border-top-color: var(--flow-wood-oak);
 }
 
+/* 卡片激活状态 */
+.card.active {
+    border-top-color: var(--flow-primary-500);
+    box-shadow: var(--flow-shadow-primary);
+}
+
+/* 卡片头部 */
 .card-header {
-    background: var(--flow-gradient);
+    background: var(--flow-gradient-luxury);
     color: white;
-    border-radius: 10px 10px 0 0;
+    border-radius: var(--flow-radius-2xl) var(--flow-radius-2xl) 0 0;
     border-bottom: none;
+    padding: var(--flow-space-6) var(--flow-space-6) var(--flow-space-4);
+    font-weight: var(--flow-font-semibold);
+    font-size: var(--flow-text-lg);
+    position: relative;
+    overflow: hidden;
+}
+
+/* 卡片头部装饰效果 */
+.card-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><defs><pattern id="wood-grain" patternUnits="userSpaceOnUse" width="100" height="20"><path d="M0,10 Q25,5 50,10 T100,10" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" fill="none"/><path d="M0,15 Q30,12 60,15 T100,15" stroke="rgba(255,255,255,0.05)" stroke-width="0.3" fill="none"/></pattern></defs><rect width="100" height="20" fill="url(%23wood-grain)"/></svg>');
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+/* 卡片主体 */
+.card-body {
+    padding: var(--flow-space-6);
+    background: var(--surface-primary);
+    position: relative;
+}
+
+/* 卡片底部 */
+.card-footer {
+    background: var(--surface-secondary);
+    border-top: 1px solid var(--border-primary);
+    border-radius: 0 0 var(--flow-radius-2xl) var(--flow-radius-2xl);
+    padding: var(--flow-space-4) var(--flow-space-6);
+}
+
+/* 特殊卡片类型 */
+.card.card-primary {
+    border-top-color: var(--flow-primary-500);
+}
+
+.card.card-success {
+    border-top-color: var(--flow-success-500);
+}
+
+.card.card-warning {
+    border-top-color: var(--flow-warning-500);
+}
+
+.card.card-danger {
+    border-top-color: var(--flow-danger-500);
+}
+
+.card.card-wood {
+    border-top-color: var(--flow-wood-oak);
+    background: linear-gradient(135deg, #faf8f5 0%, #f5f2ed 100%);
+}
+
+/* 卡片加载状态 */
+.card.loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.card.loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* =============================================================================
+   表格组件 - 现代化数据表格
+   ============================================================================= */
+
+.table {
+    /* 基础样式 */
+    border-radius: var(--flow-radius-2xl);
+    overflow: hidden;
+    box-shadow: var(--flow-shadow-lg);
+    background: var(--surface-primary);
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    margin-bottom: 0;
+
+    /* 动画 */
+    transition: var(--flow-transition-all);
+}
+
+/* 表格悬停效果 */
+.table:hover {
+    box-shadow: var(--flow-shadow-xl);
+}
+
+/* 表头样式 */
+.table thead th {
+    background: var(--flow-gradient-luxury);
+    color: white;
+    font-weight: var(--flow-font-semibold);
+    font-size: var(--flow-text-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: none;
+    padding: var(--flow-space-4) var(--flow-space-3);
+    position: sticky;
+    top: 0;
+    z-index: var(--flow-z-10);
+
+    /* 文本样式 */
+    text-align: center;
+    vertical-align: middle;
+
+    /* 动画 */
+    transition: var(--flow-transition-all);
+}
+
+/* 表头悬停效果 */
+.table thead th:hover {
+    background: var(--flow-gradient-mahogany);
+    transform: translateY(-1px);
+    box-shadow: var(--flow-shadow-md);
+}
+
+/* 表头排序指示器 */
+.table thead th.sortable {
+    cursor: pointer;
+    position: relative;
+}
+
+.table thead th.sortable::after {
+    content: '⇅';
+    position: absolute;
+    right: var(--flow-space-2);
+    opacity: 0.5;
+    transition: var(--flow-transition-all);
+}
+
+.table thead th.sortable:hover::after {
+    opacity: 1;
+    transform: scale(1.2);
+}
+
+.table thead th.sorted-asc::after {
+    content: '↑';
+    opacity: 1;
+    color: var(--flow-gold);
+}
+
+.table thead th.sorted-desc::after {
+    content: '↓';
+    opacity: 1;
+    color: var(--flow-gold);
+}
+
+/* 表格行样式 */
+.table tbody tr {
+    transition: var(--flow-transition-all);
+    border-left: 4px solid transparent;
+    background: var(--surface-primary);
+}
+
+/* 表格行悬停效果 */
+.table tbody tr:hover {
+    background: linear-gradient(135deg, rgba(139, 69, 19, 0.05) 0%, rgba(222, 184, 135, 0.05) 100%);
+    border-left-color: var(--flow-wood-oak);
+    transform: translateX(4px) translateY(-1px);
+    box-shadow: var(--flow-shadow-md);
+}
+
+/* 表格行选中状态 */
+.table tbody tr.selected {
+    background: linear-gradient(135deg, rgba(139, 69, 19, 0.1) 0%, rgba(222, 184, 135, 0.1) 100%);
+    border-left-color: var(--flow-wood-oak);
+    box-shadow: var(--flow-shadow-wood);
+}
+
+/* 表格行激活状态 */
+.table tbody tr.active {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-left-color: var(--flow-primary-500);
+    box-shadow: var(--flow-shadow-primary);
+}
+
+/* 表格单元格样式 */
+.table tbody td {
+    padding: var(--flow-space-3) var(--flow-space-3);
+    vertical-align: middle;
+    border-top: 1px solid var(--border-primary);
+    font-size: var(--flow-text-sm);
+    transition: var(--flow-transition-all);
+}
+
+/* 表格单元格特殊类型 */
+.table tbody td.text-center {
+    text-align: center;
+}
+
+.table tbody td.text-right {
+    text-align: right;
+}
+
+.table tbody td.font-mono {
+    font-family: var(--flow-font-mono);
+    font-size: var(--flow-text-xs);
+    background: var(--surface-secondary);
+    border-radius: var(--flow-radius);
+    padding: var(--flow-space-1) var(--flow-space-2);
+}
+
+/* 表格条纹效果 */
+.table-striped tbody tr:nth-of-type(odd) {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+/* 表格边框效果 */
+.table-bordered {
+    border: 1px solid var(--border-primary);
+}
+
+.table-bordered th,
+.table-bordered td {
+    border: 1px solid var(--border-primary);
+}
+
+/* 紧凑表格 */
+.table-sm th,
+.table-sm td {
+    padding: var(--flow-space-2);
+    font-size: var(--flow-text-xs);
+}
+
+/* 响应式表格 */
+.table-responsive {
+    border-radius: var(--flow-radius-2xl);
+    box-shadow: var(--flow-shadow-lg);
+    overflow: hidden;
+}
+
+/* 表格加载状态 */
+.table.loading {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.table.loading tbody tr {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
 }
 
 /* 按钮美化 */
