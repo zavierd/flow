@@ -217,6 +217,9 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     inlines = [SPUAttributeInline, SPUDimensionTemplateInline, ProductsPricingRuleInline]
     actions = ['duplicate_spu', 'copy_attributes', 'activate_spu', 'deactivate_spu', 'create_standard_skus']
     
+    # 按照django-jazzmin文档要求的section ordering
+    jazzmin_section_order = ("基本信息", "可配置属性", "详细信息", "状态", "配置说明")
+
     class Media:
         css = {
             'all': ('admin/css/spu_admin.css',)

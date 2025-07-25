@@ -307,24 +307,28 @@ SMART_ATTRIBUTES_CONFIG = {
 # =============================================================================
 
 JAZZMIN_SETTINGS = {
-    # 网站标题
+    #############
+    # 网站品牌 #
+    #############
     "site_title": "整木定制产品库管理系统",
     "site_header": "Flow Admin",
     "site_brand": "Flow",
-    "site_logo": None,  # 可以设置logo路径
+    "site_logo": None,  # 可以设置logo路径，如 "images/logo.png"
     "login_logo": None,
     "login_logo_dark": None,
     "site_logo_classes": "img-circle",
-    "site_icon": None,
+    "site_icon": None,  # 可以设置favicon，如 "images/icon.png"
 
-    # 欢迎文本
+    # 欢迎文本和版权信息
     "welcome_sign": "欢迎使用整木定制产品库管理系统",
     "copyright": "Flow Project © 2024",
 
-    # 搜索模型
-    "search_model": ["products.SPU", "products.SKU", "products.Category"],
+    #############
+    # 搜索配置 #
+    #############
+    "search_model": ["auth.User", "auth.Group", "products.SPU", "products.SKU", "products.Category"],
 
-    # 用户头像
+    # 用户头像字段（可以指向User模型的头像字段）
     "user_avatar": None,
 
     ############
@@ -353,8 +357,50 @@ JAZZMIN_SETTINGS = {
     "hide_apps": [],
     "hide_models": [],
 
-    # 自定义菜单顺序
-    "order_with_respect_to": ["auth", "products"],
+    # 自定义菜单顺序 - 按照文档要求的格式
+    "order_with_respect_to": [
+        "auth",
+        "products",
+        "products.Category",
+        "products.Brand",
+        "products.SPU",
+        "products.SKU",
+        "products.ImportTask"
+    ],
+
+    #############
+    # 自定义链接 #
+    #############
+    "custom_links": {
+        "products": [{
+            "name": "数据导入3.0",
+            "url": "admin:products_importtask_sample_import",
+            "icon": "fas fa-file-import",
+            "permissions": ["products.add_importtask"]
+        }, {
+            "name": "系统状态监控",
+            "url": "/admin/system-status/",
+            "icon": "fas fa-chart-line",
+            "permissions": ["auth.view_user"]
+        }, {
+            "name": "数据清理工具",
+            "url": "/admin/clear-data-tool/",
+            "icon": "fas fa-broom",
+            "permissions": ["auth.delete_user"]
+        }],
+        # 自定义管理工具组
+        "管理工具": [{
+            "name": "备份数据库",
+            "url": "/admin/backup/",
+            "icon": "fas fa-database",
+            "permissions": ["auth.view_user"]
+        }, {
+            "name": "系统日志",
+            "url": "/admin/logs/",
+            "icon": "fas fa-file-alt",
+            "permissions": ["auth.view_user"]
+        }]
+    },
 
     # 自定义应用和模型图标
     "icons": {
@@ -401,29 +447,56 @@ JAZZMIN_SETTINGS = {
     "language_chooser": False,
 }
 
-# Jazzmin UI主题配置
+# =============================================================================
+# Jazzmin UI主题配置 - 严格按照官方文档配置
+# =============================================================================
+
 JAZZMIN_UI_TWEAKS = {
+    #############
+    # 主题配置 #
+    #############
+    # 按照文档要求，使用flatly主题作为默认，darkly作为暗色主题
+    "theme": "flatly",
+    "dark_mode_theme": "darkly",
+
+    #############
+    # 导航栏配置 #
+    #############
     "navbar_small_text": False,
-    "footer_small_text": False,
-    "body_small_text": False,
     "brand_small_text": False,
     "brand_colour": "navbar-primary",
-    "accent": "accent-primary",
-    "navbar": "navbar-dark",
+    "navbar": "navbar-white navbar-light",  # 使用浅色导航栏配合flatly主题
     "no_navbar_border": False,
-    "navbar_fixed": False,
-    "layout_boxed": False,
-    "footer_fixed": False,
-    "sidebar_fixed": False,
+    "navbar_fixed": True,  # 固定导航栏，提升用户体验
+
+    #############
+    # 侧边栏配置 #
+    #############
     "sidebar": "sidebar-dark-primary",
     "sidebar_nav_small_text": False,
     "sidebar_disable_expand": False,
-    "sidebar_nav_child_indent": False,
+    "sidebar_nav_child_indent": True,  # 启用子菜单缩进
     "sidebar_nav_compact_style": False,
     "sidebar_nav_legacy_style": False,
-    "sidebar_nav_flat_style": False,
-    "theme": "default",
-    "dark_mode_theme": None,
+    "sidebar_nav_flat_style": True,  # 使用扁平化侧边栏样式
+    "sidebar_fixed": True,  # 固定侧边栏
+
+    #############
+    # 布局配置 #
+    #############
+    "layout_boxed": False,
+    "footer_fixed": False,
+    "body_small_text": False,
+    "footer_small_text": False,
+
+    #############
+    # 强调色配置 #
+    #############
+    "accent": "accent-primary",
+
+    #############
+    # 按钮样式配置 #
+    #############
     "button_classes": {
         "primary": "btn-primary",
         "secondary": "btn-secondary",
@@ -432,5 +505,9 @@ JAZZMIN_UI_TWEAKS = {
         "danger": "btn-danger",
         "success": "btn-success"
     },
-    "actions_sticky_top": False
+
+    #############
+    # 操作配置 #
+    #############
+    "actions_sticky_top": True,  # 操作按钮置顶，提升操作效率
 }

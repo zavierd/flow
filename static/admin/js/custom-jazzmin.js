@@ -1,7 +1,13 @@
 /**
  * Flow项目 - Jazzmin自定义JavaScript
- * 严格按照Python + Django.md文档要求编写
+ * 严格按照django-jazzmin官方文档要求编写
  * 专注于整木定制产品管理功能增强
+ *
+ * 功能包括：
+ * - 主题切换支持
+ * - 固定导航栏和侧边栏增强
+ * - 产品管理专用功能
+ * - 性能优化和用户体验提升
  */
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -59,6 +65,8 @@ function initBasicFeatures() {
 
 function initFlowEnhancements() {
     const features = [
+        { name: 'Jazzmin主题增强', func: initJazzminThemeEnhancements },
+        { name: '固定布局支持', func: initFixedLayoutSupport },
         { name: '页面动画', func: addPageAnimations },
         { name: '产品表格功能', func: enhanceProductTableFeatures },
         { name: '快捷键支持', func: addProductManagementShortcuts },
@@ -81,6 +89,128 @@ function initFlowEnhancements() {
     });
 
     console.log(`🚀 Flow整木定制产品管理UI增强功能已加载 (${successCount}/${features.length})`);
+}
+
+/**
+ * 初始化Jazzmin主题增强功能
+ */
+function initJazzminThemeEnhancements() {
+    // 检测系统暗色模式偏好
+    const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
+
+    // 应用主题
+    applyThemeBasedOnPreference(prefersDarkMode.matches);
+
+    // 监听系统主题变化
+    prefersDarkMode.addEventListener('change', (e) => {
+        applyThemeBasedOnPreference(e.matches);
+    });
+
+    // 添加主题切换按钮（如果需要）
+    addThemeToggleButton();
+}
+
+/**
+ * 根据系统偏好应用主题
+ */
+function applyThemeBasedOnPreference(isDark) {
+    const body = document.body;
+
+    if (isDark) {
+        body.classList.remove('theme-flatly');
+        body.classList.add('theme-darkly');
+        console.log('🌙 已切换到暗色主题');
+    } else {
+        body.classList.remove('theme-darkly');
+        body.classList.add('theme-flatly');
+        console.log('☀️ 已切换到浅色主题');
+    }
+}
+
+/**
+ * 添加主题切换按钮
+ */
+function addThemeToggleButton() {
+    const navbar = document.querySelector('.main-header .navbar-nav');
+    if (navbar) {
+        const themeToggle = document.createElement('li');
+        themeToggle.className = 'nav-item';
+        themeToggle.innerHTML = `
+            <a class="nav-link" href="#" id="theme-toggle" title="切换主题">
+                <i class="fas fa-moon"></i>
+            </a>
+        `;
+
+        navbar.appendChild(themeToggle);
+
+        // 绑定切换事件
+        document.getElementById('theme-toggle').addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleTheme();
+        });
+    }
+}
+
+/**
+ * 手动切换主题
+ */
+function toggleTheme() {
+    const body = document.body;
+    const isDark = body.classList.contains('theme-darkly');
+    const toggleIcon = document.querySelector('#theme-toggle i');
+
+    if (isDark) {
+        body.classList.remove('theme-darkly');
+        body.classList.add('theme-flatly');
+        toggleIcon.className = 'fas fa-moon';
+        localStorage.setItem('jazzmin-theme', 'flatly');
+    } else {
+        body.classList.remove('theme-flatly');
+        body.classList.add('theme-darkly');
+        toggleIcon.className = 'fas fa-sun';
+        localStorage.setItem('jazzmin-theme', 'darkly');
+    }
+}
+
+/**
+ * 初始化固定布局支持
+ */
+function initFixedLayoutSupport() {
+    const body = document.body;
+
+    // 添加固定布局类
+    body.classList.add('layout-navbar-fixed', 'layout-fixed');
+
+    // 调整内容区域以适应固定导航栏和侧边栏
+    adjustLayoutForFixedElements();
+
+    // 监听窗口大小变化
+    window.addEventListener('resize', debounce(adjustLayoutForFixedElements, 250));
+}
+
+/**
+ * 调整布局以适应固定元素
+ */
+function adjustLayoutForFixedElements() {
+    const navbar = document.querySelector('.main-header');
+    const sidebar = document.querySelector('.main-sidebar');
+    const contentWrapper = document.querySelector('.content-wrapper');
+
+    if (navbar && contentWrapper) {
+        const navbarHeight = navbar.offsetHeight;
+        contentWrapper.style.marginTop = `${navbarHeight}px`;
+
+        if (sidebar) {
+            sidebar.style.top = `${navbarHeight}px`;
+        }
+    }
+
+    // 调整侧边栏高度
+    if (sidebar) {
+        const windowHeight = window.innerHeight;
+        const navbarHeight = navbar ? navbar.offsetHeight : 0;
+        sidebar.style.height = `${windowHeight - navbarHeight}px`;
+    }
 }
 
 /**

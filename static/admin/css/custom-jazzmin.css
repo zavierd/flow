@@ -1,7 +1,7 @@
 /* Flow项目 - Jazzmin自定义样式 */
-/* 严格按照Python + Django.md文档要求编写 */
+/* 严格按照django-jazzmin官方文档要求编写 */
 
-/* 主色调定义 - 符合文档中的整木定制行业特色 */
+/* 主色调定义 - 符合整木定制行业特色 */
 :root {
     --flow-primary: #667eea;          /* 主色调：蓝紫色，体现科技感 */
     --flow-secondary: #764ba2;        /* 辅助色：深紫色 */
@@ -15,6 +15,46 @@
     --flow-dark: #343a40;             /* 深色文字 */
     --flow-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     --flow-wood-gradient: linear-gradient(135deg, #8B4513 0%, #DEB887 100%);
+}
+
+/* 按照文档要求的主题特定样式 */
+/* Flatly主题定制 */
+body.theme-flatly {
+    font-family: 'Lato', 'Helvetica Neue', Arial, sans-serif;
+}
+
+body.theme-flatly .main-header .navbar {
+    background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%) !important;
+    border-bottom: 3px solid #e74c3c;
+}
+
+body.theme-flatly .main-sidebar {
+    background: #2c3e50 !important;
+}
+
+body.theme-flatly .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--flow-wood-gradient) !important;
+    color: white !important;
+}
+
+/* Darkly主题定制（暗色模式） */
+@media (prefers-color-scheme: dark) {
+    body.theme-darkly {
+        background-color: #222 !important;
+    }
+
+    body.theme-darkly .main-header .navbar {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%) !important;
+    }
+
+    body.theme-darkly .content-wrapper {
+        background-color: #1a1a1a !important;
+    }
+
+    body.theme-darkly .card {
+        background-color: #2d2d2d !important;
+        border: 1px solid #444 !important;
+    }
 }
 
 /* 整木定制产品管理界面专用样式 */
@@ -133,41 +173,90 @@
     border-radius: 0 0 15px 15px;
 }
 
-/* 导航栏美化 */
+/* 导航栏美化 - 按照文档要求的固定导航栏样式 */
 .main-header.navbar {
     background: var(--flow-gradient) !important;
     border-bottom: none;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    /* 固定导航栏样式 */
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 1030 !important;
+}
+
+/* 为固定导航栏调整body padding */
+body.layout-navbar-fixed .wrapper .content-wrapper {
+    margin-top: 57px !important;
+}
+
+body.layout-navbar-fixed .wrapper .main-sidebar {
+    margin-top: 57px !important;
 }
 
 .navbar-nav .nav-link {
     color: rgba(255, 255, 255, 0.9) !important;
     transition: all 0.3s ease;
+    padding: 0.5rem 1rem !important;
+    border-radius: 4px !important;
+    margin: 0 2px !important;
 }
 
 .navbar-nav .nav-link:hover {
     color: white !important;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.1) !important;
+    transform: translateY(-1px) !important;
 }
 
-/* 侧边栏美化 */
+/* 侧边栏美化 - 按照文档要求的固定侧边栏和扁平化样式 */
 .main-sidebar {
     box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    /* 固定侧边栏样式 */
+    position: fixed !important;
+    top: 57px !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    z-index: 1020 !important;
+    overflow-y: auto !important;
+}
+
+/* 扁平化侧边栏样式 */
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link {
+    border-radius: 0 !important;
+    margin: 0 !important;
+    border-left: 3px solid transparent !important;
+    transition: all 0.3s ease !important;
 }
 
 .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active {
-    background: var(--flow-gradient);
-    color: white;
-    border-radius: 5px;
-    margin: 2px 10px;
+    background: var(--flow-wood-gradient) !important;
+    color: white !important;
+    border-left: 3px solid #fff !important;
+    font-weight: 600 !important;
 }
 
 .sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover {
-    background: rgba(102, 126, 234, 0.1);
-    color: var(--flow-primary);
-    border-radius: 5px;
-    margin: 2px 10px;
+    background: rgba(139, 69, 19, 0.2) !important;
+    color: var(--flow-wood-light) !important;
+    border-left: 3px solid var(--flow-wood-light) !important;
+}
+
+/* 子菜单缩进样式 */
+.sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link {
+    padding-left: 2rem !important;
+    font-size: 0.9rem !important;
+}
+
+.sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link:before {
+    content: "→" !important;
+    margin-right: 0.5rem !important;
+    color: var(--flow-wood-light) !important;
+}
+
+/* 为固定侧边栏调整内容区域 */
+body.layout-fixed .wrapper .content-wrapper {
+    margin-left: 250px !important;
 }
 
 /* 内容区域美化 */

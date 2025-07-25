@@ -202,6 +202,15 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         'make_discontinued'
     ]
     
+    # 按照django-jazzmin文档要求的section ordering
+    jazzmin_section_order = ("基本信息", "价格信息", "库存信息", "产品信息", "状态信息", "时间信息")
+
+    # 按照文档要求的filter性能优化
+    filter_input_length = {
+        "name": 3,  # 产品名称输入3个字符后开始过滤
+        "code": 2,  # 产品编码输入2个字符后开始过滤
+    }
+
     class Media:
         css = {
             'all': ('admin/css/sku_admin.css',)
