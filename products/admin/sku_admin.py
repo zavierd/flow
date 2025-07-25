@@ -11,22 +11,44 @@ from django.contrib import messages
 from django import forms
 from django.db import IntegrityError
 
-from ..models import SKU, SKUAttributeValue, Attribute, AttributeValue, ProductImage, ProductsDimension, ProductsPricingRule, SPU
+from ..models import SKU, SKUConfiguration, SKUAttributeValue, Attribute, AttributeValue, ProductImage, ProductsDimension, ProductsPricingRule, SPU
 from .base import BaseModelAdmin
 from .filters import ActiveFilter, DateRangeFilter, SeriesFilter, WidthFilter
 from .mixins import BulkActionMixin, DisplayMixin
 
 
+# 按照文档要求创建SKUConfiguration的内联编辑器
+class SKUConfigurationInline(admin.TabularInline):
+    """
+    SKU配置内联编辑器 - 符合文档FR4.4.2.1要求
+
+    这是文档中要求的标准内联编辑器，用于管理SKU的具体配置
+    """
+    model = SKUConfiguration
+    extra = 1
+    min_num = 0
+    max_num = 20
+
+    fields = ['attribute', 'value']
+    autocomplete_fields = ['attribute', 'value']
+
+    verbose_name = "SKU配置"
+    verbose_name_plural = "SKU配置"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('attribute', 'value')
+
+
 class SKUAttributeValueForm(forms.ModelForm):
-    """SKU属性值表单"""
-    
+    """SKU属性值表单 - 保持向后兼容性"""
+
     class Meta:
         model = SKUAttributeValue
         fields = ['attribute', 'attribute_value']
-    
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        
+
         self.fields['attribute'].queryset = Attribute.objects.filter(is_active=True).order_by('order', 'name')
         self.fields['attribute'].empty_label = "--- 请选择属性 ---"
         
@@ -158,12 +180,20 @@ class SKUPricingRuleInline(admin.TabularInline):
 class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     """SKU管理 - ROYANA品牌优化版"""
     
+    # FR4.4.1: list_display 应包含 name, sku_code, spu, price
     list_display = ['get_product_code', 'name', 'spu', 'brand', 'get_price_display', 'get_attributes_display', 'stock_quantity', 'status', 'is_featured', 'updated_at']
+
+    # FR4.4.2: list_filter 应支持按 spu 筛选
     list_filter = ['spu', 'brand', 'status', 'is_featured', 'updated_at', SeriesFilter, WidthFilter]
+
+    # FR4.4.3: search_fields 应支持按 name, sku_code 搜索
     search_fields = ['name', 'code', 'spu__name', 'brand__name']
+
     list_editable = ['stock_quantity', 'status', 'is_featured']
     ordering = ['-updated_at','brand','spu','code']
-    inlines = [SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
+
+    # FR4.4.2.1: 使用 admin.TabularInline 管理 SKU 的 configuration
+    inlines = [SKUConfigurationInline, SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
     actions = [
         'sync_from_spu_action',
         'make_active',

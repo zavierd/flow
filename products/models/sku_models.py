@@ -150,11 +150,21 @@ class SKU(StandardModel, CreatedByMixin, PriceMixin, StockMixin, AttributeConfig
         help_text="勾选后将在推荐位置展示"
     )
     launch_date = models.DateField(
-        null=True, 
-        blank=True, 
+        null=True,
+        blank=True,
         verbose_name="上市日期",
         db_comment="产品的上市日期",
         help_text="产品的预计或实际上市日期"
+    )
+
+    # 按照文档要求添加的配置字段
+    # 将SKU的具体配置通过一个中间表关联起来
+    # 此处使用ManyToManyField并指定through模型是最佳实践
+    configuration = models.ManyToManyField(
+        'AttributeValue',
+        through='SKUConfiguration',
+        verbose_name="具体配置",
+        help_text="SKU的具体属性配置，通过中间表管理"
     )
 
     class Meta:
@@ -270,42 +280,93 @@ class SKU(StandardModel, CreatedByMixin, PriceMixin, StockMixin, AttributeConfig
         }
 
 
+class SKUConfiguration(models.Model):
+    """
+    SKU配置的中间表 - 按照文档要求实现
+
+    这是文档中要求的标准中间表模型，用于存储SKU的具体配置
+    符合Django最佳实践和文档规范
+    """
+    sku = models.ForeignKey(
+        SKU,
+        on_delete=models.CASCADE,
+        verbose_name="SKU",
+        db_comment="关联的SKU产品"
+    )
+    attribute = models.ForeignKey(
+        'Attribute',
+        on_delete=models.CASCADE,
+        verbose_name="属性",
+        db_comment="配置的属性类型"
+    )
+    value = models.ForeignKey(
+        'AttributeValue',
+        on_delete=models.CASCADE,
+        verbose_name="属性值",
+        db_comment="选择的具体属性值"
+    )
+
+    class Meta:
+        verbose_name = "SKU配置"
+        verbose_name_plural = "SKU配置"
+        db_table_comment = "SKU配置中间表 - 存储SKU的具体属性配置"
+        unique_together = ('sku', 'attribute')  # 一个SKU的一个属性只能有一个值
+        ordering = ['sku', 'attribute__name']
+        indexes = [
+            models.Index(fields=['sku'], name='idx_sku_config_sku'),
+            models.Index(fields=['attribute'], name='idx_sku_config_attr'),
+            models.Index(fields=['value'], name='idx_sku_config_value'),
+        ]
+
+    def __str__(self):
+        return f"{self.sku} - {self.attribute.name}: {self.value.value}"
+
+    def clean(self):
+        """数据验证"""
+        super().clean()
+
+        # 验证属性值是否属于指定属性
+        if self.value.attribute != self.attribute:
+            raise ValidationError("属性值与属性不匹配")
+
+
+# 保持向后兼容性的别名
 class SKUAttributeValue(BaseModel):
     """
-    SKU属性值关联模型 - 对应原始设计中的 tbl_sku_values
-    
-    使用关系型方式存储SKU的具体属性值
-    支持预定义属性值和自定义值两种模式
+    SKU属性值关联模型 - 保持向后兼容性
+
+    这是现有系统使用的模型，保留以确保系统正常运行
+    同时逐步迁移到标准的SKUConfiguration模型
     """
-    
+
     sku = models.ForeignKey(
-        SKU, 
-        on_delete=models.CASCADE, 
+        SKU,
+        on_delete=models.CASCADE,
         related_name='sku_attribute_values',
         verbose_name="SKU",
         db_comment="关联的SKU ID"
     )
     attribute = models.ForeignKey(
-        'Attribute', 
-        on_delete=models.CASCADE, 
+        'Attribute',
+        on_delete=models.CASCADE,
         related_name='sku_attribute_values',
         verbose_name="属性",
         db_comment="关联的属性ID"
     )
     attribute_value = models.ForeignKey(
-        'AttributeValue', 
-        on_delete=models.CASCADE, 
+        'AttributeValue',
+        on_delete=models.CASCADE,
         related_name='sku_attribute_values',
         null=True,
         blank=True,
         verbose_name="属性值",
         db_comment="关联的预定义属性值ID，与custom_value二选一"
     )
-    
+
     # 可选的自定义值（用于文本、数字等非预定义值的属性）
     custom_value = models.CharField(
-        max_length=500, 
-        blank=True, 
+        max_length=500,
+        blank=True,
         default='',
         verbose_name="自定义值",
         db_comment="自定义属性值，用于非预定义值的属性",
@@ -330,15 +391,15 @@ class SKUAttributeValue(BaseModel):
     def clean(self):
         """数据验证"""
         super().clean()
-        
+
         # 确保attribute_value和custom_value不能同时为空
         if not self.attribute_value and not self.custom_value.strip():
             raise ValidationError("必须设置属性值或自定义值")
-        
+
         # 对于选择类型的属性，必须使用预定义值
         if self.attribute.type in ['select', 'multiselect'] and not self.attribute_value:
             raise ValidationError(f"属性 '{self.attribute.name}' 必须选择预定义的值")
-        
+
         # 验证属性值是否属于指定属性
         if self.attribute_value and self.attribute_value.attribute != self.attribute:
             raise ValidationError("属性值与属性不匹配")

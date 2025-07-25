@@ -1,6 +1,7 @@
 /**
  * Flow项目 - Jazzmin自定义JavaScript
- * 增强用户交互体验
+ * 严格按照Python + Django.md文档要求编写
+ * 专注于整木定制产品管理功能增强
  */
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -11,23 +12,29 @@ document.addEventListener('DOMContentLoaded', function() {
 function initFlowEnhancements() {
     // 添加页面加载动画
     addPageAnimations();
-    
-    // 增强表格功能
-    enhanceTableFeatures();
-    
-    // 添加快捷键支持
-    addKeyboardShortcuts();
-    
+
+    // 增强产品管理表格功能
+    enhanceProductTableFeatures();
+
+    // 添加产品管理快捷键支持
+    addProductManagementShortcuts();
+
     // 美化通知消息
     enhanceMessages();
-    
+
     // 添加工具提示
     initTooltips();
-    
-    // 增强搜索功能
-    enhanceSearch();
-    
-    console.log('🚀 Flow UI增强功能已加载');
+
+    // 增强产品搜索功能
+    enhanceProductSearch();
+
+    // 初始化SKU配置管理
+    initSKUConfigurationManagement();
+
+    // 初始化属性管理功能
+    initAttributeManagement();
+
+    console.log('🚀 Flow整木定制产品管理UI增强功能已加载');
 }
 
 /**
@@ -52,10 +59,16 @@ function addPageAnimations() {
 }
 
 /**
- * 增强表格功能
+ * 增强产品管理表格功能 - 按照文档要求
  */
-function enhanceTableFeatures() {
-    // 添加表格行点击高亮
+function enhanceProductTableFeatures() {
+    // 为产品表格添加特殊样式类
+    const productTables = document.querySelectorAll('.results table');
+    productTables.forEach(table => {
+        table.classList.add('product-list');
+    });
+
+    // 添加产品表格行点击高亮
     const tableRows = document.querySelectorAll('table tbody tr');
     tableRows.forEach(row => {
         row.addEventListener('click', function() {
@@ -63,9 +76,17 @@ function enhanceTableFeatures() {
             tableRows.forEach(r => r.classList.remove('table-active'));
             // 添加当前行高亮
             this.classList.add('table-active');
+
+            // 如果是产品行，显示产品详情预览
+            if (this.querySelector('.product-code')) {
+                showProductPreview(this);
+            }
         });
     });
-    
+
+    // 为产品代码、名称、分类等添加特殊样式
+    enhanceProductTableCells();
+
     // 添加表格排序提示
     const sortableHeaders = document.querySelectorAll('th.sortable a');
     sortableHeaders.forEach(header => {
@@ -76,9 +97,200 @@ function enhanceTableFeatures() {
 }
 
 /**
- * 添加键盘快捷键支持
+ * 增强产品表格单元格显示
  */
-function addKeyboardShortcuts() {
+function enhanceProductTableCells() {
+    // 为产品代码添加样式
+    const productCodes = document.querySelectorAll('td:first-child');
+    productCodes.forEach(cell => {
+        if (cell.textContent.match(/^[A-Z]-[A-Z]\d+-\d+-[LR]?$/)) {
+            cell.classList.add('product-code');
+        }
+    });
+
+    // 为产品名称添加样式
+    const productNames = document.querySelectorAll('td:nth-child(2)');
+    productNames.forEach(cell => {
+        if (cell.textContent.length > 0) {
+            cell.classList.add('product-name');
+        }
+    });
+
+    // 为分类信息添加样式
+    const categories = document.querySelectorAll('td:nth-child(4)');
+    categories.forEach(cell => {
+        if (cell.textContent.length > 0) {
+            cell.classList.add('product-category');
+        }
+    });
+
+    // 为价格信息添加样式
+    const prices = document.querySelectorAll('td');
+    prices.forEach(cell => {
+        if (cell.textContent.match(/￥\d+/)) {
+            cell.classList.add('product-price');
+        }
+    });
+
+    // 为状态信息添加样式
+    const statuses = document.querySelectorAll('td');
+    statuses.forEach(cell => {
+        if (cell.textContent === '激活' || cell.textContent === 'Active') {
+            cell.classList.add('product-status', 'active');
+        } else if (cell.textContent === '未激活' || cell.textContent === 'Inactive') {
+            cell.classList.add('product-status', 'inactive');
+        }
+    });
+}
+
+/**
+ * 初始化SKU配置管理功能 - 按照文档FR4.4.2.1要求
+ */
+function initSKUConfigurationManagement() {
+    // 为SKU配置表单添加特殊样式
+    const skuConfigForms = document.querySelectorAll('.inline-group');
+    skuConfigForms.forEach(form => {
+        if (form.querySelector('h2') && form.querySelector('h2').textContent.includes('SKU配置')) {
+            form.classList.add('sku-configuration-form');
+        }
+    });
+
+    // 添加SKU配置动态添加功能
+    const addConfigButtons = document.querySelectorAll('.add-row a');
+    addConfigButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            setTimeout(() => {
+                enhanceNewConfigurationRow();
+            }, 100);
+        });
+    });
+
+    // 为现有配置行添加增强功能
+    enhanceExistingConfigurationRows();
+}
+
+/**
+ * 增强新添加的配置行
+ */
+function enhanceNewConfigurationRow() {
+    const newRows = document.querySelectorAll('.dynamic-skuconfiguration_set tr:last-child');
+    newRows.forEach(row => {
+        // 添加属性值联动功能
+        const attributeSelect = row.querySelector('select[name*="attribute"]');
+        const valueSelect = row.querySelector('select[name*="value"]');
+
+        if (attributeSelect && valueSelect) {
+            attributeSelect.addEventListener('change', function() {
+                updateValueOptions(this.value, valueSelect);
+            });
+        }
+    });
+}
+
+/**
+ * 增强现有配置行
+ */
+function enhanceExistingConfigurationRows() {
+    const configRows = document.querySelectorAll('.dynamic-skuconfiguration_set tr');
+    configRows.forEach(row => {
+        const attributeSelect = row.querySelector('select[name*="attribute"]');
+        const valueSelect = row.querySelector('select[name*="value"]');
+
+        if (attributeSelect && valueSelect) {
+            attributeSelect.addEventListener('change', function() {
+                updateValueOptions(this.value, valueSelect);
+            });
+        }
+    });
+}
+
+/**
+ * 更新属性值选项 - 根据选择的属性动态更新可选值
+ */
+function updateValueOptions(attributeId, valueSelect) {
+    if (!attributeId) {
+        valueSelect.innerHTML = '<option value="">---------</option>';
+        return;
+    }
+
+    // 这里应该通过AJAX获取属性值，暂时使用模拟数据
+    fetch(`/admin/products/attributevalue/?attribute=${attributeId}`)
+        .then(response => response.json())
+        .then(data => {
+            valueSelect.innerHTML = '<option value="">---------</option>';
+            data.results.forEach(value => {
+                const option = document.createElement('option');
+                option.value = value.id;
+                option.textContent = value.value;
+                valueSelect.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.warn('无法加载属性值选项:', error);
+        });
+}
+
+/**
+ * 初始化属性管理功能
+ */
+function initAttributeManagement() {
+    // 为属性表单添加特殊样式
+    const attributeForms = document.querySelectorAll('.form-row');
+    attributeForms.forEach(form => {
+        if (form.querySelector('label') &&
+            (form.querySelector('label').textContent.includes('属性') ||
+             form.querySelector('label').textContent.includes('配置'))) {
+            form.classList.add('product-attribute-form');
+        }
+    });
+
+    // 添加属性类型变更时的动态表单调整
+    const attributeTypeSelects = document.querySelectorAll('select[name*="type"]');
+    attributeTypeSelects.forEach(select => {
+        select.addEventListener('change', function() {
+            adjustFormBasedOnAttributeType(this.value, this.closest('.form-row'));
+        });
+    });
+}
+
+/**
+ * 根据属性类型调整表单
+ */
+function adjustFormBasedOnAttributeType(type, formRow) {
+    const helpText = formRow.querySelector('.help');
+    if (helpText) {
+        switch(type) {
+            case 'select':
+                helpText.textContent = '选择类型属性需要预定义属性值';
+                break;
+            case 'number':
+                helpText.textContent = '数字类型属性支持范围验证';
+                break;
+            case 'text':
+                helpText.textContent = '文本类型属性支持自由输入';
+                break;
+            default:
+                helpText.textContent = '';
+        }
+    }
+}
+
+/**
+ * 显示产品预览
+ */
+function showProductPreview(row) {
+    const productCode = row.querySelector('.product-code')?.textContent;
+    const productName = row.querySelector('.product-name')?.textContent;
+
+    if (productCode && productName) {
+        showNotification(`预览产品: ${productCode} - ${productName}`, 'info');
+    }
+}
+
+/**
+ * 添加产品管理快捷键支持
+ */
+function addProductManagementShortcuts() {
     document.addEventListener('keydown', function(e) {
         // Ctrl/Cmd + S: 保存表单
         if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -197,9 +409,9 @@ function initTooltips() {
 }
 
 /**
- * 增强搜索功能
+ * 增强产品搜索功能 - 按照文档要求
  */
-function enhanceSearch() {
+function enhanceProductSearch() {
     const searchInputs = document.querySelectorAll('input[type="search"], #searchbar');
     searchInputs.forEach(input => {
         // 添加搜索图标

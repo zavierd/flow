@@ -13,7 +13,7 @@ from .category_models import Category
 from .brand_models import Brand
 from .attribute_models import Attribute, AttributeValue
 from .spu_models import SPU, SPUAttribute, SPUDimensionTemplate
-from .sku_models import SKU, SKUAttributeValue, ProductImage
+from .sku_models import SKU, SKUConfiguration, SKUAttributeValue, ProductImage
 from .pricing_models import ProductsPricingRule, ProductsDimension
 from .import_models import ImportTask, ImportTemplate, ImportError
 
@@ -36,6 +36,7 @@ __all__ = [
     
     # SKU相关
     'SKU',
+    'SKUConfiguration',
     'SKUAttributeValue',
     'ProductImage',
     

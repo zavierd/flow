@@ -40,13 +40,20 @@ class SPU(StandardModel, CreatedByMixin, ValidationMixin):
         db_comment="所属的品牌ID"
     )
     
-    # 关联可配置属性
-    attributes = models.ManyToManyField(
-        'Attribute', 
-        through='SPUAttribute',
-        related_name='spus',
+    # 按照文档要求添加的可配置属性字段
+    configurable_attributes = models.ManyToManyField(
+        'Attribute',
         verbose_name="可配置属性",
-        help_text="该SPU支持配置的属性"
+        help_text="该SPU支持配置的属性，符合文档FR4.3.4要求"
+    )
+
+    # 保持向后兼容性的属性字段（通过中间表）
+    attributes = models.ManyToManyField(
+        'Attribute',
+        through='SPUAttribute',
+        related_name='spus_legacy',
+        verbose_name="属性配置（高级）",
+        help_text="通过中间表管理的高级属性配置"
     )
     
     # 基础信息

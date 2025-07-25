@@ -200,12 +200,20 @@ class ProductsPricingRuleInline(admin.TabularInline):
 class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     """SPU管理 - ROYANA品牌优化版"""
     
+    # FR4.3.1: list_display 应包含 name, spu_code, category
     list_display = ['name', 'code', 'category', 'brand', 'get_attribute_count', 'get_sku_count', 'get_price_range', 'is_active', 'created_at']
+
+    # FR4.3.2: list_filter 应支持按 category 筛选
     list_filter = ['category', 'brand', 'is_active', 'created_at', 'attributes__type']
+
+    # FR4.3.3: search_fields 应支持按 name, spu_code 搜索
     search_fields = ['name', 'code', 'description', 'attributes__name', 'attributes__code']
+
     list_editable = ['is_active']
     ordering = ['brand', 'category', 'name']
-    filter_horizontal = []
+
+    # FR4.3.4: 对于 configurable_attributes (多对多字段)，使用 filter_horizontal 小部件
+    filter_horizontal = ['configurable_attributes']
     inlines = [SPUAttributeInline, SPUDimensionTemplateInline, ProductsPricingRuleInline]
     actions = ['duplicate_spu', 'copy_attributes', 'activate_spu', 'deactivate_spu', 'create_standard_skus']
     
@@ -219,6 +227,10 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         ('基本信息', {
             'fields': ('name', 'code', 'category', 'brand'),
             'description': 'SPU的基本标识信息，编码在系统中必须唯一。品牌信息关联到具体制造商。'
+        }),
+        ('可配置属性', {
+            'fields': ('configurable_attributes',),
+            'description': 'FR4.3.4: 选择此SPU支持的可配置属性，使用左右穿梭选择框'
         }),
         ('详细信息', {
             'fields': ('description', 'specifications', 'usage_scenario'),

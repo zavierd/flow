@@ -19,12 +19,13 @@ from .mixins import BulkActionMixin, DisplayMixin, PermissionMixin
 class CategoryAdmin(DraggableMPTTAdmin, BaseModelAdmin, BulkActionMixin, DisplayMixin, PermissionMixin):
     """分类管理 - 支持树状结构和拖拽排序"""
     
+    # FR4.2.1: list_display 应包含 __str__, sort_order，以清晰展示层级
     list_display = [
         'tree_actions',
-        'indented_title',
+        'indented_title',  # 这相当于 __str__ 的层级显示版本
         'code',
+        'order',  # 对应文档要求的 sort_order
         'get_level_display',
-        'order',
         'is_active',
         'get_children_count',
         'get_spu_count',
