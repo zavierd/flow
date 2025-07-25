@@ -5,36 +5,82 @@
  */
 
 document.addEventListener('DOMContentLoaded', function() {
+    // 添加全局错误处理
+    window.addEventListener('error', function(e) {
+        console.warn('JavaScript错误:', e.error);
+        // 不阻止页面正常运行
+        return true;
+    });
+
+    // 检查必要的依赖
+    checkDependencies();
+
     // 初始化所有功能
-    initFlowEnhancements();
+    try {
+        initFlowEnhancements();
+    } catch (error) {
+        console.error('Flow UI增强功能初始化失败:', error);
+        // 尝试基础功能初始化
+        initBasicFeatures();
+    }
 });
 
-function initFlowEnhancements() {
-    // 添加页面加载动画
+/**
+ * 检查JavaScript依赖
+ */
+function checkDependencies() {
+    const dependencies = {
+        'jQuery': typeof $ !== 'undefined' || (typeof django !== 'undefined' && django.jQuery),
+        'Bootstrap': typeof bootstrap !== 'undefined',
+        'Popper': typeof Popper !== 'undefined'
+    };
+
+    console.log('依赖检查结果:', dependencies);
+
+    // 如果缺少关键依赖，显示警告
+    if (!dependencies.jQuery) {
+        console.warn('jQuery未加载，某些功能可能不可用');
+    }
+}
+
+/**
+ * 基础功能初始化（降级方案）
+ */
+function initBasicFeatures() {
+    console.log('启用基础功能模式');
+
+    // 只启用不依赖外部库的功能
     addPageAnimations();
-
-    // 增强产品管理表格功能
     enhanceProductTableFeatures();
-
-    // 添加产品管理快捷键支持
     addProductManagementShortcuts();
-
-    // 美化通知消息
     enhanceMessages();
-
-    // 添加工具提示
-    initTooltips();
-
-    // 增强产品搜索功能
     enhanceProductSearch();
+}
 
-    // 初始化SKU配置管理
-    initSKUConfigurationManagement();
+function initFlowEnhancements() {
+    const features = [
+        { name: '页面动画', func: addPageAnimations },
+        { name: '产品表格功能', func: enhanceProductTableFeatures },
+        { name: '快捷键支持', func: addProductManagementShortcuts },
+        { name: '消息美化', func: enhanceMessages },
+        { name: '工具提示', func: initTooltips },
+        { name: '产品搜索', func: enhanceProductSearch },
+        { name: 'SKU配置管理', func: initSKUConfigurationManagement },
+        { name: '属性管理', func: initAttributeManagement }
+    ];
 
-    // 初始化属性管理功能
-    initAttributeManagement();
+    let successCount = 0;
 
-    console.log('🚀 Flow整木定制产品管理UI增强功能已加载');
+    features.forEach(feature => {
+        try {
+            feature.func();
+            successCount++;
+        } catch (error) {
+            console.warn(`${feature.name}初始化失败:`, error);
+        }
+    });
+
+    console.log(`🚀 Flow整木定制产品管理UI增强功能已加载 (${successCount}/${features.length})`);
 }
 
 /**
@@ -213,21 +259,88 @@ function updateValueOptions(attributeId, valueSelect) {
         return;
     }
 
-    // 这里应该通过AJAX获取属性值，暂时使用模拟数据
-    fetch(`/admin/products/attributevalue/?attribute=${attributeId}`)
-        .then(response => response.json())
-        .then(data => {
-            valueSelect.innerHTML = '<option value="">---------</option>';
-            data.results.forEach(value => {
-                const option = document.createElement('option');
-                option.value = value.id;
-                option.textContent = value.value;
-                valueSelect.appendChild(option);
-            });
-        })
-        .catch(error => {
-            console.warn('无法加载属性值选项:', error);
+    // 显示加载状态
+    valueSelect.innerHTML = '<option value="">加载中...</option>';
+    valueSelect.disabled = true;
+
+    // 构建CSRF安全的请求
+    const csrfToken = getCsrfToken();
+    const url = `/admin/products/attributevalue/?attribute=${attributeId}&format=json`;
+
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        credentials: 'same-origin'
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        valueSelect.innerHTML = '<option value="">---------</option>';
+
+        // 处理不同的数据格式
+        const values = data.results || data || [];
+        values.forEach(value => {
+            const option = document.createElement('option');
+            option.value = value.id || value.pk;
+            option.textContent = value.value || value.display_name || value.name;
+            valueSelect.appendChild(option);
         });
+
+        valueSelect.disabled = false;
+    })
+    .catch(error => {
+        console.warn('无法加载属性值选项:', error);
+        valueSelect.innerHTML = '<option value="">加载失败</option>';
+        valueSelect.disabled = false;
+
+        // 降级到静态选项
+        addFallbackOptions(valueSelect, attributeId);
+    });
+}
+
+/**
+ * 添加降级选项
+ */
+function addFallbackOptions(valueSelect, attributeId) {
+    // 根据属性ID提供一些常见的默认选项
+    const fallbackOptions = {
+        'width': ['30cm', '40cm', '50cm', '60cm', '80cm', '100cm'],
+        'height': ['70cm', '80cm', '90cm', '100cm', '120cm', '140cm'],
+        'depth': ['30cm', '35cm', '40cm', '45cm', '50cm'],
+        'door_direction': ['左开', '右开', '双开'],
+        'cabinet_type': ['上柜', '下柜', '高柜', '吊柜']
+    };
+
+    // 尝试根据属性名称匹配选项
+    const attributeName = valueSelect.closest('tr')?.querySelector('select[name*="attribute"] option:checked')?.textContent?.toLowerCase();
+
+    let options = [];
+    if (attributeName) {
+        for (const [key, values] of Object.entries(fallbackOptions)) {
+            if (attributeName.includes(key) || key.includes(attributeName)) {
+                options = values;
+                break;
+            }
+        }
+    }
+
+    if (options.length > 0) {
+        valueSelect.innerHTML = '<option value="">---------</option>';
+        options.forEach((optionText, index) => {
+            const option = document.createElement('option');
+            option.value = `fallback_${index}`;
+            option.textContent = optionText;
+            valueSelect.appendChild(option);
+        });
+    }
 }
 
 /**
@@ -386,24 +499,54 @@ function getMessageIcon(type) {
 }
 
 /**
- * 初始化工具提示
+ * 初始化工具提示 - 修复Popper.js依赖问题
  */
 function initTooltips() {
-    // 为所有带有title属性的元素添加工具提示
-    const elementsWithTitle = document.querySelectorAll('[title]');
-    elementsWithTitle.forEach(element => {
-        // 使用Bootstrap的tooltip（如果可用）
-        if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
-            new bootstrap.Tooltip(element);
-        }
-    });
-    
-    // 为操作按钮添加工具提示
-    const actionButtons = document.querySelectorAll('.btn[title], .action-link[title]');
-    actionButtons.forEach(button => {
-        if (!button.getAttribute('data-bs-toggle')) {
-            button.setAttribute('data-bs-toggle', 'tooltip');
-            button.setAttribute('data-bs-placement', 'top');
+    // 检查Bootstrap和Popper是否可用
+    if (typeof bootstrap === 'undefined' || typeof Popper === 'undefined') {
+        console.warn('Bootstrap或Popper.js不可用，跳过工具提示初始化');
+        return;
+    }
+
+    try {
+        // 为所有带有title属性的元素添加工具提示
+        const elementsWithTitle = document.querySelectorAll('[title]:not([data-bs-toggle])');
+        elementsWithTitle.forEach(element => {
+            // 使用Bootstrap的tooltip（如果可用）
+            if (bootstrap.Tooltip) {
+                new bootstrap.Tooltip(element, {
+                    placement: 'top',
+                    trigger: 'hover focus'
+                });
+            }
+        });
+
+        // 为操作按钮添加工具提示
+        const actionButtons = document.querySelectorAll('.btn[title]:not([data-bs-toggle]), .action-link[title]:not([data-bs-toggle])');
+        actionButtons.forEach(button => {
+            if (bootstrap.Tooltip) {
+                new bootstrap.Tooltip(button, {
+                    placement: 'top',
+                    trigger: 'hover focus'
+                });
+            }
+        });
+    } catch (error) {
+        console.warn('工具提示初始化失败:', error);
+        // 降级到原生title属性
+        initNativeTooltips();
+    }
+}
+
+/**
+ * 降级到原生工具提示
+ */
+function initNativeTooltips() {
+    // 为没有title的元素添加简单的悬停效果
+    const buttons = document.querySelectorAll('.btn, .action-link');
+    buttons.forEach(button => {
+        if (!button.title && button.textContent.trim()) {
+            button.title = button.textContent.trim();
         }
     });
 }
@@ -491,6 +634,36 @@ function showNotification(message, type = 'info') {
         notification.style.opacity = '0';
         setTimeout(() => notification.remove(), 500);
     }, 3000);
+}
+
+/**
+ * 获取CSRF令牌
+ */
+function getCsrfToken() {
+    // 尝试从cookie获取
+    const cookieValue = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('csrftoken='))
+        ?.split('=')[1];
+
+    if (cookieValue) {
+        return cookieValue;
+    }
+
+    // 尝试从meta标签获取
+    const metaToken = document.querySelector('meta[name="csrf-token"]');
+    if (metaToken) {
+        return metaToken.getAttribute('content');
+    }
+
+    // 尝试从隐藏input获取
+    const inputToken = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (inputToken) {
+        return inputToken.value;
+    }
+
+    console.warn('无法获取CSRF令牌');
+    return '';
 }
 
 /**

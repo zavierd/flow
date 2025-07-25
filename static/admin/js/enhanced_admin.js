@@ -454,7 +454,7 @@
         }
     };
 
-})(django.jQuery);
+})(typeof django !== 'undefined' && django.jQuery ? django.jQuery : (typeof $ !== 'undefined' ? $ : null));
 
 // 页面性能监控
 (function() {
