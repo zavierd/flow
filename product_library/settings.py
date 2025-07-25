@@ -46,6 +46,7 @@ ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0').split(
 # Application definition
 
 INSTALLED_APPS = [
+    'jazzmin',  # 必须放在django.contrib.admin之前
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -299,4 +300,137 @@ SMART_ATTRIBUTES_CONFIG = {
     'confidence_threshold': 0.8,    # 置信度阈值
     'max_attributes_per_product': 20,  # 每个产品最大属性数
     'attribute_similarity_threshold': 0.85,  # 属性相似度阈值
+}
+
+# =============================================================================
+# Jazzmin UI框架配置
+# =============================================================================
+
+JAZZMIN_SETTINGS = {
+    # 网站标题
+    "site_title": "整木定制产品库管理系统",
+    "site_header": "Flow Admin",
+    "site_brand": "Flow",
+    "site_logo": None,  # 可以设置logo路径
+    "login_logo": None,
+    "login_logo_dark": None,
+    "site_logo_classes": "img-circle",
+    "site_icon": None,
+
+    # 欢迎文本
+    "welcome_sign": "欢迎使用整木定制产品库管理系统",
+    "copyright": "Flow Project © 2024",
+
+    # 搜索模型
+    "search_model": ["products.SPU", "products.SKU", "products.Category"],
+
+    # 用户头像
+    "user_avatar": None,
+
+    ############
+    # 顶部菜单 #
+    ############
+    "topmenu_links": [
+        {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "系统状态", "url": "products:system_status", "permissions": ["auth.view_user"]},
+        {"model": "auth.User"},
+        {"app": "products"},
+    ],
+
+    #############
+    # 用户菜单 #
+    #############
+    "usermenu_links": [
+        {"name": "系统状态", "url": "products:system_status", "icon": "fas fa-chart-line"},
+        {"model": "auth.user"}
+    ],
+
+    #############
+    # 侧边菜单 #
+    #############
+    "show_sidebar": True,
+    "navigation_expanded": True,
+    "hide_apps": [],
+    "hide_models": [],
+
+    # 自定义菜单顺序
+    "order_with_respect_to": ["auth", "products"],
+
+    # 自定义应用和模型图标
+    "icons": {
+        "auth": "fas fa-users-cog",
+        "auth.user": "fas fa-user",
+        "auth.Group": "fas fa-users",
+        "products": "fas fa-box",
+        "products.Category": "fas fa-sitemap",
+        "products.Brand": "fas fa-tag",
+        "products.SPU": "fas fa-cube",
+        "products.SKU": "fas fa-boxes",
+        "products.Attribute": "fas fa-list",
+        "products.AttributeValue": "fas fa-list-ul",
+        "products.ImportTask": "fas fa-file-import",
+    },
+
+    # 默认图标
+    "default_icon_parents": "fas fa-chevron-circle-right",
+    "default_icon_children": "fas fa-circle",
+
+    #################
+    # 相关模态框 #
+    #################
+    "related_modal_active": False,
+
+    #############
+    # UI调整 #
+    #############
+    "custom_css": "admin/css/custom-jazzmin.css",
+    "custom_js": "admin/js/custom-jazzmin.js",
+    "use_google_fonts_cdn": True,
+    "show_ui_builder": False,
+
+    ###############
+    # 更改表单 #
+    ###############
+    "changeform_format": "horizontal_tabs",
+    "changeform_format_overrides": {
+        "auth.user": "collapsible",
+        "auth.group": "vertical_tabs"
+    },
+
+    # 语言选择器
+    "language_chooser": False,
+}
+
+# Jazzmin UI主题配置
+JAZZMIN_UI_TWEAKS = {
+    "navbar_small_text": False,
+    "footer_small_text": False,
+    "body_small_text": False,
+    "brand_small_text": False,
+    "brand_colour": "navbar-primary",
+    "accent": "accent-primary",
+    "navbar": "navbar-dark",
+    "no_navbar_border": False,
+    "navbar_fixed": False,
+    "layout_boxed": False,
+    "footer_fixed": False,
+    "sidebar_fixed": False,
+    "sidebar": "sidebar-dark-primary",
+    "sidebar_nav_small_text": False,
+    "sidebar_disable_expand": False,
+    "sidebar_nav_child_indent": False,
+    "sidebar_nav_compact_style": False,
+    "sidebar_nav_legacy_style": False,
+    "sidebar_nav_flat_style": False,
+    "theme": "default",
+    "dark_mode_theme": None,
+    "button_classes": {
+        "primary": "btn-primary",
+        "secondary": "btn-secondary",
+        "info": "btn-info",
+        "warning": "btn-warning",
+        "danger": "btn-danger",
+        "success": "btn-success"
+    },
+    "actions_sticky_top": False
 }

@@ -1,7 +1,30 @@
 {% extends "admin/index.html" %}
-{% load i18n static %}
+{% load i18n static jazzmin %}
 
 {% block content %}
+<!-- Jazzmin风格的欢迎区域 -->
+<div class="jazzmin-welcome-section">
+    <div class="row">
+        <div class="col-md-8">
+            <h1 class="welcome-title">
+                <i class="fas fa-cube text-primary"></i>
+                整木定制产品库管理系统
+            </h1>
+            <p class="welcome-subtitle">
+                基于Django-Jazzmin的现代化管理界面 | Flow Project
+            </p>
+        </div>
+        <div class="col-md-4 text-right">
+            <div class="system-info">
+                <small class="text-muted">
+                    <i class="fas fa-clock"></i>
+                    {{ "now"|date:"Y-m-d H:i" }}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{ block.super }}
 
 <!-- 快速操作面板 -->
@@ -131,13 +154,40 @@
 </div>
 
 <style>
-/* 快速操作面板样式 */
+/* Jazzmin风格的欢迎区域 */
+.jazzmin-welcome-section {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 30px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+}
+
+.welcome-title {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.welcome-subtitle {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+.system-info {
+    margin-top: 20px;
+}
+
+/* 快速操作面板样式 - Jazzmin风格 */
 .quick-actions-dashboard {
     margin: 20px 0;
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 24px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e3e6f0;
 }
 
 .dashboard-title {
@@ -202,10 +252,12 @@
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     border: none;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
 }
 
 .action-card.featured:hover {
     background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
 }
 
 .action-card.danger {

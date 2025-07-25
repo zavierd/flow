@@ -38,3 +38,6 @@ openpyxl==3.1.2
 
 # 系统监控
 psutil==5.9.8
+
+# UI框架
+django-jazzmin==3.0.0
