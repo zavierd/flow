@@ -89,8 +89,8 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
     """导入任务3.0管理"""
     
     list_display = [
-        'name', 'get_brand_info', 'task_type', 'status', 
-        'get_import_stats', 'created_by', 'created_at', 'get_actions'
+        'name', 'get_brand_info', 'task_type', 'status',
+        'get_import_stats', 'created_by', 'created_at', 'get_action_buttons'
     ]
     list_filter = ['status', 'task_type', 'created_at', 'created_by']
     search_fields = ['name', 'created_by__username']
@@ -148,18 +148,18 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
         return '-'
     get_import_stats.short_description = '导入统计'
     
-    def get_actions(self, obj):
+    def get_action_buttons(self, obj):
         """显示操作按钮"""
         actions = []
-        
+
         if obj.status == 'completed':
             actions.append(format_html(
                 '<a href="{}" class="btn btn-sm btn-info">查看结果</a>',
                 reverse('admin:products_importtask_view_result', args=[obj.pk])
             ))
-        
+
         return format_html(' '.join(actions)) if actions else '-'
-    get_actions.short_description = '操作'
+    get_action_buttons.short_description = '操作'
     
     def get_metadata_display(self, obj):
         """显示元数据"""
