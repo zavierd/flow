@@ -327,13 +327,8 @@ JAZZMIN_SETTINGS = {
     # 搜索配置 #
     #############
     "search_model": [
-        "auth.User",
-        "auth.Group",
         "products.SPU",
-        "products.SKU",
-        "products.Category",
-        "products.Brand",
-        "products.Attribute"
+        "products.SKU"
     ],
 
     # 用户头像字段（可以指向User模型的头像字段）
@@ -484,6 +479,7 @@ JAZZMIN_SETTINGS = {
         "admin/css/custom-jazzmin.css",
         "admin/css/form-enhancements.css",
         "admin/css/micro-interactions.css",
+        "admin/css/dashboard-optimization.css",
     ],
     "custom_js": "admin/js/custom-jazzmin.js",
     "use_google_fonts_cdn": True,

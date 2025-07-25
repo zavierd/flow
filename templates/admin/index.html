@@ -1,6 +1,53 @@
 {% extends "admin/index.html" %}
 {% load i18n static jazzmin %}
 
+{% block extrahead %}
+    {{ block.super }}
+
+    {# 首页专用JavaScript - 隐藏多余搜索框 #}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 隐藏所有搜索框，只保留第一个
+            const searchItems = document.querySelectorAll('.navbar-nav .nav-item');
+            let searchCount = 0;
+
+            searchItems.forEach((item) => {
+                const searchInput = item.querySelector('.form-control');
+                if (searchInput) {
+                    searchCount++;
+                    if (searchCount > 1) {
+                        item.style.display = 'none !important';
+                        item.remove(); // 直接移除多余的搜索框
+                    } else {
+                        // 优化保留的搜索框样式
+                        searchInput.placeholder = '搜索产品...';
+                        searchInput.style.width = '250px';
+                        searchInput.style.background = 'rgba(255, 255, 255, 0.15)';
+                        searchInput.style.border = '1px solid rgba(255, 255, 255, 0.3)';
+                        searchInput.style.borderRadius = '25px';
+                        searchInput.style.color = 'white';
+                        searchInput.style.fontSize = '14px';
+                        searchInput.style.padding = '8px 16px';
+                    }
+                }
+            });
+
+            // 为统计卡片添加点击效果
+            const statCards = document.querySelectorAll('.dashboard-stats .card');
+            statCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                });
+            });
+
+            console.log(`🏠 首页优化完成，隐藏了 ${searchCount - 1} 个多余搜索框`);
+        });
+    </script>
+{% endblock %}
+
 {% block content %}
 <!-- Jazzmin风格的欢迎区域 -->
 <div class="jazzmin-welcome-section">
