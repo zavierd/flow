@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .features {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .feature {
+            text-align: center;
+            color: white;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+            padding: 30px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #4facfe;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3d8bfe;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .brand-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .brand-option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .brand-option:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+        
+        .brand-option.selected {
+            border-color: #4facfe;
+            background: #4facfe;
+            color: white;
+        }
+        
+        .brand-option input[type="radio"] {
+            display: none;
+        }
+        
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .guide {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .guide h3 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+        
+        .guide ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .guide li {
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 {{ title }}</h1>
+            <p>支持品牌选择和AI智能分析的新一代导入系统</p>
+            <div class="features">
+                <div class="feature">
+                    <div>🎯 品牌智能识别</div>
+                </div>
+                <div class="feature">
+                    <div>🤖 AI数据分析</div>
+                </div>
+                <div class="feature">
+                    <div>📊 实时处理反馈</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <!-- 品牌选择 -->
+            <div class="section">
+                <h2>1. 选择产品品牌</h2>
+                <p>请选择要导入的产品品牌，系统会根据品牌特性进行智能分析：</p>
+                
+                <div class="brand-selector">
+                    {% for code, name in supported_brands.items %}
+                    <div class="brand-option" onclick="selectBrand('{{ code }}')">
+                        <input type="radio" name="brand_code" value="{{ code }}" id="brand_{{ code }}" {% if code == 'royana' %}checked{% endif %}>
+                        <label for="brand_{{ code }}">
+                            <strong>{{ name }}</strong>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- 数据导入 -->
+            <div class="section">
+                <h2>2. 导入产品数据</h2>
+                
+                <form id="importForm">
+                    <div class="form-group">
+                        <label for="taskName">任务名称</label>
+                        <input type="text" id="taskName" name="name" class="form-control" 
+                               placeholder="请输入导入任务名称" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="csvData">产品数据</label>
+                        <textarea id="csvData" name="csv_data" class="form-control" rows="15" 
+                                  placeholder="请粘贴产品数据（支持Markdown表格、CSV格式）..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">🚀 开始导入</button>
+                        <button type="button" class="btn btn-secondary" onclick="downloadTemplate()">📥 下载模板</button>
+                    </div>
+                </form>
+                
+                <!-- 进度显示 -->
+                <div id="progressContainer" class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <div id="progressText">正在处理...</div>
+                </div>
+                
+                <!-- 结果显示 -->
+                <div id="resultContainer"></div>
+            </div>
+            
+            <!-- 使用指南 -->
+            <div class="guide">
+                <h3>💡 使用指南</h3>
+                <ul>
+                    <li><strong>品牌选择</strong>：选择对应的产品品牌，系统会应用品牌特定的分析规则</li>
+                    <li><strong>数据格式</strong>：支持Markdown表格、CSV格式，可直接从Excel复制粘贴</li>
+                    <li><strong>模板下载</strong>：点击"下载模板"获取标准格式示例</li>
+                    <li><strong>智能分析</strong>：系统会自动识别产品属性、尺寸、价格等信息</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedBrand = 'royana';
+        
+        function selectBrand(brandCode) {
+            selectedBrand = brandCode;
+            
+            // 更新UI
+            document.querySelectorAll('.brand-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            
+            // 更新radio按钮
+            document.getElementById('brand_' + brandCode).checked = true;
+        }
+        
+        function downloadTemplate() {
+            const params = new URLSearchParams({
+                brand_code: selectedBrand,
+                include_sample: 'true'
+            });
+            
+            window.open(`/products/import/template/download/?${params}`, '_blank');
+        }
+        
+        document.getElementById('importForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            formData.append('brand_code', selectedBrand);
+            
+            // 显示进度
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('resultContainer').innerHTML = '';
+            
+            try {
+                const response = await fetch('/products/import/process/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCsrfToken()
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                
+                // 隐藏进度
+                document.getElementById('progressContainer').style.display = 'none';
+                
+                // 显示结果
+                if (result.success) {
+                    document.getElementById('resultContainer').innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ ${result.message}
+                            <br>任务ID: ${result.task_id}
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('resultContainer').innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ ${result.error}
+                        </div>
+                    `;
+                }
+                
+            } catch (error) {
+                document.getElementById('progressContainer').style.display = 'none';
+                console.error('导入错误:', error);
+                document.getElementById('resultContainer').innerHTML = `
+                    <div class="alert alert-danger">
+                        ❌ 导入失败: ${error.message || error.toString() || '未知错误'}
+                    </div>
+                `;
+            }
+        });
+        
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        }
+        
+        // 自动生成任务名称
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const timestamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+            document.getElementById('taskName').value = `产品导入3.0_${timestamp}`;
+        });
+    </script>
+</body>
+</html>
