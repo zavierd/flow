@@ -42,6 +42,9 @@ DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0').split(',')
 
+# 开发环境缓存控制
+DISABLE_CACHE_IN_DEBUG = DEBUG  # 开发环境禁用缓存
+
 
 # Application definition
 
@@ -83,6 +86,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'products.context_processors.admin_stats',  # 添加统计数据
             ],
             # 开发环境禁用模板缓存
             'debug': DEBUG,
@@ -108,28 +112,27 @@ DATABASES = {
 }
 
 
-# Cache configuration - 开发环境禁用缓存
-if DEBUG:
-    # 开发环境：使用虚拟缓存（不实际缓存）
-    CACHES = {
-        'default': {
-            'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
-        }
-    }
-    # Session 使用数据库存储
-    SESSION_ENGINE = 'django.contrib.sessions.backends.db'
-else:
-    # 生产环境：使用 Redis 缓存
-    CACHES = {
-        'default': {
-            'BACKEND': 'django_redis.cache.RedisCache',
-            'LOCATION': os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0'),
-            'OPTIONS': {
-                'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+# Cache configuration - 使用Redis缓存
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': os.getenv('REDIS_URL', 'redis://flow_redis:6379/0'),  # Docker环境使用服务名
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'CONNECTION_POOL_KWARGS': {
+                'max_connections': 50,
+                'retry_on_timeout': True,
             }
         }
     }
-    # Session 使用缓存存储
+}
+
+# Session 配置 - 开发环境使用数据库存储
+if DEBUG:
+    # 开发环境使用数据库存储会话，避免缓存问题
+    SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+else:
+    # 生产环境使用缓存存储
     SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
     SESSION_CACHE_ALIAS = 'default'
 
@@ -303,152 +306,68 @@ SMART_ATTRIBUTES_CONFIG = {
 }
 
 # =============================================================================
-# Jazzmin UI框架配置
+# Jazzmin UI框架配置 - 最简配置
 # =============================================================================
 
 JAZZMIN_SETTINGS = {
-    #############
-    # 网站品牌 #
-    #############
+    # 基本站点信息
     "site_title": "Flow 整木定制产品库",
     "site_header": "Flow Admin",
     "site_brand": "Flow",
-    "site_logo": "admin/img/flow-logo.png",  # 添加品牌logo
-    "login_logo": "admin/img/flow-login-logo.png",
-    "login_logo_dark": "admin/img/flow-login-logo-dark.png",
-    "site_logo_classes": "img-circle elevation-3",  # AdminLTE 3.2样式类
-    "site_icon": "admin/img/flow-favicon.ico",
-
-    # 欢迎文本和版权信息
     "welcome_sign": "欢迎使用Flow整木定制产品库管理系统",
-    "copyright": "Flow Project © 2024 - 基于AdminLTE 3.2 & Bootstrap 5",
+    "copyright": "Flow Project © 2024",
 
-    #############
-    # 搜索配置 #
-    #############
-    "search_model": [
-        "products.SPU",
-        "products.SKU"
-    ],
+    # 搜索配置
+    "search_model": ["products.spu"],
 
-    # 用户头像字段（可以指向User模型的头像字段）
-    "user_avatar": "avatar",  # 如果User模型有avatar字段
+    # 基本配置
+    "show_sidebar": True,
+    "navigation_expanded": True,
 
-    ############
-    # 顶部菜单 #
-    ############
-    "topmenu_links": [
-        {
-            "name": "首页",
-            "url": "admin:index",
-            "permissions": ["auth.view_user"],
-            "new_window": False
-        },
-        {
-            "name": "产品管理",
-            "url": "admin:products_spu_changelist",
-            "permissions": ["products.view_spu"],
-            "new_window": False
-        },
-        {
-            "name": "数据导入",
-            "url": "admin:products_importtask_sample_import",
-            "permissions": ["products.add_importtask"],
-            "new_window": False
-        },
-        {
-            "name": "系统监控",
-            "url": "/admin/system-status/",
-            "permissions": ["auth.view_user"],
-            "new_window": True
-        },
-        {"model": "auth.User"},
-        {"app": "products"},
-    ],
+    # 自定义菜单
+    "custom_links": {
+        "products": [
+            {
+                "name": "� AI数据导入",
+                "url": "/products/ai-data/import/",
+                "icon": "fas fa-robot",
+                "permissions": ["products.add_importtask"]
+            },
+            {
+                "name": "🚀 智能导入系统",
+                "url": "/products/import/",
+                "icon": "fas fa-upload",
+                "permissions": ["products.add_importtask"]
+            },
+            {
+                "name": "🧹 数据清理工具",
+                "url": "/admin/tools/data-cleaner/",
+                "icon": "fas fa-broom",
+                "permissions": ["products.delete_sku"]
+            },
+            {
+                "name": "🧮 价格计算器",
+                "url": "/admin/tools/pricing-calculator/",
+                "icon": "fas fa-calculator",
+                "permissions": ["products.view_sku"]
+            }
+        ]
+    },
 
-    #############
-    # 用户菜单 #
-    #############
+    # 自定义菜单结构
     "usermenu_links": [
-        {
-            "name": "个人资料",
-            "url": "admin:auth_user_change",
-            "icon": "fas fa-user-edit"
-        },
-        {
-            "name": "修改密码",
-            "url": "admin:password_change",
-            "icon": "fas fa-key"
-        },
-        {
-            "name": "系统状态",
-            "url": "/admin/system-status/",
-            "icon": "fas fa-chart-line",
-            "new_window": True
-        },
-        {
-            "name": "帮助文档",
-            "url": "https://django-jazzmin.readthedocs.io",
-            "icon": "fas fa-question-circle",
-            "new_window": True
-        },
+        {"name": "系统状态", "url": "/admin/tools/system-status/", "icon": "fas fa-heartbeat"},
         {"model": "auth.user"}
     ],
 
-    #############
-    # 侧边菜单 #
-    #############
-    "show_sidebar": True,
-    "navigation_expanded": True,
-    "hide_apps": [],
-    "hide_models": [],
-
-    # 自定义菜单顺序 - 按照文档要求的格式
-    "order_with_respect_to": [
-        "auth",
-        "products",
-        "products.Category",
-        "products.Brand",
-        "products.SPU",
-        "products.SKU",
-        "products.ImportTask"
+    # 顶部菜单配置
+    "topmenu_links": [
+        {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "样本册导入", "url": "/admin/products/importtask/sample-import/", "permissions": ["products.add_importtask"]},
+        {"model": "products.ImportTask"},
     ],
 
-    #############
-    # 自定义链接 #
-    #############
-    "custom_links": {
-        "products": [{
-            "name": "数据导入3.0",
-            "url": "admin:products_importtask_sample_import",
-            "icon": "fas fa-file-import",
-            "permissions": ["products.add_importtask"]
-        }, {
-            "name": "系统状态监控",
-            "url": "/admin/system-status/",
-            "icon": "fas fa-chart-line",
-            "permissions": ["auth.view_user"]
-        }, {
-            "name": "数据清理工具",
-            "url": "/admin/clear-data-tool/",
-            "icon": "fas fa-broom",
-            "permissions": ["auth.delete_user"]
-        }],
-        # 自定义管理工具组
-        "管理工具": [{
-            "name": "备份数据库",
-            "url": "/admin/backup/",
-            "icon": "fas fa-database",
-            "permissions": ["auth.view_user"]
-        }, {
-            "name": "系统日志",
-            "url": "/admin/logs/",
-            "icon": "fas fa-file-alt",
-            "permissions": ["auth.view_user"]
-        }]
-    },
-
-    # 自定义应用和模型图标
+    # 应用图标配置
     "icons": {
         "auth": "fas fa-users-cog",
         "auth.user": "fas fa-user",
@@ -457,115 +376,12 @@ JAZZMIN_SETTINGS = {
         "products.Category": "fas fa-sitemap",
         "products.Brand": "fas fa-tag",
         "products.SPU": "fas fa-cube",
-        "products.SKU": "fas fa-boxes",
+        "products.SKU": "fas fa-cubes",
         "products.Attribute": "fas fa-list",
         "products.AttributeValue": "fas fa-list-ul",
-        "products.ImportTask": "fas fa-file-import",
+        "products.ImportTask": "fas fa-upload",
+        "products.ImportError": "fas fa-exclamation-triangle",
+        "products.ImportTemplate": "fas fa-file-alt",
     },
-
-    # 默认图标
-    "default_icon_parents": "fas fa-chevron-circle-right",
-    "default_icon_children": "fas fa-circle",
-
-    #################
-    # 相关模态框 #
-    #################
-    "related_modal_active": True,  # 启用Bootstrap 5模态框
-
-    #############
-    # UI调整 #
-    #############
-    "custom_css": [
-        "admin/css/custom-jazzmin.css",
-        "admin/css/form-enhancements.css",
-        "admin/css/micro-interactions.css",
-        "admin/css/dashboard-optimization.css",
-    ],
-    "custom_js": "admin/js/custom-jazzmin.js",
-    "use_google_fonts_cdn": True,
-    "show_ui_builder": True,  # 启用UI定制器，方便实时调整
-
-    ###############
-    # 更改表单 #
-    ###############
-    "changeform_format": "horizontal_tabs",
-    "changeform_format_overrides": {
-        "auth.user": "collapsible",
-        "auth.group": "vertical_tabs"
-    },
-
-    # 语言选择器
-    "language_chooser": False,
 }
 
-# =============================================================================
-# Jazzmin UI主题配置 - 严格按照官方文档配置
-# =============================================================================
-
-JAZZMIN_UI_TWEAKS = {
-    #############
-    # 主题配置 #
-    #############
-    # 使用现代化的主题配置
-    "theme": "flatly",  # 默认浅色主题
-    "dark_mode_theme": "darkly",  # 暗色模式主题
-
-    #############
-    # 导航栏配置 #
-    #############
-    "navbar_small_text": False,
-    "brand_small_text": False,
-    "brand_colour": "navbar-primary",
-    "navbar": "navbar-white navbar-light",  # 浅色导航栏
-    "no_navbar_border": False,
-    "navbar_fixed": True,  # 固定导航栏
-
-    #############
-    # 侧边栏配置 #
-    #############
-    "sidebar": "sidebar-dark-primary",
-    "sidebar_nav_small_text": False,
-    "sidebar_disable_expand": False,
-    "sidebar_nav_child_indent": True,  # 启用子菜单缩进
-    "sidebar_nav_compact_style": False,
-    "sidebar_nav_legacy_style": False,
-    "sidebar_nav_flat_style": True,  # 使用扁平化侧边栏样式
-    "sidebar_fixed": True,  # 固定侧边栏
-
-    #############
-    # 布局配置 #
-    #############
-    "layout_boxed": False,
-    "footer_fixed": False,
-    "body_small_text": False,
-    "footer_small_text": False,
-
-    #############
-    # 强调色配置 #
-    #############
-    "accent": "accent-primary",
-
-    #############
-    # 按钮样式配置 #
-    #############
-    "button_classes": {
-        "primary": "btn-primary",
-        "secondary": "btn-secondary",
-        "info": "btn-info",
-        "warning": "btn-warning",
-        "danger": "btn-danger",
-        "success": "btn-success"
-    },
-
-    #############
-    # 操作配置 #
-    #############
-    "actions_sticky_top": True,  # 操作按钮置顶，提升操作效率
-
-    #############
-    # 响应式配置 #
-    #############
-    "sidebar_nav_compact_style": True,  # 紧凑型侧边栏
-    "sidebar_nav_legacy_style": False,  # 不使用旧版样式
-    "sidebar_nav_flat_style": True,  # 扁平化样式
-}

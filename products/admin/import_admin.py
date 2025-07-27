@@ -55,12 +55,21 @@ class ImportTaskAdmin(admin.ModelAdmin):
                 self.admin_site.admin_view(self.sample_import_redirect),
                 name='products_importtask_sample_import'
             ),
+            path(
+                'ai-data/import/',
+                self.admin_site.admin_view(self.ai_data_import_redirect),
+                name='products_importtask_ai_data_import'
+            ),
         ]
         return custom_urls + urls
 
     def sample_import_redirect(self, request):
         """重定向到样本册导入页面"""
         return HttpResponseRedirect('/admin/products/importtask/sample-import/')
+
+    def ai_data_import_redirect(self, request):
+        """重定向到AI数据导入页面"""
+        return HttpResponseRedirect('/products/ai-data/import/')
 
     def changelist_view(self, request, extra_context=None):
         """添加统计数据到changelist视图"""

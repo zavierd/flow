@@ -122,15 +122,5 @@ class BaseModelAdmin(admin.ModelAdmin):
         return request.user.is_authenticated and super().has_view_permission(request, obj)
 
 
-class ChineseAdminSite(admin.AdminSite):
-    """中文化的管理站点"""
-    site_header = '整木定制产品库管理系统'
-    site_title = '产品库管理'
-    index_title = '产品数据管理'
-    
-    def each_context(self, request):
-        context = super().each_context(request)
-        context['site_header'] = self.site_header
-        context['site_title'] = self.site_title
-        context['index_title'] = self.index_title
-        return context 
+# 按照 Jazzmin 官方文档，不使用自定义 AdminSite
+# 所有站点配置通过 JAZZMIN_SETTINGS 和标准 admin.site 配置

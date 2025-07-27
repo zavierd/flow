@@ -47,22 +47,20 @@ urlpatterns = [
     # 获取SPU的尺寸模板（SKU同步用）
     path('api/spu-dimension-templates/', views.get_spu_dimension_templates, name='get_spu_dimension_templates'),
 
-    # Royana模板下载
-    path('royana/template/download/', views.download_template, name='download_royana_template'),
+    # 导入系统3.0 - 统一导入接口
+    path('import/', views.import_v3_page, name='import_v3_page'),
+    path('import/process/', views.import_v3_process, name='import_v3_process'),
+    path('import/template/download/', views.download_v3_template, name='download_v3_template'),
 
-    # AI数据格式导入
-    path('ai-data/import/', views.import_ai_data, name='import_ai_data'),
-    path('ai-data/template/download/', views.download_ai_template, name='download_ai_template'),
-    path('debug-paste/', views.debug_paste_view, name='debug_paste'),
 
-    # 数据清理API
-    path('admin/clear-data/', views.clear_product_data_api, name='clear_product_data_api'),
-    path('admin/data-summary/', views.get_data_summary_api, name='get_data_summary_api'),
-
-    # 数据清理工具页面
-    path('admin/clear-data-tool/', views.clear_data_tool_view, name='clear_data_tool'),
 
     # 系统状态监控
     path('admin/system-status/', system_status_view, name='system_status'),
     path('admin/system-status-api/', system_status_api, name='system_status_api'),
+
+    # 数据清理工具API
+    path('admin/data-summary/', views.get_data_summary_api, name='get_data_summary_api'),
+    path('admin/clear-data/', views.clear_product_data_api, name='clear_product_data_api'),
+
+    # 工具页面路由在主项目URLs中定义
 ]

@@ -83,9 +83,17 @@ class IntelligentAttributeProcessor:
                 if confidence >= 0.8:
                     mapping_target = suggestion.get('mapping_target', 'cabinet_types')
                     suggested_mapping = suggestion.get('suggested_mapping', {})
-                    
-                    if mapping_target in update_mappings:
+
+                    # 确保suggested_mapping是字典类型
+                    if isinstance(suggested_mapping, dict) and mapping_target in update_mappings:
                         update_mappings[mapping_target].update(suggested_mapping)
+                    elif isinstance(suggested_mapping, (list, str)) and mapping_target in update_mappings:
+                        # 如果是列表或字符串，转换为字典格式
+                        if isinstance(suggested_mapping, list):
+                            for item in suggested_mapping:
+                                update_mappings[mapping_target][str(item)] = str(item)
+                        else:
+                            update_mappings[mapping_target][attr_name] = str(suggested_mapping)
                     
                     # 添加特殊规则
                     if suggestion.get('suggested_category') in ['smart_feature', 'function']:

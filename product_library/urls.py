@@ -21,7 +21,7 @@ from django.conf.urls.static import static
 from django.shortcuts import redirect
 from django.views.generic import TemplateView
 from . import views
-from .admin import admin_site
+# from .admin import admin_site  # 暂时禁用自定义admin站点
 from products import views as product_views
 
 urlpatterns = [
@@ -37,8 +37,8 @@ urlpatterns = [
     # 导入功能 API - 使用独立的命名空间 (暂时禁用)
     # path('api/import/', include('products.urls.import_urls', namespace='import')),
     
-    # 导入功能 Web 界面
-    path('import/', TemplateView.as_view(template_name='import/import_page_simple.html'), name='import_page'),
+    # 导入功能 Web 界面 - 使用3.0版本
+    path('import/', lambda request: redirect('/products/import/'), name='import_page'),
     
     # 模板下载API
     path('api/import-templates/download_template/', product_views.download_template, name='download_template'),
@@ -75,12 +75,11 @@ urlpatterns = [
     path('ajax/attribute-values/<int:attribute_id>/', product_views.get_attribute_values_ajax, name='ajax-attribute-values-legacy'),
     
     # ============ 管理后台与应用路由 ============
-    # 数据清理工具（在admin路径下）
-    path('admin/clear-data-tool/', product_views.clear_data_tool_view, name='clear_data_tool'),
-
-    # 系统状态监控
-    path('admin/system-status/', product_views.system_status_view, name='system_status'),
-    path('admin/system-status-api/', product_views.system_status_api, name='system_status_api'),
+    # 系统工具模块 - 统一放在admin路径下
+    path('admin/tools/system-status/', product_views.system_status_view, name='admin_system_status'),
+    path('admin/tools/system-status-api/', product_views.system_status_api, name='admin_system_status_api'),
+    path('admin/tools/data-cleaner/', product_views.clear_data_tool_view, name='admin_data_cleaner'),
+    path('admin/tools/pricing-calculator/', views.dynamic_pricing_calculator, name='admin_pricing_calculator'),
 
     # 智能学习中心
     path('admin/intelligent-attribute-dashboard/', TemplateView.as_view(
@@ -88,16 +87,19 @@ urlpatterns = [
         extra_context={'title': '智能属性学习仪表板', 'has_permission': True}
     ), name='intelligent_attribute_dashboard'),
 
-    # 独立的清理工具页面
+    # 兼容性路径 - 保持向后兼容
+    path('admin/clear-data-tool/', product_views.clear_data_tool_view, name='clear_data_tool'),
+    path('admin/system-status/', product_views.system_status_view, name='system_status'),
+    path('admin/system-status-api/', product_views.system_status_api, name='system_status_api'),
     path('clear-data/', TemplateView.as_view(template_name='clear_data.html'), name='clear_data_page'),
-
-    # Django 管理后台 - 使用自定义admin站点
-    path('admin/', admin_site.urls),
-    
-    # 首页重定向到管理界面
-    path('', lambda request: redirect('/admin/'), name='home'),
     path('pricing-calculator/', views.dynamic_pricing_calculator, name='dynamic_pricing_calculator'),
     path('api/sku-search/', views.dynamic_pricing_calculator, name='sku_search'),
+
+    # Django 管理后台 - 使用标准admin + Jazzmin
+    path('admin/', admin.site.urls),
+
+    # 首页重定向到管理界面
+    path('', lambda request: redirect('/admin/'), name='home'),
 ]
 
 # 开发环境下的静态文件服务

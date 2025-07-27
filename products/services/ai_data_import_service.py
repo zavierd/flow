@@ -8,10 +8,18 @@ import re
 import csv
 from io import StringIO
 from typing import Dict, Any, Optional, List
+from decimal import Decimal
 from django.utils import timezone
+from django.core.exceptions import ValidationError
+from django.db import transaction
 
-from products.models import ImportTask
-from products.config.ai_data_mapping import INTELLIGENT_FIELD_RECOGNITION
+from products.models import (
+    ImportTask, SKU, SPU, Category, Brand, Attribute, AttributeValue,
+    SKUAttributeValue, SPUAttribute, ImportError
+)
+from products.config.ai_data_mapping import (
+    INTELLIGENT_FIELD_RECOGNITION, AI_DATA_FIELD_MAPPING
+)
 
 logger = logging.getLogger(__name__)
 
@@ -837,7 +845,7 @@ class AIDataImportService:
             product_info = self._extract_product_info(processed_data)
 
             # 创建产品（SPU/SKU）
-            sku = self._create_product_structure(product_info)
+            sku = self._create_ai_product(**product_info)
 
             # 建立属性关联
             self._create_attribute_associations(sku, prepared_attributes)
@@ -907,19 +915,100 @@ class AIDataImportService:
 
         logger.info(f"成功导入AI数据产品: {code} - {description}")
     
-    def _determine_sales_price(self, prices: List[float]) -> float:
+    def _determine_sales_price(self, prices: List) -> float:
         """确定销售价格"""
-        # 过滤掉0值
-        valid_prices = [p for p in prices if p > 0]
-        
+        # 转换价格为数字并过滤掉0值
+        valid_prices = []
+        for p in prices:
+            try:
+                # 清理价格数据（去除逗号等）
+                if isinstance(p, str):
+                    clean_price = p.replace(',', '').strip()
+                    if clean_price:
+                        price_val = float(clean_price)
+                        if price_val > 0:
+                            valid_prices.append(price_val)
+                elif isinstance(p, (int, float)) and p > 0:
+                    valid_prices.append(float(p))
+            except (ValueError, TypeError):
+                continue
+
         if not valid_prices:
             raise ValidationError("必须提供至少一个有效的价格")
-        
+
         # 使用价格等级III作为默认销售价格，如果没有则使用第一个有效价格
-        if len(prices) >= 3 and prices[2] > 0:
-            return prices[2]  # 等级III
-        
+        if len(valid_prices) >= 3:
+            return valid_prices[2]  # 等级III
+
         return valid_prices[0]
+
+    def _extract_product_info(self, processed_data: Dict[str, Any]) -> Dict[str, Any]:
+        """从处理后的数据中提取产品信息"""
+        # 提取基础信息
+        code = processed_data.get('产品编码', '').strip()
+        description = processed_data.get('产品描述', '').strip()
+
+        # 提取尺寸信息
+        width = self._parse_dimension(processed_data.get('宽度', ''))
+        height = self._parse_dimension(processed_data.get('高度', ''))
+        depth = self._parse_dimension(processed_data.get('深度', ''))
+
+        # 提取其他信息
+        series = processed_data.get('系列', 'NOVO').upper()
+        cabinet_type = self._determine_cabinet_type_from_description(description)
+        door_direction = processed_data.get('开门方向', '').strip()
+
+        # 提取价格信息
+        prices = {}
+        for i in range(1, 6):
+            price_key = f'价格等级{["I", "II", "III", "IV", "V"][i-1]}'
+            price_value = processed_data.get(price_key, '')
+            if price_value:
+                try:
+                    # 清理价格数据（去除逗号等）
+                    clean_price = str(price_value).replace(',', '').strip()
+                    prices[f'price_level_{i}'] = float(clean_price) if clean_price else 0.0
+                except (ValueError, TypeError):
+                    prices[f'price_level_{i}'] = 0.0
+            else:
+                prices[f'price_level_{i}'] = 0.0
+
+        return {
+            'code': code,
+            'description': description,
+            'series': series,
+            'cabinet_type': cabinet_type,
+            'door_direction': door_direction,
+            'width': width,
+            'height': height,
+            'depth': depth,
+            'remarks': processed_data.get('备注', ''),
+            **prices
+        }
+
+    def _determine_cabinet_type_from_description(self, description: str) -> str:
+        """从产品描述中确定柜体类型"""
+        description_lower = description.lower()
+        if '墙柜' in description or 'wall' in description_lower:
+            return '墙柜'
+        elif '底柜' in description or 'base' in description_lower:
+            return '底柜'
+        elif '高柜' in description or 'tall' in description_lower:
+            return '高柜'
+        else:
+            return '其他'
+
+    def _parse_dimension(self, dimension_str: str) -> int:
+        """解析尺寸字符串"""
+        if not dimension_str:
+            return 0
+
+        # 提取数字
+        import re
+        numbers = re.findall(r'\d+', str(dimension_str))
+        if numbers:
+            return int(numbers[0])
+        return 0
 
     def _create_ai_product(self, **kwargs):
         """创建AI数据产品"""

@@ -193,7 +193,7 @@ def import_v3_process(request):
         orchestrator = ImportOrchestratorV3(task, brand_code)
         
         # 执行导入
-        result = orchestrator.process_sample_import(csv_content)
+        result = orchestrator.process_sample_data_import(csv_content)
 
         return JsonResponse({
             'success': result['success'],

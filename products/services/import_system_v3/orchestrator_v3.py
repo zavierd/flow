@@ -13,7 +13,7 @@ from .brand_analyzer import BrandAnalyzer
 from .ai_product_analyzer import AIProductAnalyzer
 from .data_transformer import DataTransformer
 from .intelligent_attribute_processor import create_intelligent_processor
-from ..ai_data_import_service_v2 import AIDataImportServiceV2
+# 移除已删除的v2导入服务依赖
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class ImportOrchestratorV3:
         # 初始化组件
         self.brand_analyzer = BrandAnalyzer(brand_code)
         self.data_transformer = DataTransformer()
-        self.intelligent_processor = create_intelligent_processor(brand_code, auto_update=True)
+        self.intelligent_processor = create_intelligent_processor(brand_code, auto_update=False)
         self.ai_analyzer = None  # 延迟初始化
         self.import_service = None  # 延迟初始化
         
@@ -200,10 +200,11 @@ class ImportOrchestratorV3:
     def _execute_import(self, standard_csv: str) -> Dict[str, Any]:
         """执行产品导入"""
         try:
-            # 初始化导入服务
+            # 初始化导入服务 - 使用现有的AI数据导入服务
             if not self.import_service:
-                self.import_service = AIDataImportServiceV2(self.task)
-            
+                from products.services.ai_data_import_service import AIDataImportService
+                self.import_service = AIDataImportService(self.task)
+
             # 执行导入
             import_result = self.import_service.process_ai_data_import(standard_csv)
             
@@ -225,7 +226,8 @@ class ImportOrchestratorV3:
         except Exception as e:
             logger.error(f"产品导入失败: {e}")
             raise
-    
+
+
     def _generate_final_result(self, import_result: Dict[str, Any]) -> Dict[str, Any]:
         """生成最终结果"""
         success = import_result.get('success', False) and self.stats['imported_rows'] > 0

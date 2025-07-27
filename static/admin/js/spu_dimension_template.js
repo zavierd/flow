@@ -1,10 +1,21 @@
 /**
  * SPU尺寸模板管理JavaScript
  * 用于增强SPU尺寸模板的用户体验
+ * 严格按照django-jazzmin官方文档规范编写
  */
 
-(function($) {
+(function() {
     'use strict';
+
+    // 检查jQuery是否可用
+    if (typeof window.jQuery === 'undefined' &&
+        (typeof window.django === 'undefined' || typeof window.django.jQuery === 'undefined')) {
+        console.warn('jQuery不可用，跳过SPU尺寸模板功能初始化');
+        return;
+    }
+
+    // 使用可用的jQuery
+    const $ = window.django && window.django.jQuery ? window.django.jQuery : window.jQuery;
 
     // 等待DOM加载完成
     $(document).ready(function() {
@@ -179,4 +190,4 @@
         }
     });
 
-})(django.jQuery); 
+})();

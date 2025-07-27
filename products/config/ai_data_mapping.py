@@ -223,11 +223,11 @@ PRICE_LEVEL_PROCESSING = {
     # 从5个价格等级创建5个不同的SKU
     'levels': ['等级Ⅰ', '等级Ⅱ', '等级Ⅲ', '等级Ⅳ', '等级Ⅴ'],
     'level_mapping': {
-        '等级Ⅰ': {'display_name': '经济型', 'suffix': '-E'},
-        '等级Ⅱ': {'display_name': '标准型', 'suffix': '-S'},
-        '等级Ⅲ': {'display_name': '舒适型', 'suffix': '-C'},
-        '等级Ⅳ': {'display_name': '豪华型', 'suffix': '-L'},
-        '等级Ⅴ': {'display_name': '至尊型', 'suffix': '-P'},
+        '等级Ⅰ': {'display_name': '等级Ⅰ', 'suffix': '-I'},
+        '等级Ⅱ': {'display_name': '等级Ⅱ', 'suffix': '-II'},
+        '等级Ⅲ': {'display_name': '等级Ⅲ', 'suffix': '-III'},
+        '等级Ⅳ': {'display_name': '等级Ⅳ', 'suffix': '-IV'},
+        '等级Ⅴ': {'display_name': '等级Ⅴ', 'suffix': '-V'},
     },
     # 等级属性定义
     'attribute_definition': {

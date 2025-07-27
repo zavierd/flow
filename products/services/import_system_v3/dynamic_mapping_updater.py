@@ -303,5 +303,15 @@ class DynamicMappingUpdater:
             logger.error(f"从备份恢复失败: {e}")
             return False
 
-# 全局实例
-dynamic_updater = DynamicMappingUpdater()
+# 懒加载全局实例
+_dynamic_updater = None
+
+def get_dynamic_updater():
+    """获取动态映射更新器实例（懒加载）"""
+    global _dynamic_updater
+    if _dynamic_updater is None:
+        _dynamic_updater = DynamicMappingUpdater()
+    return _dynamic_updater
+
+# 向后兼容
+dynamic_updater = get_dynamic_updater()

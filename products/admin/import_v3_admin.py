@@ -110,6 +110,11 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
                 name='products_importtask_sample_import'
             ),
             path(
+                'ai-data/import/',
+                self.admin_site.admin_view(self.ai_data_import_redirect),
+                name='products_importtask_ai_data_import'
+            ),
+            path(
                 '<path:object_id>/view-result/',
                 self.admin_site.admin_view(self.view_result),
                 name='products_importtask_view_result'
@@ -180,7 +185,12 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
             )
         return '-'
     get_error_display.short_description = '错误信息'
-    
+
+    def ai_data_import_redirect(self, request):
+        """重定向到AI数据导入页面"""
+        from django.http import HttpResponseRedirect
+        return HttpResponseRedirect('/products/ai-data/import/')
+
     def sample_import_view(self, request):
         """样本册导入视图"""
         if request.method == 'POST':

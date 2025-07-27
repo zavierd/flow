@@ -1,11 +1,27 @@
 // SPU Admin JavaScript 功能
+// 严格按照django-jazzmin官方文档规范编写
 
-(function($) {
+(function() {
     'use strict';
+
+    // 检查jQuery是否可用
+    if (typeof window.jQuery === 'undefined' &&
+        (typeof window.django === 'undefined' || typeof window.django.jQuery === 'undefined')) {
+        console.warn('jQuery不可用，跳过SPU Admin功能初始化');
+        return;
+    }
+
+    // 使用可用的jQuery
+    const $ = window.django && window.django.jQuery ? window.django.jQuery : window.jQuery;
 
     // 当文档准备就绪时执行
     $(document).ready(function() {
-        initSPUAdmin();
+        try {
+            initSPUAdmin();
+            console.log('✅ SPU Admin功能初始化成功');
+        } catch (error) {
+            console.error('❌ SPU Admin功能初始化失败:', error);
+        }
     });
 
     function initSPUAdmin() {

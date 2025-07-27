@@ -212,10 +212,10 @@ ERROR_HANDLING_CONFIG = {
     ]
 }
 
-# 缓存配置
+# 缓存配置 - 开发环境禁用缓存
 CACHE_CONFIG = {
-    'enable_attribute_cache': True,     # 启用属性缓存
-    'enable_value_cache': True,         # 启用属性值缓存
+    'enable_attribute_cache': False,    # 开发环境禁用属性缓存
+    'enable_value_cache': False,        # 开发环境禁用属性值缓存
     'cache_ttl': 3600,                  # 缓存过期时间（秒）
     'max_cache_size': 1000,             # 最大缓存条目数
     'cache_key_prefix': 'smart_attr_',  # 缓存键前缀

@@ -5,6 +5,7 @@ Admin过滤器
 
 from django.contrib.admin.filters import SimpleListFilter
 from django.utils import timezone
+from django.db import models
 from datetime import timedelta
 
 
@@ -54,9 +55,29 @@ class WidthFilter(SimpleListFilter):
     def queryset(self, request, queryset):
         """过滤查询集"""
         if self.value():
+            # 支持多种格式匹配：整数、小数、带单位
+            width_value = self.value()
             return queryset.filter(
-                sku_attribute_values__attribute__code='WIDTH',
-                sku_attribute_values__custom_value=self.value()
+                models.Q(
+                    sku_attribute_values__attribute__code='WIDTH',
+                    sku_attribute_values__custom_value=width_value
+                ) |
+                models.Q(
+                    sku_attribute_values__attribute__code='WIDTH',
+                    sku_attribute_values__custom_value=f"{width_value}.0"
+                ) |
+                models.Q(
+                    sku_attribute_values__attribute__code='WIDTH',
+                    sku_attribute_values__custom_value__startswith=f"{width_value}."
+                ) |
+                models.Q(
+                    sku_attribute_values__attribute__code='WIDTH',
+                    sku_attribute_values__attribute_value__value=width_value
+                ) |
+                models.Q(
+                    sku_attribute_values__attribute__code='WIDTH',
+                    sku_attribute_values__attribute_value__value=f"{width_value}.0"
+                )
             ).distinct()
         return queryset
 

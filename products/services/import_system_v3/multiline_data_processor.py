@@ -177,5 +177,15 @@ class MultilineDataProcessor:
         
         return debug_info
 
-# 全局实例
-multiline_processor = MultilineDataProcessor()
+# 懒加载全局实例
+_multiline_processor = None
+
+def get_multiline_processor():
+    """获取多行数据处理器实例（懒加载）"""
+    global _multiline_processor
+    if _multiline_processor is None:
+        _multiline_processor = MultilineDataProcessor()
+    return _multiline_processor
+
+# 向后兼容
+multiline_processor = get_multiline_processor()

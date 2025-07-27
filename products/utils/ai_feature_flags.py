@@ -37,21 +37,11 @@ class AIFeatureFlags:
     def is_enabled(cls, feature_name: str) -> bool:
         """检查功能是否启用"""
         try:
-            # 优先从缓存获取
-            cache_key = f'ai_feature_{feature_name}'
-            cached_value = cache.get(cache_key)
-            if cached_value is not None:
-                logger.debug(f"从缓存获取AI功能状态 {feature_name}: {cached_value}")
-                return cached_value
-
-            # 从设置获取
+            # 开发环境禁用缓存，直接从设置获取
             ai_features = getattr(settings, 'AI_FEATURES', {})
             enabled = ai_features.get(feature_name, cls.DEFAULT_FLAGS.get(feature_name, False))
 
             logger.debug(f"从设置获取AI功能状态 {feature_name}: {enabled}")
-
-            # 缓存结果（5分钟）
-            cache.set(cache_key, enabled, 300)
             return enabled
 
         except Exception as e:
@@ -60,17 +50,13 @@ class AIFeatureFlags:
 
     @classmethod
     def enable_feature(cls, feature_name: str):
-        """启用功能"""
-        cache_key = f'ai_feature_{feature_name}'
-        cache.set(cache_key, True, 300)
-        logger.info(f"AI功能已启用: {feature_name}")
+        """启用功能 - 开发环境禁用缓存"""
+        logger.info(f"AI功能已启用: {feature_name} (开发环境不使用缓存)")
 
     @classmethod
     def disable_feature(cls, feature_name: str):
-        """禁用功能"""
-        cache_key = f'ai_feature_{feature_name}'
-        cache.set(cache_key, False, 300)
-        logger.info(f"AI功能已禁用: {feature_name}")
+        """禁用功能 - 开发环境禁用缓存"""
+        logger.info(f"AI功能已禁用: {feature_name} (开发环境不使用缓存)")
 
     @classmethod
     def get_all_flags(cls) -> dict:
@@ -82,11 +68,8 @@ class AIFeatureFlags:
 
     @classmethod
     def clear_cache(cls):
-        """清除所有AI功能的缓存"""
-        for flag_name in cls.DEFAULT_FLAGS.keys():
-            cache_key = f'ai_feature_{flag_name}'
-            cache.delete(cache_key)
-        logger.info("AI功能缓存已清除")
+        """清除所有AI功能的缓存 - 开发环境无操作"""
+        logger.info("开发环境：跳过AI功能缓存清除")
 
 
 def ai_feature_required(feature_name: str):

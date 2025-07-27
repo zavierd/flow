@@ -36,14 +36,14 @@ class DataTransformer:
     
     # 输入字段映射（支持多种格式）
     INPUT_FIELD_MAPPING = {
-        'description': ['Description', 'description', '产品描述', '描述'],
-        'code': ['code', 'Code', '产品编码', '编码'],
+        'description': ['Description', 'description', '产品描述', '描述', '产品描述 (Description)'],
+        'code': ['code', 'Code', '产品编码', '编码', '产品编码 (Code)'],
         'price_1': ['Ⅰ', 'I', '等级Ⅰ', '等级I', '价格1'],
         'price_2': ['Ⅱ', 'II', '等级Ⅱ', '等级II', '价格2'],
         'price_3': ['Ⅲ', 'III', '等级Ⅲ', '等级III', '价格3'],
         'price_4': ['Ⅳ', 'IV', '等级Ⅳ', '等级IV', '价格4'],
         'price_5': ['Ⅴ', 'V', '等级Ⅴ', '等级V', '价格5'],
-        'remarks': ['Remarks', 'remarks', '备注', '说明', '注释']
+        'remarks': ['Remarks', 'remarks', '备注', '说明', '注释', '备注 (Remarks)']
     }
     
     def __init__(self):

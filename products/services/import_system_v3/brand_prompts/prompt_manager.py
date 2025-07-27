@@ -163,5 +163,15 @@ class BrandPromptManager:
         self._load_all_prompts()
         logger.info("品牌提示词重新加载完成")
 
-# 全局实例
-prompt_manager = BrandPromptManager()
+# 懒加载全局实例
+_prompt_manager = None
+
+def get_prompt_manager():
+    """获取提示词管理器实例（懒加载）"""
+    global _prompt_manager
+    if _prompt_manager is None:
+        _prompt_manager = BrandPromptManager()
+    return _prompt_manager
+
+# 向后兼容
+prompt_manager = get_prompt_manager()

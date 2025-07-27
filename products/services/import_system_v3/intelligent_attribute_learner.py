@@ -353,5 +353,15 @@ class IntelligentAttributeLearner:
             logger.error(f"批准属性更新失败: {e}")
             return False
 
-# 全局实例
-intelligent_learner = IntelligentAttributeLearner()
+# 懒加载全局实例
+_intelligent_learner = None
+
+def get_intelligent_learner():
+    """获取智能属性学习器实例（懒加载）"""
+    global _intelligent_learner
+    if _intelligent_learner is None:
+        _intelligent_learner = IntelligentAttributeLearner()
+    return _intelligent_learner
+
+# 向后兼容
+intelligent_learner = get_intelligent_learner()

@@ -28,6 +28,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // 检查必要的依赖
     checkDependencies();
 
+    // 首先优化搜索框（按照官方文档规范）
+    optimizeSearchBoxes();
+
     // 初始化所有功能
     try {
         initFlowEnhancements();
@@ -37,6 +40,354 @@ document.addEventListener('DOMContentLoaded', function() {
         initBasicFeatures();
     }
 });
+
+/**
+ * 搜索框优化 - 按照Jazzmin官方文档规范
+ */
+function optimizeSearchBoxes() {
+    console.log('🔍 开始优化搜索框（按照官方文档规范）');
+
+    setTimeout(function() {
+        const searchForms = document.querySelectorAll('.navbar-nav form');
+        let removedCount = 0;
+
+        searchForms.forEach((form, index) => {
+            if (index > 0) {
+                form.remove();
+                removedCount++;
+            } else {
+                const searchInput = form.querySelector('input[type="search"]');
+                if (searchInput) {
+                    searchInput.placeholder = '搜索产品...';
+                    searchInput.style.cssText = `
+                        width: 250px !important;
+                        background: rgba(255, 255, 255, 0.15) !important;
+                        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+                        border-radius: 25px !important;
+                        color: white !important;
+                        font-size: 14px !important;
+                        padding: 8px 16px !important;
+                    `;
+                }
+            }
+        });
+
+        console.log(`🔍 搜索框优化完成，移除了 ${removedCount} 个多余搜索框`);
+    }, 100);
+}
+
+/**
+ * 修复侧边栏折叠功能
+ */
+function fixSidebarToggle() {
+    console.log('🔧 修复侧边栏折叠功能');
+
+    setTimeout(function() {
+        // 查找侧边栏切换按钮
+        const toggleButtons = document.querySelectorAll('[data-widget="pushmenu"], .nav-link[data-widget="pushmenu"]');
+
+        toggleButtons.forEach(button => {
+            // 移除现有的事件监听器
+            button.removeEventListener('click', handleSidebarToggle);
+
+            // 添加新的事件监听器
+            button.addEventListener('click', handleSidebarToggle);
+        });
+
+        // 如果没有找到按钮，尝试查找其他可能的选择器
+        if (toggleButtons.length === 0) {
+            const alternativeButtons = document.querySelectorAll('.navbar-nav .nav-link:first-child, .sidebar-toggle');
+            alternativeButtons.forEach(button => {
+                button.addEventListener('click', handleSidebarToggle);
+            });
+        }
+
+        console.log(`🔧 侧边栏折叠功能修复完成，找到 ${toggleButtons.length} 个切换按钮`);
+    }, 200);
+}
+
+/**
+ * 处理侧边栏切换
+ */
+function handleSidebarToggle(event) {
+    event.preventDefault();
+
+    const body = document.body;
+    const sidebar = document.querySelector('.main-sidebar');
+
+    if (body.classList.contains('sidebar-collapse')) {
+        // 展开侧边栏
+        body.classList.remove('sidebar-collapse');
+        body.classList.add('sidebar-open');
+        localStorage.setItem('sidebar-state', 'open');
+        console.log('📖 侧边栏已展开');
+    } else {
+        // 折叠侧边栏
+        body.classList.add('sidebar-collapse');
+        body.classList.remove('sidebar-open');
+        localStorage.setItem('sidebar-state', 'collapsed');
+        console.log('📕 侧边栏已折叠');
+    }
+}
+
+/**
+ * 恢复侧边栏状态
+ */
+function restoreSidebarState() {
+    const body = document.body;
+
+    // 开发环境强制保持侧边栏展开状态
+    body.classList.remove('sidebar-collapse');
+    body.classList.add('sidebar-open');
+
+    // 清除可能导致折叠的状态
+    localStorage.removeItem('sidebar-state');
+    localStorage.removeItem('adminlte_sidebar_state');
+    localStorage.removeItem('jazzmin_sidebar_state');
+
+    console.log(`🔄 侧边栏状态已强制展开（开发环境）`);
+}
+
+/**
+ * 创建中文化的主题选择器 - 按照Jazzmin官方文档
+ */
+function createChineseThemeSelector() {
+    console.log('🎨 创建中文化主题选择器');
+
+    // 主题配置 - 按照Jazzmin官方文档
+    const themes = {
+        // 浅色主题
+        'default': { name: '默认主题', category: 'light', preview: 'https://bootswatch.com/5/default/' },
+        'flatly': { name: '扁平化', category: 'light', preview: 'https://bootswatch.com/5/flatly/' },
+        'cosmo': { name: '宇宙', category: 'light', preview: 'https://bootswatch.com/5/cosmo/' },
+        'litera': { name: '文学', category: 'light', preview: 'https://bootswatch.com/5/litera/' },
+        'lumen': { name: '光明', category: 'light', preview: 'https://bootswatch.com/5/lumen/' },
+        'materia': { name: '材质', category: 'light', preview: 'https://bootswatch.com/5/materia/' },
+        'minty': { name: '薄荷', category: 'light', preview: 'https://bootswatch.com/5/minty/' },
+        'pulse': { name: '脉冲', category: 'light', preview: 'https://bootswatch.com/5/pulse/' },
+        'sandstone': { name: '砂岩', category: 'light', preview: 'https://bootswatch.com/5/sandstone/' },
+        'simplex': { name: '简约', category: 'light', preview: 'https://bootswatch.com/5/simplex/' },
+        'sketchy': { name: '手绘', category: 'light', preview: 'https://bootswatch.com/5/sketchy/' },
+        'spacelab': { name: '太空实验室', category: 'light', preview: 'https://bootswatch.com/5/spacelab/' },
+        'united': { name: '联合', category: 'light', preview: 'https://bootswatch.com/5/united/' },
+        'yeti': { name: '雪人', category: 'light', preview: 'https://bootswatch.com/5/yeti/' },
+
+        // 深色主题
+        'darkly': { name: '深色', category: 'dark', preview: 'https://bootswatch.com/5/darkly/' },
+        'cyborg': { name: '赛博格', category: 'dark', preview: 'https://bootswatch.com/5/cyborg/' },
+        'slate': { name: '石板', category: 'dark', preview: 'https://bootswatch.com/5/slate/' },
+        'solar': { name: '太阳能', category: 'dark', preview: 'https://bootswatch.com/5/solar/' },
+        'superhero': { name: '超级英雄', category: 'dark', preview: 'https://bootswatch.com/5/superhero/' }
+    };
+
+    // 创建主题选择器HTML
+    const selectorHTML = `
+        <div class="theme-selector dropdown">
+            <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" id="themeSelector" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fas fa-palette"></i> 主题选择
+            </button>
+            <div class="dropdown-menu dropdown-menu-end theme-dropdown" aria-labelledby="themeSelector">
+                <h6 class="dropdown-header">🌞 浅色主题</h6>
+                ${Object.entries(themes).filter(([key, theme]) => theme.category === 'light').map(([key, theme]) => `
+                    <a class="dropdown-item theme-option" href="#" data-theme="${key}" data-preview="${theme.preview}">
+                        <span class="theme-name">${theme.name}</span>
+                        <small class="text-muted d-block">${key}</small>
+                    </a>
+                `).join('')}
+                <div class="dropdown-divider"></div>
+                <h6 class="dropdown-header">🌙 深色主题</h6>
+                ${Object.entries(themes).filter(([key, theme]) => theme.category === 'dark').map(([key, theme]) => `
+                    <a class="dropdown-item theme-option" href="#" data-theme="${key}" data-preview="${theme.preview}">
+                        <span class="theme-name">${theme.name}</span>
+                        <small class="text-muted d-block">${key}</small>
+                    </a>
+                `).join('')}
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" href="#" id="previewAllThemes">
+                    <i class="fas fa-eye"></i> 预览所有主题
+                </a>
+            </div>
+        </div>
+    `;
+
+    // 查找主题选择器容器
+    const container = document.querySelector('.theme-selector-container');
+    if (container) {
+        container.innerHTML = selectorHTML;
+
+        // 绑定主题切换事件
+        container.querySelectorAll('.theme-option').forEach(option => {
+            option.addEventListener('click', function(e) {
+                e.preventDefault();
+                const themeName = this.dataset.theme;
+                const previewUrl = this.dataset.preview;
+
+                // 切换主题
+                switchTheme(themeName);
+
+                // 显示预览提示
+                showThemePreview(themeName, previewUrl);
+            });
+        });
+
+        // 绑定预览所有主题事件
+        const previewAllBtn = container.querySelector('#previewAllThemes');
+        if (previewAllBtn) {
+            previewAllBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                showAllThemesPreview(themes);
+            });
+        }
+
+        console.log('🎨 中文化主题选择器创建完成');
+    }
+}
+
+/**
+ * 切换主题 - 按照Jazzmin官方文档
+ */
+function switchTheme(themeName) {
+    console.log(`🎨 切换到主题: ${themeName}`);
+
+    // 移除当前主题类
+    document.body.classList.forEach(className => {
+        if (className.startsWith('theme-')) {
+            document.body.classList.remove(className);
+        }
+    });
+
+    // 添加新主题类
+    document.body.classList.add(`theme-${themeName}`);
+
+    // 更新主题CSS链接
+    updateThemeCSS(themeName);
+
+    // 保存主题选择到localStorage
+    localStorage.setItem('selectedTheme', themeName);
+}
+
+/**
+ * 更新主题CSS
+ */
+function updateThemeCSS(themeName) {
+    // 查找现有的主题CSS链接
+    let themeLink = document.querySelector('#theme-css');
+
+    if (!themeLink) {
+        themeLink = document.createElement('link');
+        themeLink.id = 'theme-css';
+        themeLink.rel = 'stylesheet';
+        document.head.appendChild(themeLink);
+    }
+
+    // 设置新的主题CSS URL
+    if (themeName === 'default') {
+        themeLink.href = '';
+    } else {
+        themeLink.href = `/static/vendor/bootswatch/${themeName}/bootstrap.min.css`;
+    }
+}
+
+/**
+ * 显示主题预览
+ */
+function showThemePreview(themeName, previewUrl) {
+    // 创建预览提示
+    const toast = document.createElement('div');
+    toast.className = 'toast position-fixed top-0 end-0 m-3';
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `
+        <div class="toast-header">
+            <i class="fas fa-palette text-primary me-2"></i>
+            <strong class="me-auto">主题已切换</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body">
+            已切换到 <strong>${themeName}</strong> 主题
+            <br>
+            <a href="${previewUrl}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                <i class="fas fa-external-link-alt"></i> 查看官方预览
+            </a>
+        </div>
+    `;
+
+    document.body.appendChild(toast);
+
+    // 显示提示
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+
+    // 自动移除
+    toast.addEventListener('hidden.bs.toast', () => {
+        toast.remove();
+    });
+}
+
+/**
+ * 显示所有主题预览
+ */
+function showAllThemesPreview(themes) {
+    // 创建预览模态框
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-palette"></i> 主题预览
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        ${Object.entries(themes).map(([key, theme]) => `
+                            <div class="col-md-6 col-lg-4 mb-3">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title">${theme.name}</h6>
+                                        <p class="card-text text-muted">${key}</p>
+                                        <div class="btn-group w-100">
+                                            <button class="btn btn-primary btn-sm apply-theme" data-theme="${key}">
+                                                应用主题
+                                            </button>
+                                            <a href="${theme.preview}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                                预览
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // 绑定应用主题事件
+    modal.querySelectorAll('.apply-theme').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const themeName = this.dataset.theme;
+            switchTheme(themeName);
+
+            // 关闭模态框
+            const bsModal = bootstrap.Modal.getInstance(modal);
+            bsModal.hide();
+        });
+    });
+
+    // 显示模态框
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+
+    // 自动移除
+    modal.addEventListener('hidden.bs.modal', () => {
+        modal.remove();
+    });
+}
 
 /**
  * 检查JavaScript依赖
@@ -72,8 +423,12 @@ function initBasicFeatures() {
 
 function initFlowEnhancements() {
     const features = [
-        { name: 'Jazzmin主题增强', func: initJazzminThemeEnhancements },
-        { name: '固定布局支持', func: initFixedLayoutSupport },
+        { name: '搜索框优化', func: optimizeSearchBoxes },
+        { name: '侧边栏折叠修复', func: fixSidebarToggle },
+        { name: '侧边栏状态恢复', func: restoreSidebarState },
+        { name: '中文主题选择器', func: createChineseThemeSelector },
+
+
         { name: '微交互效果', func: initMicroInteractions },
         { name: '滚动动画', func: initScrollAnimations },
         { name: '加载动画', func: initLoadingAnimations },
@@ -102,94 +457,7 @@ function initFlowEnhancements() {
     console.log(`🚀 Flow整木定制产品管理UI增强功能已加载 (${successCount}/${features.length})`);
 }
 
-/**
- * 现代化主题管理系统
- * 支持自动暗色模式检测和手动切换
- */
-function initJazzminThemeEnhancements() {
-    const themeManager = new ThemeManager();
-    themeManager.init();
-}
 
-/**
- * 主题管理器类
- */
-class ThemeManager {
-    constructor() {
-        this.themes = ['flatly', 'darkly', 'slate', 'simplex', 'sketchy'];
-        this.currentTheme = this.getStoredTheme() || 'flatly';
-        this.prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
-        this.autoMode = this.getStoredAutoMode();
-    }
-
-    init() {
-        // 应用初始主题
-        this.applyTheme(this.currentTheme);
-
-        // 监听系统主题变化
-        this.prefersDarkMode.addEventListener('change', (e) => {
-            if (this.autoMode) {
-                this.applyAutoTheme(e.matches);
-            }
-        });
-
-        // 添加主题控制器
-        this.addThemeControls();
-
-        // 初始化主题切换动画
-        this.initThemeTransitions();
-
-        console.log('🎨 主题管理器已初始化');
-    }
-
-    applyTheme(theme) {
-        const body = document.body;
-
-        // 移除所有主题类
-        this.themes.forEach(t => body.classList.remove(`theme-${t}`));
-
-        // 应用新主题
-        body.classList.add(`theme-${theme}`);
-        this.currentTheme = theme;
-
-        // 保存到本地存储
-        localStorage.setItem('jazzmin-theme', theme);
-
-        // 触发主题变化事件
-        this.dispatchThemeChangeEvent(theme);
-
-        console.log(`🎨 已切换到主题: ${theme}`);
-    }
-
-    applyAutoTheme(isDark) {
-        const theme = isDark ? 'darkly' : 'flatly';
-        this.applyTheme(theme);
-    }
-
-    getStoredTheme() {
-        return localStorage.getItem('jazzmin-theme');
-    }
-
-    getStoredAutoMode() {
-        return localStorage.getItem('jazzmin-auto-theme') === 'true';
-    }
-
-    setAutoMode(enabled) {
-        this.autoMode = enabled;
-        localStorage.setItem('jazzmin-auto-theme', enabled.toString());
-
-        if (enabled) {
-            this.applyAutoTheme(this.prefersDarkMode.matches);
-        }
-    }
-
-    dispatchThemeChangeEvent(theme) {
-        const event = new CustomEvent('themeChanged', {
-            detail: { theme, timestamp: Date.now() }
-        });
-        document.dispatchEvent(event);
-    }
-}
 
 /**
  * 根据系统偏好应用主题
@@ -253,113 +521,9 @@ function toggleTheme() {
     }
 }
 
-/**
- * 响应式布局管理器
- */
-function initFixedLayoutSupport() {
-    const layoutManager = new ResponsiveLayoutManager();
-    layoutManager.init();
-}
 
-/**
- * 响应式布局管理器类
- */
-class ResponsiveLayoutManager {
-    constructor() {
-        this.breakpoints = {
-            xs: 0,
-            sm: 576,
-            md: 768,
-            lg: 992,
-            xl: 1200,
-            xxl: 1400
-        };
-        this.currentBreakpoint = this.getCurrentBreakpoint();
-        this.isMobile = this.currentBreakpoint === 'xs' || this.currentBreakpoint === 'sm';
-        this.isTablet = this.currentBreakpoint === 'md';
-    }
 
-    init() {
-        // 设置初始布局
-        this.setupInitialLayout();
 
-        // 监听窗口大小变化
-        window.addEventListener('resize', this.debounce(this.handleResize.bind(this), 250));
-
-        // 初始化移动端手势
-        if (this.isMobile) {
-            this.initMobileGestures();
-        }
-
-        // 初始化键盘导航
-        this.initKeyboardNavigation();
-
-        console.log('📱 响应式布局管理器已初始化');
-    }
-
-    setupInitialLayout() {
-        const body = document.body;
-
-        // 添加布局类
-        body.classList.add('layout-navbar-fixed');
-
-        if (!this.isMobile) {
-            body.classList.add('layout-fixed');
-        }
-
-        // 调整布局
-        this.adjustLayout();
-    }
-
-    handleResize() {
-        const newBreakpoint = this.getCurrentBreakpoint();
-        const wasMobile = this.isMobile;
-
-        this.currentBreakpoint = newBreakpoint;
-        this.isMobile = newBreakpoint === 'xs' || newBreakpoint === 'sm';
-        this.isTablet = newBreakpoint === 'md';
-
-        // 如果从移动端切换到桌面端或反之
-        if (wasMobile !== this.isMobile) {
-            this.handleBreakpointChange();
-        }
-
-        this.adjustLayout();
-    }
-
-    getCurrentBreakpoint() {
-        const width = window.innerWidth;
-
-        if (width >= this.breakpoints.xxl) return 'xxl';
-        if (width >= this.breakpoints.xl) return 'xl';
-        if (width >= this.breakpoints.lg) return 'lg';
-        if (width >= this.breakpoints.md) return 'md';
-        if (width >= this.breakpoints.sm) return 'sm';
-        return 'xs';
-    }
-
-    handleBreakpointChange() {
-        const body = document.body;
-
-        if (this.isMobile) {
-            body.classList.remove('layout-fixed');
-            this.initMobileGestures();
-        } else {
-            body.classList.add('layout-fixed');
-            this.destroyMobileGestures();
-        }
-
-        // 触发断点变化事件
-        const event = new CustomEvent('breakpointChanged', {
-            detail: {
-                breakpoint: this.currentBreakpoint,
-                isMobile: this.isMobile,
-                isTablet: this.isTablet
-            }
-        });
-        document.dispatchEvent(event);
-    }
-}
 
 /**
  * 调整布局以适应固定元素

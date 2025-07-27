@@ -27,8 +27,8 @@ ROYANA_PROMPTS = {
         "UC": "带内置抽屉的底柜", 
         "H": "高柜",
         "HK": "高柜电器柜",
-        "HKC": "带内置抽屉的高柜电器柜"
-    },
+        "HKC": "带内置抽屉的高柜电器柜",
+        "_ai_analyzed": "产品属性 - _ai_analyzed"},
     
     # 解析规则
     "parsing_rules": {
@@ -127,3 +127,6 @@ HKC: H+K+C (Concealed)，代表带内置抽屉的高柜电器柜。
 4. 请确保JSON格式正确，可以被程序解析
 """
 }
+
+# 自动更新记录 - 2025-07-27 14:18:58
+# 新增属性: 产品描述 (Description), 产品编码 (Code), 系列 (Series), 类型代码 (Type_Code), 备注 (Remarks), 等级Ⅰ, 等级Ⅱ, 等级Ⅲ, 等级Ⅳ, 等级Ⅴ, _ai_analyzed, _brand, _original_data

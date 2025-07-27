@@ -178,22 +178,35 @@ class SKUPricingRuleInline(admin.TabularInline):
 
 @admin.register(SKU)
 class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
-    """SKU管理 - ROYANA品牌优化版"""
-    
-    # FR4.4.1: list_display 应包含 name, sku_code, spu, price
-    list_display = ['get_product_code', 'name', 'spu', 'brand', 'get_price_display', 'get_attributes_display', 'stock_quantity', 'status', 'is_featured', 'updated_at']
+    """SKU管理 - 优化版列表和详情页显示"""
 
-    # FR4.4.2: list_filter 应支持按 spu 筛选
-    list_filter = ['spu', 'brand', 'status', 'is_featured', 'updated_at', SeriesFilter, WidthFilter]
+    # 优化的列表显示 - 完整信息展示
+    list_display = [
+        'code', 'get_full_name', 'get_formatted_price',
+        'get_all_attributes', 'get_status_badge', 'updated_at'
+    ]
 
-    # FR4.4.3: search_fields 应支持按 name, sku_code 搜索
-    search_fields = ['name', 'code', 'spu__name', 'brand__name']
+    # 精简筛选器 - 只保留最重要的
+    list_filter = [
+        'status',
+        'is_featured',
+        SeriesFilter,
+        WidthFilter,
+    ]
 
-    list_editable = ['stock_quantity', 'status', 'is_featured']
-    ordering = ['-updated_at','brand','spu','code']
+    search_fields = ['code', 'name', 'spu__name', 'brand__name']
+    ordering = ['-updated_at']
 
-    # FR4.4.2.1: 使用 admin.TabularInline 管理 SKU 的 configuration
-    inlines = [SKUConfigurationInline, SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
+    # 分页配置 - 每页显示20条记录
+    list_per_page = 20
+    list_max_show_all = 100
+
+    # 移除库存字段的直接编辑功能，专注于产品信息展示
+    # list_editable = ['stock_quantity']
+
+    # 简化内联编辑器 - 只保留最重要的
+    inlines = [SKUAttributeValueInline, ProductImageInline]
+
     actions = [
         'sync_from_spu_action',
         'make_active',
@@ -201,55 +214,44 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         'make_out_of_stock',
         'make_discontinued'
     ]
-    
-    # 按照django-jazzmin文档要求的section ordering
-    jazzmin_section_order = ("基本信息", "价格信息", "库存信息", "产品信息", "状态信息", "时间信息")
-
-    # 按照文档要求的filter性能优化
-    filter_input_length = {
-        "name": 3,  # 产品名称输入3个字符后开始过滤
-        "code": 2,  # 产品编码输入2个字符后开始过滤
-    }
-
-    # 按照django-jazzmin v3.0.1要求的表单模板配置
-    jazzmin_form_tabs = [
-        ("基本信息", ["name", "code", "spu", "description"]),
-        ("价格信息", ["price_level_1", "price_level_2", "price_level_3", "price_level_4", "price_level_5"]),
-        ("库存信息", ["stock_quantity", "min_stock_level"]),
-        ("产品信息", ["width", "height", "depth", "weight", "color"]),
-        ("状态信息", ["is_active", "status"]),
-        ("时间信息", ["created_at", "updated_at"])
-    ]
 
     class Media:
         css = {
             'all': ('admin/css/sku_admin.css',)
         }
-        js = ('admin/js/enhanced_admin.js', 'admin/js/sku_dimension_sync.js')
+        js = ('admin/js/sku_dimension_sync.js',)
     
+    # 单页详情显示 - 所有信息在一页中，无折叠
     fieldsets = (
-        ('基本信息', {
-            'fields': ('name', 'code', 'spu', 'brand'),
-            'description': '产品的基本标识信息和关联关系。编码格式：如N-U30-7256-L'
+        ('📦 基本信息', {
+            'fields': (
+                ('name', 'code'),
+                ('spu', 'brand'),
+            ),
+            'description': '产品的基本标识信息和关联关系'
         }),
-        ('价格信息', {
-            'fields': ('price', 'cost_price', 'market_price'),
-            'description': '产品定价信息，支持成本价、售价、市场价管理'
+        ('💰 价格与库存', {
+            'fields': (
+                ('price', 'cost_price', 'market_price'),
+                ('stock_quantity', 'min_stock'),
+            ),
         }),
-        ('库存信息', {
-            'fields': ('stock_quantity', 'min_stock'),
-            'description': '库存数量和安全库存设置'
+        ('📝 产品描述', {
+            'fields': (
+                'description',
+                'remarks',
+                'selling_points',
+            ),
         }),
-        ('产品信息', {
-            'fields': ('description', 'remarks', 'main_image', 'selling_points', 'tags'),
-            'classes': ('collapse',),
-            'description': '产品详细信息和营销材料'
-        }),
-        ('状态和时间', {
-            'fields': ('status', 'is_featured', 'launch_date'),
-            'classes': ('collapse',),
+        ('⚙️ 状态设置', {
+            'fields': (
+                ('status', 'is_featured'),
+                'launch_date',
+                'tags',
+            ),
             'description': '产品状态管理和上市信息'
         }),
+
         ('高级配置说明', {
             'fields': (),
             'description': '<strong>高级配置指南：</strong><br/>'
@@ -261,7 +263,67 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
             'classes': ('collapse',)
         }),
     )
-    
+
+    # 优化的显示方法
+    def get_full_name(self, obj):
+        """完整的产品名称显示，通过CSS控制宽度"""
+        return format_html(
+            '<div style="max-width: 300px; word-wrap: break-word; white-space: normal;">{}</div>',
+            obj.name
+        )
+    get_full_name.short_description = '产品名称'
+
+    def get_spu_brand(self, obj):
+        """SPU和品牌组合显示"""
+        spu_name = obj.spu.name[:20] + "..." if len(obj.spu.name) > 20 else obj.spu.name
+        return f"{spu_name} | {obj.brand.name}"
+    get_spu_brand.short_description = 'SPU | 品牌'
+
+    def get_formatted_price(self, obj):
+        """格式化价格显示"""
+        if hasattr(obj, 'price') and obj.price:
+            return f"¥{obj.price:,.2f}"
+        return "-"
+    get_formatted_price.short_description = '售价'
+
+    def get_all_attributes(self, obj):
+        """显示所有属性，使用|分隔"""
+        attrs = []
+        # 获取所有属性值，按属性顺序排序
+        attr_values = obj.sku_attribute_values.select_related('attribute', 'attribute_value').order_by(
+            'attribute__order', 'attribute__name'
+        )
+
+        for attr_val in attr_values:
+            attr_name = attr_val.attribute.name
+            attr_value = str(attr_val.attribute_value.value)
+            attrs.append(f"{attr_name}: {attr_value}")
+
+        # 使用|分隔符连接所有属性
+        if attrs:
+            attrs_text = ' | '.join(attrs)
+            return format_html(
+                '<div style="max-width: 300px; word-wrap: break-word; white-space: normal; font-size: 12px;">{}</div>',
+                attrs_text
+            )
+        return "-"
+    get_all_attributes.short_description = '产品属性'
+
+    def get_status_badge(self, obj):
+        """状态徽章显示 - 使用CSS类样式"""
+        status_class_mapping = {
+            'draft': 'status-draft',
+            'active': 'status-active',
+            'inactive': 'status-inactive',
+            'discontinued': 'status-discontinued'
+        }
+        status_class = status_class_mapping.get(obj.status, 'status-draft')
+        return format_html(
+            '<span class="status-badge {}">{}</span>',
+            status_class, obj.get_status_display()
+        )
+    get_status_badge.short_description = '状态'
+
     def get_product_code(self, obj):
         """显示产品编码，突出NOVO系列特征"""
         if 'NOVO' in obj.code or 'N-' in obj.code:
