@@ -1,0 +1,543 @@
+{% extends "monitoring/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
+
+{% block monitoring_content %}
+<!-- 页面头部 -->
+<div class="monitoring-header">
+    <h1><i class="fas fa-chart-line"></i> 实时监控仪表板</h1>
+    <div class="subtitle">AI驱动智能匹配系统 - 实时性能监控</div>
+    <div class="status-indicator status-healthy" id="overall-status">
+        <div class="status-dot"></div>
+        <span>系统正常</span>
+    </div>
+</div>
+
+<!-- 核心指标卡片 -->
+<div class="metrics-grid" id="metrics-grid">
+    <!-- 系统指标 -->
+    <div class="metric-card system">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-server metric-icon"></i>
+                系统资源
+            </div>
+            <div class="metric-timestamp" id="system-timestamp">--</div>
+        </div>
+        
+        <div class="metric-item">
+            <div class="metric-label">CPU使用率</div>
+            <div class="metric-value" id="cpu-usage">--%</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="cpu-progress" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">内存使用率</div>
+            <div class="metric-value" id="memory-usage">--%</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="memory-progress" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">磁盘使用率</div>
+            <div class="metric-value" id="disk-usage">--%</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="disk-progress" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据库指标 -->
+    <div class="metric-card database">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-database metric-icon"></i>
+                数据库
+            </div>
+        </div>
+        
+        <div class="metric-item">
+            <div class="metric-label">活跃连接</div>
+            <div class="metric-value" id="db-connections">--</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">响应时间</div>
+            <div class="metric-value" id="db-response-time">-- ms</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">慢查询</div>
+            <div class="metric-value" id="db-slow-queries">--</div>
+        </div>
+    </div>
+
+    <!-- 应用指标 -->
+    <div class="metric-card application">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-cogs metric-icon"></i>
+                应用状态
+            </div>
+        </div>
+        
+        <div class="metric-item">
+            <div class="metric-label">导入任务</div>
+            <div class="metric-value" id="import-tasks">--</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">审核队列</div>
+            <div class="metric-value" id="review-queue">--</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">AI分析</div>
+            <div class="metric-value" id="ai-analyses">--</div>
+        </div>
+    </div>
+
+    <!-- AI服务指标 -->
+    <div class="metric-card ai-services">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-robot metric-icon"></i>
+                AI服务
+            </div>
+        </div>
+        
+        <div class="metric-item">
+            <div class="metric-label">今日分析</div>
+            <div class="metric-value" id="ai-today-analyses">--</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">平均置信度</div>
+            <div class="metric-value" id="ai-avg-confidence">--%</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">处理时间</div>
+            <div class="metric-value" id="ai-processing-time">-- s</div>
+        </div>
+    </div>
+
+    <!-- 性能指标 -->
+    <div class="metric-card performance">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-tachometer-alt metric-icon"></i>
+                性能指标
+            </div>
+        </div>
+        
+        <div class="metric-item">
+            <div class="metric-label">缓存命中率</div>
+            <div class="metric-value" id="cache-hit-rate">--%</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">任务吞吐量</div>
+            <div class="metric-value" id="task-throughput">-- /h</div>
+        </div>
+        
+        <div class="metric-item" style="margin-top: 15px;">
+            <div class="metric-label">队列积压</div>
+            <div class="metric-value" id="queue-backlog">--</div>
+        </div>
+    </div>
+
+    <!-- 告警面板 -->
+    <div class="metric-card alerts">
+        <div class="metric-header">
+            <div class="metric-title">
+                <i class="fas fa-exclamation-triangle metric-icon"></i>
+                活跃告警
+            </div>
+            <div class="alert-count" id="alert-count">0</div>
+        </div>
+        
+        <div id="alerts-container">
+            <div class="empty-state" style="text-align: center; padding: 20px; color: #7f8c8d;">
+                <i class="fas fa-check-circle" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                <div>暂无告警</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 实时图表 -->
+<div class="chart-container">
+    <div class="chart-header">
+        <div class="chart-title">系统资源趋势</div>
+        <div class="chart-controls">
+            <select id="chart-timerange">
+                <option value="1">最近1小时</option>
+                <option value="6">最近6小时</option>
+                <option value="24" selected>最近24小时</option>
+            </select>
+            <button onclick="refreshChart()">
+                <i class="fas fa-sync-alt"></i> 刷新
+            </button>
+        </div>
+    </div>
+    <canvas id="system-chart" width="400" height="200"></canvas>
+</div>
+
+<!-- 队列状态图表 -->
+<div class="chart-container">
+    <div class="chart-header">
+        <div class="chart-title">队列状态分布</div>
+        <div class="chart-controls">
+            <button onclick="refreshQueueChart()">
+                <i class="fas fa-sync-alt"></i> 刷新
+            </button>
+        </div>
+    </div>
+    <canvas id="queue-chart" width="400" height="200"></canvas>
+</div>
+
+<script>
+// 全局变量
+let monitoringWS = null;
+let systemChart = null;
+let queueChart = null;
+let lastUpdateTime = null;
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    initializeMonitoring();
+    initializeCharts();
+});
+
+// 初始化监控
+function initializeMonitoring() {
+    // 建立WebSocket连接
+    monitoringWS = new MonitoringWebSocket(
+        window.MonitoringConfig.websocketUrl,
+        handleMonitoringMessage,
+        updateConnectionStatus
+    );
+    
+    // 请求初始数据
+    setTimeout(() => {
+        if (monitoringWS) {
+            monitoringWS.send({type: 'get_metrics'});
+        }
+    }, 1000);
+}
+
+// 处理监控消息
+function handleMonitoringMessage(data) {
+    console.log('收到监控数据:', data);
+    
+    switch (data.type) {
+        case 'metrics_update':
+            updateMetrics(data.data);
+            break;
+        case 'alert':
+            handleAlert(data.data);
+            break;
+        case 'error':
+            console.error('监控错误:', data.message);
+            break;
+        default:
+            console.log('未知消息类型:', data.type);
+    }
+}
+
+// 更新指标显示
+function updateMetrics(metrics) {
+    lastUpdateTime = new Date();
+    
+    // 更新系统指标
+    if (metrics.system) {
+        updateSystemMetrics(metrics.system);
+    }
+    
+    // 更新数据库指标
+    if (metrics.database) {
+        updateDatabaseMetrics(metrics.database);
+    }
+    
+    // 更新应用指标
+    if (metrics.application) {
+        updateApplicationMetrics(metrics.application);
+    }
+    
+    // 更新AI服务指标
+    if (metrics.ai_services) {
+        updateAIMetrics(metrics.ai_services);
+    }
+    
+    // 更新性能指标
+    if (metrics.performance) {
+        updatePerformanceMetrics(metrics.performance);
+    }
+    
+    // 更新队列指标
+    if (metrics.queues) {
+        updateQueueMetrics(metrics.queues);
+    }
+    
+    // 更新告警
+    if (metrics.alerts) {
+        updateAlerts(metrics.alerts);
+    }
+    
+    // 更新图表
+    updateCharts(metrics);
+}
+
+// 更新系统指标
+function updateSystemMetrics(systemData) {
+    if (systemData.cpu) {
+        const cpuUsage = systemData.cpu.usage_percent || 0;
+        document.getElementById('cpu-usage').textContent = cpuUsage.toFixed(1) + '%';
+        
+        const cpuProgress = document.getElementById('cpu-progress');
+        cpuProgress.style.width = cpuUsage + '%';
+        cpuProgress.className = 'progress-fill ' + getStatusClass(cpuUsage, 70, 85);
+    }
+    
+    if (systemData.memory) {
+        const memoryUsage = systemData.memory.usage_percent || 0;
+        document.getElementById('memory-usage').textContent = memoryUsage.toFixed(1) + '%';
+        
+        const memoryProgress = document.getElementById('memory-progress');
+        memoryProgress.style.width = memoryUsage + '%';
+        memoryProgress.className = 'progress-fill ' + getStatusClass(memoryUsage, 70, 85);
+    }
+    
+    if (systemData.disk) {
+        const diskUsage = systemData.disk.usage_percent || 0;
+        document.getElementById('disk-usage').textContent = diskUsage.toFixed(1) + '%';
+        
+        const diskProgress = document.getElementById('disk-progress');
+        diskProgress.style.width = diskUsage + '%';
+        diskProgress.className = 'progress-fill ' + getStatusClass(diskUsage, 80, 90);
+    }
+    
+    // 更新时间戳
+    document.getElementById('system-timestamp').textContent = 
+        new Date().toLocaleTimeString();
+}
+
+// 更新数据库指标
+function updateDatabaseMetrics(dbData) {
+    if (dbData.connections) {
+        document.getElementById('db-connections').textContent = dbData.connections.active || 0;
+    }
+    
+    if (dbData.performance) {
+        document.getElementById('db-response-time').textContent = 
+            (dbData.performance.response_time_ms || 0).toFixed(1) + ' ms';
+        document.getElementById('db-slow-queries').textContent = 
+            dbData.performance.slow_queries || 0;
+    }
+}
+
+// 更新应用指标
+function updateApplicationMetrics(appData) {
+    if (appData.model_counts) {
+        document.getElementById('import-tasks').textContent = 
+            appData.model_counts.import_tasks || 0;
+        document.getElementById('review-queue').textContent = 
+            appData.model_counts.review_queue || 0;
+        document.getElementById('ai-analyses').textContent = 
+            appData.model_counts.ai_analyses || 0;
+    }
+}
+
+// 更新AI指标
+function updateAIMetrics(aiData) {
+    if (aiData.analysis_stats) {
+        document.getElementById('ai-today-analyses').textContent = 
+            aiData.analysis_stats.total_analyses || 0;
+        document.getElementById('ai-avg-confidence').textContent = 
+            ((aiData.analysis_stats.average_confidence || 0) * 100).toFixed(1) + '%';
+        document.getElementById('ai-processing-time').textContent = 
+            (aiData.analysis_stats.average_processing_time || 0).toFixed(1) + ' s';
+    }
+}
+
+// 更新性能指标
+function updatePerformanceMetrics(perfData) {
+    document.getElementById('cache-hit-rate').textContent = 
+        (perfData.cache_hit_rate_percent || 0).toFixed(1) + '%';
+    
+    if (perfData.throughput) {
+        document.getElementById('task-throughput').textContent = 
+            perfData.throughput.tasks_per_hour || 0;
+    }
+}
+
+// 更新队列指标
+function updateQueueMetrics(queueData) {
+    document.getElementById('queue-backlog').textContent = 
+        queueData.total_backlog || 0;
+}
+
+// 更新告警
+function updateAlerts(alerts) {
+    const alertsContainer = document.getElementById('alerts-container');
+    const alertCount = document.getElementById('alert-count');
+    
+    alertCount.textContent = alerts.length;
+    
+    if (alerts.length === 0) {
+        alertsContainer.innerHTML = `
+            <div class="empty-state" style="text-align: center; padding: 20px; color: #7f8c8d;">
+                <i class="fas fa-check-circle" style="font-size: 2rem; margin-bottom: 10px;"></i>
+                <div>暂无告警</div>
+            </div>
+        `;
+    } else {
+        alertsContainer.innerHTML = alerts.map(alert => `
+            <div class="alert-item ${alert.severity}">
+                <i class="fas fa-exclamation-triangle alert-icon"></i>
+                <div class="alert-content">
+                    <div class="alert-message">${alert.message}</div>
+                    <div class="alert-time">${new Date(alert.timestamp).toLocaleString()}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+// 初始化图表
+function initializeCharts() {
+    // 系统资源趋势图
+    const systemCtx = document.getElementById('system-chart').getContext('2d');
+    systemChart = new Chart(systemCtx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'CPU使用率',
+                    data: [],
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    tension: 0.4
+                },
+                {
+                    label: '内存使用率',
+                    data: [],
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            }
+        }
+    });
+    
+    // 队列状态分布图
+    const queueCtx = document.getElementById('queue-chart').getContext('2d');
+    queueChart = new Chart(queueCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['待处理', '处理中', '已完成'],
+            datasets: [{
+                data: [0, 0, 0],
+                backgroundColor: [
+                    '#f39c12',
+                    '#3498db',
+                    '#27ae60'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+// 更新图表
+function updateCharts(metrics) {
+    // 更新系统资源趋势图
+    if (systemChart && metrics.system) {
+        const now = new Date().toLocaleTimeString();
+        const cpuUsage = metrics.system.cpu?.usage_percent || 0;
+        const memoryUsage = metrics.system.memory?.usage_percent || 0;
+        
+        // 保持最近20个数据点
+        if (systemChart.data.labels.length >= 20) {
+            systemChart.data.labels.shift();
+            systemChart.data.datasets[0].data.shift();
+            systemChart.data.datasets[1].data.shift();
+        }
+        
+        systemChart.data.labels.push(now);
+        systemChart.data.datasets[0].data.push(cpuUsage);
+        systemChart.data.datasets[1].data.push(memoryUsage);
+        systemChart.update('none');
+    }
+    
+    // 更新队列分布图
+    if (queueChart && metrics.queues) {
+        const importQueue = metrics.queues.import_queue || {};
+        const reviewQueue = metrics.queues.review_queue || {};
+        
+        const pending = (importQueue.pending || 0) + (reviewQueue.pending || 0);
+        const processing = (importQueue.processing || 0) + (reviewQueue.in_review || 0);
+        const completed = 100; // 模拟已完成数量
+        
+        queueChart.data.datasets[0].data = [pending, processing, completed];
+        queueChart.update('none');
+    }
+}
+
+// 刷新图表
+function refreshChart() {
+    if (monitoringWS) {
+        monitoringWS.send({
+            type: 'get_history',
+            hours: parseInt(document.getElementById('chart-timerange').value),
+            metric_types: ['system']
+        });
+    }
+}
+
+function refreshQueueChart() {
+    if (monitoringWS) {
+        monitoringWS.send({type: 'get_metrics'});
+    }
+}
+
+// 页面卸载时清理
+window.addEventListener('beforeunload', function() {
+    if (monitoringWS) {
+        monitoringWS.close();
+    }
+});
+</script>
+{% endblock %}

@@ -32,7 +32,7 @@ urlpatterns = [
     path('products/', include('products.urls')),
 
     # API 接口 - 使用不同的命名空间避免冲突
-    path('api/', include('products.urls', namespace='api')),
+    path('api/', include('products.urls')),
     
     # 导入功能 API - 使用独立的命名空间 (暂时禁用)
     # path('api/import/', include('products.urls.import_urls', namespace='import')),

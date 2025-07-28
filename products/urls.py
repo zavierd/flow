@@ -1,7 +1,10 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
+from .views import review_views, monitoring_views, continuous_learning_views
 from .view_modules.system_status_view import system_status_view, system_status_api
+
+app_name = 'products'
 
 # 创建路由器并注册视图集
 router = DefaultRouter()
@@ -67,6 +70,48 @@ urlpatterns = [
     # 数据清理工具API
     path('admin/data-summary/', views.get_data_summary_api, name='get_data_summary_api'),
     path('admin/clear-data/', views.clear_product_data_api, name='clear_product_data_api'),
+
+    # 人工审核系统
+    path('review/', include([
+        path('', review_views.review_dashboard, name='review_dashboard'),
+        path('queue/', review_views.review_queue_list, name='review_queue_list'),
+        path('queue/<int:review_id>/', review_views.review_detail, name='review_detail'),
+        path('queue/<int:review_id>/assign/', review_views.assign_review, name='review_assign'),
+        path('queue/<int:review_id>/start/', review_views.start_review, name='review_start'),
+        path('queue/<int:review_id>/submit/', review_views.submit_review, name='review_submit'),
+        path('api/queue/', review_views.api_review_queue, name='review_api_queue'),
+        path('api/stats/', review_views.api_review_stats, name='review_api_stats'),
+        path('api/queue/<int:review_id>/submit/', review_views.api_submit_review, name='review_api_submit'),
+    ])),
+
+    # 实时监控系统
+    path('monitoring/', include([
+        path('', monitoring_views.monitoring_dashboard, name='monitoring_dashboard'),
+        path('health/', monitoring_views.system_health_page, name='monitoring_health'),
+        path('analytics/', monitoring_views.performance_analytics, name='monitoring_analytics'),
+        path('alerts/', monitoring_views.alerts_management, name='monitoring_alerts'),
+        path('api/metrics/', monitoring_views.api_realtime_metrics, name='monitoring_api_metrics'),
+        path('api/health/', monitoring_views.api_system_health, name='monitoring_api_health'),
+        path('api/history/', monitoring_views.api_historical_metrics, name='monitoring_api_history'),
+        path('api/health-check/', monitoring_views.api_trigger_health_check, name='monitoring_api_health_check'),
+        path('api/export/', monitoring_views.api_export_metrics, name='monitoring_api_export'),
+        path('api/config/', monitoring_views.api_monitoring_config, name='monitoring_api_config'),
+        path('api/thresholds/', monitoring_views.api_update_alert_thresholds, name='monitoring_api_thresholds'),
+    ])),
+
+    # 持续学习系统
+    path('continuous-learning/', include([
+        path('', continuous_learning_views.learning_dashboard, name='continuous_learning_dashboard'),
+        path('reports/', continuous_learning_views.learning_reports, name='continuous_learning_reports'),
+        path('feedback/', continuous_learning_views.feedback_management, name='continuous_learning_feedback'),
+        path('api/status/', continuous_learning_views.api_learning_status, name='continuous_learning_api_status'),
+        path('api/execute-cycle/', continuous_learning_views.api_execute_learning_cycle, name='continuous_learning_api_execute'),
+        path('api/evaluate/', continuous_learning_views.api_evaluate_performance, name='continuous_learning_api_evaluate'),
+        path('api/learning-data/', continuous_learning_views.api_learning_data, name='continuous_learning_api_data'),
+        path('api/performance-history/', continuous_learning_views.api_performance_history, name='continuous_learning_api_history'),
+        path('api/feedback-analytics/', continuous_learning_views.api_feedback_analytics, name='continuous_learning_api_analytics'),
+        path('api/export-report/', continuous_learning_views.api_export_learning_report, name='continuous_learning_api_export'),
+    ])),
 
     # 工具页面路由在主项目URLs中定义
 ]

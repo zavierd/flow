@@ -1,0 +1,446 @@
+/**
+ * AI匹配系统专用组件样式
+ * 基于 base.css 扩展，保持系统风格一致性
+ * 创建日期：2025-07-28
+ */
+
+/* ============================================
+   CSS变量定义 - 继承系统色彩体系
+   ============================================ */
+:root {
+    /* 继承基础色彩 */
+    --ai-primary: #2c3e50;
+    --ai-secondary: #34495e;
+    --ai-accent: #3498db;
+    --ai-success: #27ae60;
+    --ai-warning: #f39c12;
+    --ai-danger: #e74c3c;
+    --ai-info: #3498db;
+    
+    /* AI系统专用色彩 */
+    --ai-processing: #9b59b6;      /* 紫色 - AI处理中 */
+    --ai-pending: #95a5a6;         /* 灰色 - 等待状态 */
+    --ai-confidence-high: #27ae60; /* 绿色 - 高置信度 */
+    --ai-confidence-medium: #f39c12; /* 橙色 - 中置信度 */
+    --ai-confidence-low: #e74c3c;  /* 红色 - 低置信度 */
+    
+    /* 渐变色 */
+    --ai-gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --ai-gradient-success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+/* ============================================
+   状态指示器组件
+   ============================================ */
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-indicator::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+    animation: pulse 2s infinite;
+}
+
+.status-pending {
+    background-color: rgba(149, 165, 166, 0.1);
+    color: var(--ai-pending);
+    border: 1px solid var(--ai-pending);
+}
+
+.status-pending::before {
+    background-color: var(--ai-pending);
+}
+
+.status-processing {
+    background-color: rgba(155, 89, 182, 0.1);
+    color: var(--ai-processing);
+    border: 1px solid var(--ai-processing);
+}
+
+.status-processing::before {
+    background-color: var(--ai-processing);
+}
+
+.status-ai-analyzing {
+    background-color: rgba(52, 152, 219, 0.1);
+    color: var(--ai-info);
+    border: 1px solid var(--ai-info);
+}
+
+.status-ai-analyzing::before {
+    background-color: var(--ai-info);
+}
+
+.status-waiting-review {
+    background-color: rgba(243, 156, 18, 0.1);
+    color: var(--ai-warning);
+    border: 1px solid var(--ai-warning);
+}
+
+.status-waiting-review::before {
+    background-color: var(--ai-warning);
+}
+
+.status-completed {
+    background-color: rgba(39, 174, 96, 0.1);
+    color: var(--ai-success);
+    border: 1px solid var(--ai-success);
+}
+
+.status-completed::before {
+    background-color: var(--ai-success);
+}
+
+.status-failed {
+    background-color: rgba(231, 76, 60, 0.1);
+    color: var(--ai-danger);
+    border: 1px solid var(--ai-danger);
+}
+
+.status-failed::before {
+    background-color: var(--ai-danger);
+}
+
+/* ============================================
+   置信度指示器
+   ============================================ */
+.confidence-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.confidence-bar {
+    width: 60px;
+    height: 8px;
+    background-color: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.confidence-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.confidence-high .confidence-fill {
+    background-color: var(--ai-confidence-high);
+}
+
+.confidence-medium .confidence-fill {
+    background-color: var(--ai-confidence-medium);
+}
+
+.confidence-low .confidence-fill {
+    background-color: var(--ai-confidence-low);
+}
+
+.confidence-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* ============================================
+   进度条组件
+   ============================================ */
+.progress-container {
+    background-color: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 1rem;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.progress-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ai-primary);
+}
+
+.progress-percentage {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ai-accent);
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 12px;
+    background-color: #e9ecef;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.progress-bar {
+    height: 100%;
+    background: var(--ai-gradient-success);
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    position: relative;
+}
+
+.progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 2s infinite;
+}
+
+.progress-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.progress-stat {
+    text-align: center;
+    padding: 0.75rem;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+}
+
+.progress-stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ai-primary);
+}
+
+.progress-stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+}
+
+/* ============================================
+   审核卡片组件
+   ============================================ */
+.review-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 1rem;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+.review-card-header {
+    padding: 1rem 1.5rem;
+    background: var(--ai-gradient-primary);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.review-card-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.review-card-priority {
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    background-color: rgba(255,255,255,0.2);
+}
+
+.review-card-body {
+    padding: 1.5rem;
+}
+
+.review-data-section {
+    margin-bottom: 1.5rem;
+}
+
+.review-data-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ai-primary);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.review-data-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.review-data-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.review-data-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+
+.review-data-value {
+    font-size: 1rem;
+    color: var(--ai-primary);
+    font-weight: 500;
+}
+
+.review-card-actions {
+    padding: 1rem 1.5rem;
+    background-color: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+
+/* ============================================
+   AI分析结果展示
+   ============================================ */
+.ai-analysis-panel {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.ai-analysis-header {
+    padding: 1rem 1.5rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.ai-analysis-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ai-analysis-title::before {
+    content: '🤖';
+    font-size: 1.25rem;
+}
+
+.ai-analysis-body {
+    padding: 1.5rem;
+}
+
+.ai-suggestion {
+    background-color: #f8f9ff;
+    border-left: 4px solid var(--ai-accent);
+    padding: 1rem;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 1rem;
+}
+
+.ai-reasoning {
+    background-color: #fff9f0;
+    border-left: 4px solid var(--ai-warning);
+    padding: 1rem;
+    border-radius: 0 6px 6px 0;
+    font-style: italic;
+    color: #8b4513;
+}
+
+/* ============================================
+   动画效果
+   ============================================ */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in-up {
+    animation: fadeInUp 0.5s ease-out;
+}
+
+/* ============================================
+   响应式设计
+   ============================================ */
+@media (max-width: 768px) {
+    .progress-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .review-data-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .review-card-header {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+    }
+    
+    .review-card-actions {
+        flex-direction: column;
+    }
+    
+    .review-card-actions .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .progress-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .confidence-indicator {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+}

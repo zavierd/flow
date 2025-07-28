@@ -60,6 +60,10 @@ INSTALLED_APPS = [
     'corsheaders',
     'mptt',
     'products',
+
+    # Celery相关应用
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 MIDDLEWARE = [
@@ -116,7 +120,7 @@ DATABASES = {
 CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': os.getenv('REDIS_URL', 'redis://flow_redis:6379/0'),  # Docker环境使用服务名
+        'LOCATION': os.getenv('REDIS_URL', 'redis://localhost:6379/0'),  # 使用localhost
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
             'CONNECTION_POOL_KWARGS': {
@@ -389,4 +393,90 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
     "related_modal_active": False,
 }
+
+# ============================================
+# Celery异步任务队列配置
+# ============================================
+
+# Celery Broker配置
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/1')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://localhost:6379/2')
+
+# Celery基础配置
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'Asia/Shanghai'
+CELERY_ENABLE_UTC = True
+
+# 任务结果存储配置
+CELERY_RESULT_BACKEND_DB_SHORT_LIVED_SESSIONS = True
+CELERY_RESULT_EXTENDED = True
+
+# 任务执行配置
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+
+# 任务超时配置
+CELERY_TASK_SOFT_TIME_LIMIT = 300  # 5分钟软超时
+CELERY_TASK_TIME_LIMIT = 600       # 10分钟硬超时
+
+# 监控配置
+CELERY_WORKER_SEND_TASK_EVENTS = True
+CELERY_TASK_SEND_SENT_EVENT = True
+
+# Beat调度器配置
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+# AI匹配系统专用队列配置
+CELERY_TASK_ROUTES = {
+    # 导入任务队列
+    'products.tasks.import_tasks.*': {'queue': 'import_queue', 'priority': 8},
+    'products.tasks.process_async_import': {'queue': 'import_queue', 'priority': 8},
+    'products.tasks.process_import_row': {'queue': 'import_queue', 'priority': 7},
+
+    # AI分析任务队列
+    'products.tasks.ai_tasks.*': {'queue': 'ai_queue', 'priority': 9},
+    'products.tasks.analyze_with_ai': {'queue': 'ai_queue', 'priority': 9},
+    'products.tasks.enhanced_ai_analysis': {'queue': 'ai_queue', 'priority': 9},
+    'products.tasks.batch_ai_analysis': {'queue': 'ai_queue', 'priority': 8},
+    'products.tasks.update_knowledge_base': {'queue': 'ai_queue', 'priority': 6},
+
+    # 学习任务队列
+    'products.tasks.learning_tasks.*': {'queue': 'learning_queue', 'priority': 5},
+    'products.tasks.train_model': {'queue': 'learning_queue', 'priority': 4},
+    'products.tasks.optimize_rules': {'queue': 'learning_queue', 'priority': 5},
+
+    # 持续学习任务队列
+    'products.tasks.continuous_learning_tasks.*': {'queue': 'learning_queue', 'priority': 6},
+    'products.tasks.execute_learning_cycle': {'queue': 'learning_queue', 'priority': 7},
+    'products.tasks.evaluate_model_performance': {'queue': 'learning_queue', 'priority': 6},
+    'products.tasks.update_knowledge_base_from_feedback': {'queue': 'learning_queue', 'priority': 5},
+
+    # 监控任务队列
+    'products.tasks.monitoring_tasks.*': {'queue': 'monitoring_queue', 'priority': 3},
+    'products.tasks.collect_metrics': {'queue': 'monitoring_queue', 'priority': 3},
+    'products.tasks.health_check': {'queue': 'monitoring_queue', 'priority': 2},
+    'products.tasks.realtime_metrics_collection': {'queue': 'monitoring_queue', 'priority': 8},
+    'products.tasks.send_alert_notifications': {'queue': 'monitoring_queue', 'priority': 9},
+
+    # RAG知识库任务队列
+    'products.tasks.build_knowledge_base': {'queue': 'learning_queue', 'priority': 6},
+    'products.tasks.maintain_knowledge_base': {'queue': 'learning_queue', 'priority': 5},
+    'products.tasks.update_knowledge_entry': {'queue': 'ai_queue', 'priority': 7},
+    'products.tasks.rebuild_vector_index': {'queue': 'learning_queue', 'priority': 4},
+    'products.tasks.knowledge_base_health_check': {'queue': 'monitoring_queue', 'priority': 3},
+}
+
+# 队列优先级配置
+CELERY_TASK_QUEUE_MAX_PRIORITY = 10
+CELERY_TASK_DEFAULT_PRIORITY = 5
+
+# Worker配置
+CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
+CELERY_WORKER_DISABLE_RATE_LIMITS = False
+
+# 结果过期时间
+CELERY_RESULT_EXPIRES = 3600  # 1小时后过期
 

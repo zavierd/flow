@@ -1,0 +1,239 @@
+{% extends "review/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
+
+{% block review_content %}
+<!-- 页面头部 -->
+<div class="review-header">
+    <h1><i class="fas fa-clipboard-check"></i> 审核仪表板</h1>
+    <div class="subtitle">AI驱动智能匹配系统 - 人工审核中心</div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="stats-grid">
+    <!-- 个人统计 -->
+    <div class="stat-card">
+        <div class="stat-number">{{ personal_stats.pending_reviews|default:0 }}</div>
+        <div class="stat-label">待我审核</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ personal_stats.in_progress_reviews|default:0 }}</div>
+        <div class="stat-label">审核中</div>
+    </div>
+    
+    <div class="stat-card completed">
+        <div class="stat-number">{{ personal_stats.completed_reviews|default:0 }}</div>
+        <div class="stat-label">已完成</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ personal_stats.completion_rate|floatformat:1|default:0 }}%</div>
+        <div class="stat-label">完成率</div>
+    </div>
+</div>
+
+<!-- 全局统计（如果有权限） -->
+{% if global_stats %}
+<div class="review-section">
+    <h2><i class="fas fa-chart-bar"></i> 全局统计</h2>
+    <div class="stats-grid">
+        <div class="stat-card priority-high">
+            <div class="stat-number">{{ global_stats.total_reviews|default:0 }}</div>
+            <div class="stat-label">总审核数</div>
+        </div>
+        
+        <div class="stat-card priority-urgent">
+            <div class="stat-number">{{ global_stats.pending_reviews|default:0 }}</div>
+            <div class="stat-label">待审核</div>
+        </div>
+        
+        <div class="stat-card completed">
+            <div class="stat-number">{{ global_stats.completed_reviews|default:0 }}</div>
+            <div class="stat-label">已完成</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-number">{{ global_stats.average_processing_time|floatformat:1|default:0 }}min</div>
+            <div class="stat-label">平均处理时间</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 快速操作 -->
+<div class="review-actions">
+    <a href="{% url 'products:review:queue_list' %}" class="btn btn-primary">
+        <i class="fas fa-list"></i> 查看审核队列
+    </a>
+    <a href="{% url 'products:review:queue_list' %}?assigned_only=1" class="btn btn-success">
+        <i class="fas fa-user-check"></i> 我的审核任务
+    </a>
+    <a href="{% url 'products:review:queue_list' %}?priority=high" class="btn btn-warning">
+        <i class="fas fa-exclamation-triangle"></i> 高优先级
+    </a>
+    <a href="{% url 'products:review:queue_list' %}?priority=urgent" class="btn btn-danger">
+        <i class="fas fa-fire"></i> 紧急任务
+    </a>
+</div>
+
+<!-- 待审核队列预览 -->
+<div class="review-section">
+    <h2><i class="fas fa-clock"></i> 待审核队列</h2>
+    {% if pending_queue %}
+    <div class="review-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>行号</th>
+                    <th>任务名称</th>
+                    <th>优先级</th>
+                    <th>产品编码</th>
+                    <th>AI置信度</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in pending_queue %}
+                <tr>
+                    <td><strong>#{{ item.row_number }}</strong></td>
+                    <td>{{ item.task_name }}</td>
+                    <td>
+                        <span class="priority-badge priority-{{ item.priority }}">
+                            {{ item.priority|upper }}
+                        </span>
+                    </td>
+                    <td>
+                        <code>{{ item.raw_data.产品编码|default:item.raw_data.code|default:'-' }}</code>
+                    </td>
+                    <td>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: {{ item.ai_confidence|floatformat:0 }}%"></div>
+                        </div>
+                        <div class="confidence-text">{{ item.ai_confidence|floatformat:1 }}%</div>
+                    </td>
+                    <td>{{ item.created_at|date:"m-d H:i" }}</td>
+                    <td>
+                        <a href="{% url 'products:review:detail' item.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-eye"></i> 查看
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{% url 'products:review:queue_list' %}" class="btn btn-outline-primary">
+            查看全部 <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-check-circle"></i>
+        <h3>暂无待审核任务</h3>
+        <p>所有任务都已处理完成</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 我的审核任务 -->
+<div class="review-section">
+    <h2><i class="fas fa-user-check"></i> 我的审核任务</h2>
+    {% if my_reviews %}
+    <div class="review-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>行号</th>
+                    <th>任务名称</th>
+                    <th>状态</th>
+                    <th>产品编码</th>
+                    <th>分配时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in my_reviews %}
+                <tr>
+                    <td><strong>#{{ item.row_number }}</strong></td>
+                    <td>{{ item.task_name }}</td>
+                    <td>
+                        <span class="status-badge status-{{ item.queue_status }}">
+                            {% if item.queue_status == 'assigned' %}已分配
+                            {% elif item.queue_status == 'in_review' %}审核中
+                            {% elif item.queue_status == 'completed' %}已完成
+                            {% else %}{{ item.queue_status }}
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <code>{{ item.raw_data.产品编码|default:item.raw_data.code|default:'-' }}</code>
+                    </td>
+                    <td>{{ item.assigned_at|date:"m-d H:i" }}</td>
+                    <td>
+                        {% if item.queue_status == 'assigned' %}
+                        <a href="{% url 'products:review:detail' item.id %}" class="btn btn-sm btn-success">
+                            <i class="fas fa-play"></i> 开始审核
+                        </a>
+                        {% elif item.queue_status == 'in_review' %}
+                        <a href="{% url 'products:review:detail' item.id %}" class="btn btn-sm btn-warning">
+                            <i class="fas fa-edit"></i> 继续审核
+                        </a>
+                        {% else %}
+                        <a href="{% url 'products:review:detail' item.id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i> 查看
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{% url 'products:review:queue_list' %}?assigned_only=1" class="btn btn-outline-success">
+            查看全部 <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>暂无分配的审核任务</h3>
+        <p>您可以从待审核队列中认领任务</p>
+        <a href="{% url 'products:review:queue_list' %}" class="btn btn-primary">
+            <i class="fas fa-search"></i> 查看待审核队列
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 自动刷新统计数据
+    setInterval(function() {
+        fetch('{% url "products:review:api_stats" %}')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.personal_stats) {
+                    // 更新个人统计数据
+                    updateStatCard(0, data.personal_stats.pending_reviews || 0);
+                    updateStatCard(1, data.personal_stats.in_progress_reviews || 0);
+                    updateStatCard(2, data.personal_stats.completed_reviews || 0);
+                    updateStatCard(3, (data.personal_stats.completion_rate || 0).toFixed(1) + '%');
+                }
+            })
+            .catch(error => console.error('更新统计数据失败:', error));
+    }, 30000); // 30秒刷新一次
+    
+    function updateStatCard(index, value) {
+        const statCards = document.querySelectorAll('.stat-number');
+        if (statCards[index]) {
+            statCards[index].textContent = value;
+        }
+    }
+});
+</script>
+{% endblock %}

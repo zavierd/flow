@@ -17,6 +17,13 @@ from .sku_models import SKU, SKUConfiguration, SKUAttributeValue, ProductImage
 from .pricing_models import ProductsPricingRule, ProductsDimension
 from .import_models import ImportTask, ImportTemplate, ImportError
 
+# 导入AI匹配系统模型
+from .ai_matching_models import (
+    AsyncImportTask, ImportRowData, KnowledgeBase, KnowledgeEntry,
+    ReviewQueue, AIAnalysisHistory, CodeMappingRule, LearningFeedback,
+    ModelPerformanceMetrics
+)
+
 # 确保所有模型都可以从 products.models 直接导入
 __all__ = [
     # 分类相关
@@ -46,6 +53,17 @@ __all__ = [
     
     # 导入相关
     'ImportTask',
-    'ImportTemplate', 
+    'ImportTemplate',
     'ImportError',
-] 
+
+    # AI匹配系统相关
+    'AsyncImportTask',
+    'ImportRowData',
+    'KnowledgeBase',
+    'KnowledgeEntry',
+    'ReviewQueue',
+    'AIAnalysisHistory',
+    'CodeMappingRule',
+    'LearningFeedback',
+    'ModelPerformanceMetrics',
+]
