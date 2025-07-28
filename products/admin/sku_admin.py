@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django import forms
 from django.db import IntegrityError
+from django.db.models import Count
 
 from ..models import SKU, SKUConfiguration, SKUAttributeValue, Attribute, AttributeValue, ProductImage, ProductsDimension, ProductsPricingRule, SPU
 from .base import BaseModelAdmin
@@ -102,11 +103,12 @@ class SKUAttributeValueInline(admin.TabularInline):
     max_num = 20
     fields = ['attribute', 'attribute_value']
     
-    class Media:
-        css = {
-            'all': ('admin/css/sku_attribute_value_inline.css',)
-        }
-        js = ('admin/js/sku_attribute_value_inline.js',)
+    # 使用Django Admin标准样式
+    # class Media:
+    #     css = {
+    #         'all': ('admin/css/sku_attribute_value_inline.css',)
+    #     }
+    #     js = ('admin/js/sku_attribute_value_inline.js',)
     
     def get_queryset(self, request):
         """优化查询"""
@@ -159,13 +161,12 @@ class SKUPricingRuleInline(admin.TabularInline):
     extra = 1
     min_num = 0
     max_num = 3
-    
+
     fields = ['name', 'rule_type', 'threshold_value', 'unit_increment', 'price_increment', 'is_active']
     exclude = ['spu']
-    
+
     verbose_name = "SKU专属加价规则"
     verbose_name_plural = "SKU专属加价规则"
-    classes = []
     
     def get_queryset(self, request):
         """只显示当前SKU的专属规则"""
@@ -178,34 +179,53 @@ class SKUPricingRuleInline(admin.TabularInline):
 
 @admin.register(SKU)
 class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
-    """SKU管理 - 优化版列表和详情页显示"""
+    """SKU管理 - 按照Django Admin官方文档标准配置"""
 
-    # 优化的列表显示 - 完整信息展示
+    # 参考SPU列表页设计的优化配置
     list_display = [
-        'code', 'get_full_name', 'get_formatted_price',
+        'code', 'get_display_name_admin', 'spu', 'brand', 'get_formatted_price',
         'get_all_attributes', 'get_status_badge', 'updated_at'
     ]
 
-    # 精简筛选器 - 只保留最重要的
+    # 参考SPU的筛选器设计
     list_filter = [
-        'status',
-        'is_featured',
-        SeriesFilter,
-        WidthFilter,
+        'status', 'spu__category', 'brand', 'is_featured',
+        'stock_quantity', SeriesFilter, WidthFilter, 'updated_at'
     ]
 
-    search_fields = ['code', 'name', 'spu__name', 'brand__name']
-    ordering = ['-updated_at']
+    search_fields = ['code', 'name', 'spu__name', 'spu__code', 'brand__name']
+    ordering = ['spu', 'code']
 
     # 分页配置 - 每页显示20条记录
     list_per_page = 20
     list_max_show_all = 100
 
-    # 移除库存字段的直接编辑功能，专注于产品信息展示
-    # list_editable = ['stock_quantity']
+    # 移除可编辑字段，专注于查看和详情页编辑
+    # list_editable = []
 
-    # 简化内联编辑器 - 只保留最重要的
-    inlines = [SKUAttributeValueInline, ProductImageInline]
+    def get_queryset(self, request):
+        """优化查询性能 - 参考SPU设计"""
+        return super().get_queryset(request).select_related(
+            'spu', 'spu__category', 'brand'
+        ).prefetch_related(
+            'sku_attribute_values__attribute',
+            'sku_attribute_values__attribute_value'
+        ).annotate(
+            attribute_count=Count('sku_attribute_values')
+        )
+
+    # 完整的内联编辑器 - 包含所有功能模块
+    inlines = [SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
+
+    # 移除jazzmin特定配置，使用标准Django Admin
+    # jazzmin_section_order = ("基本信息", "价格信息", "库存管理", "产品描述", "状态设置", "SKU属性值", "产品图片", "产品尺寸", "SKU专属加价规则")
+    # jazzmin_form_tabs = [
+    #     ("基本信息", ["name", "code", "spu", "brand"]),
+    #     ("价格信息", ["price", "cost_price", "market_price"]),
+    #     ("库存管理", ["stock_quantity", "min_stock"]),
+    #     ("产品描述", ["description", "remarks", "selling_points"]),
+    #     ("状态设置", ["status", "is_featured", "launch_date", "tags"])
+    # ]
 
     actions = [
         'sync_from_spu_action',
@@ -214,64 +234,59 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         'make_out_of_stock',
         'make_discontinued'
     ]
-
-    class Media:
-        css = {
-            'all': ('admin/css/sku_admin.css',)
-        }
-        js = ('admin/js/sku_dimension_sync.js',)
     
-    # 单页详情显示 - 所有信息在一页中，无折叠
+    # 使用标准的Django Admin功能，不重写changelist_view和get_search_results
+    
+    def get_actions(self, request):
+        """
+        重写get_actions方法，控制批量操作的显示
+        """
+        actions = super().get_actions(request)
+        # 可以在这里过滤或修改可用的操作
+        return actions
+    
+    def has_add_permission(self, request):
+        """
+        控制"添加"按钮的显示
+        """
+        # 为了保持功能完整性，这里仍然允许添加权限
+        return super().has_add_permission(request)
+    
+    # 使用标准Django Admin fieldsets配置
     fieldsets = (
-        ('📦 基本信息', {
-            'fields': (
-                ('name', 'code'),
-                ('spu', 'brand'),
-            ),
-            'description': '产品的基本标识信息和关联关系'
+        ('基本信息', {
+            'fields': ('name', 'code', 'spu', 'brand')
         }),
-        ('💰 价格与库存', {
-            'fields': (
-                ('price', 'cost_price', 'market_price'),
-                ('stock_quantity', 'min_stock'),
-            ),
+        ('价格信息', {
+            'fields': ('price', 'cost_price', 'market_price')
         }),
-        ('📝 产品描述', {
-            'fields': (
-                'description',
-                'remarks',
-                'selling_points',
-            ),
+        ('库存管理', {
+            'fields': ('stock_quantity', 'min_stock')
         }),
-        ('⚙️ 状态设置', {
-            'fields': (
-                ('status', 'is_featured'),
-                'launch_date',
-                'tags',
-            ),
-            'description': '产品状态管理和上市信息'
-        }),
-
-        ('高级配置说明', {
-            'fields': (),
-            'description': '<strong>高级配置指南：</strong><br/>'
-                          '• <strong>属性值配置</strong>：设置此SKU的具体属性值，如颜色、尺寸等<br/>'
-                          '• <strong>产品图片</strong>：上传产品的展示图片<br/>'
-                          '• <strong>产品尺寸</strong>：定义产品的标准尺寸信息，用于动态价格计算（自动继承SPU尺寸模板，可修改）<br/>'
-                          '• <strong>专属加价规则</strong>：设置仅适用于此SKU的特殊加价规则（优先级高于SPU规则，默认展开）<br/>'
-                          '• 保存后可在下方的内联编辑区域进行详细配置',
+        ('产品描述', {
+            'fields': ('description', 'remarks', 'selling_points'),
             'classes': ('collapse',)
+        }),
+        ('状态设置', {
+            'fields': ('status', 'is_featured', 'launch_date', 'tags')
         }),
     )
 
     # 优化的显示方法
+    def get_display_name_admin(self, obj):
+        """优化的产品名称显示 - 去除英文，添加关键属性"""
+        try:
+            from product_library.views import _generate_detailed_sku_name
+            return _generate_detailed_sku_name(obj)
+        except Exception:
+            # 如果优化失败，回退到原始名称
+            return obj.name
+    get_display_name_admin.short_description = '产品名称'
+
     def get_full_name(self, obj):
-        """完整的产品名称显示，通过CSS控制宽度"""
-        return format_html(
-            '<div style="max-width: 300px; word-wrap: break-word; white-space: normal;">{}</div>',
-            obj.name
-        )
-    get_full_name.short_description = '产品名称'
+        """完整的产品名称显示"""
+        return obj.name
+    get_full_name.short_description = '完整名称'
 
     def get_spu_brand(self, obj):
         """SPU和品牌组合显示"""
@@ -296,7 +311,15 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
 
         for attr_val in attr_values:
             attr_name = attr_val.attribute.name
-            attr_value = str(attr_val.attribute_value.value)
+
+            # 安全获取属性值，处理None的情况
+            if attr_val.attribute_value and hasattr(attr_val.attribute_value, 'value'):
+                attr_value = str(attr_val.attribute_value.value)
+            elif hasattr(attr_val, 'custom_value') and attr_val.custom_value:
+                attr_value = str(attr_val.custom_value)
+            else:
+                attr_value = '-'
+
             attrs.append(f"{attr_name}: {attr_value}")
 
         # 使用|分隔符连接所有属性
@@ -310,126 +333,27 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     get_all_attributes.short_description = '产品属性'
 
     def get_status_badge(self, obj):
-        """状态徽章显示 - 使用CSS类样式"""
-        status_class_mapping = {
-            'draft': 'status-draft',
-            'active': 'status-active',
-            'inactive': 'status-inactive',
-            'discontinued': 'status-discontinued'
+        """状态徽章显示 - 优化宽度和样式"""
+        status_mapping = {
+            'draft': ('草稿', '#6c757d', '#f8f9fa'),
+            'active': ('在售', '#28a745', '#d4edda'),
+            'inactive': ('停售', '#fd7e14', '#fff3cd'),
+            'discontinued': ('停产', '#dc3545', '#f8d7da'),
+            'out_of_stock': ('缺货', '#dc3545', '#f8d7da')
         }
-        status_class = status_class_mapping.get(obj.status, 'status-draft')
+
+        status_text, text_color, bg_color = status_mapping.get(
+            obj.status, ('未知', '#6c757d', '#f8f9fa')
+        )
+
         return format_html(
-            '<span class="status-badge {}">{}</span>',
-            status_class, obj.get_status_display()
+            '<span style="display: inline-block; min-width: 60px; padding: 4px 8px; '
+            'background-color: {}; color: {}; border-radius: 4px; text-align: center; '
+            'font-weight: bold; font-size: 12px;">{}</span>',
+            bg_color, text_color, status_text
         )
     get_status_badge.short_description = '状态'
 
-    def get_product_code(self, obj):
-        """显示产品编码，突出NOVO系列特征"""
-        if 'NOVO' in obj.code or 'N-' in obj.code:
-            return format_html(
-                '<span style="background-color: #007cba; color: white; padding: 2px 4px; border-radius: 3px; font-family: monospace;">{}</span>',
-                obj.code
-            )
-        return obj.code
-    
-    get_product_code.short_description = '产品编码'
-    get_product_code.admin_order_field = 'code'
-    
-    def get_price_display(self, obj):
-        """价格显示，根据价格区间使用不同颜色"""
-        price = obj.price
-        if price >= 1000:
-            color = '#dc3545'  # 红色：高价位
-        elif price >= 600:
-            color = '#ffc107'  # 黄色：中价位
-        else:
-            color = '#28a745'  # 绿色：低价位
-            
-        return format_html(
-            '<span style="color: {}; font-weight: bold;">¥{}</span>',
-            color, price
-        )
-    
-    get_price_display.short_description = '售价'
-    get_price_display.admin_order_field = 'price'
-    
-    def get_attributes_display(self, obj):
-        """显示SKU的规格属性"""
-        attribute_values = obj.sku_attribute_values.select_related('attribute', 'attribute_value').all()
-        
-        if not attribute_values:
-            return format_html('<span style="font-style: italic; color: #999;">无属性</span>')
-        
-        type_color_map = {
-            'text': '#424242',        
-            'number': '#1976d2',      
-            'select': '#388e3c',      
-            'multiselect': '#7b1fa2', 
-            'boolean': '#f57c00',     
-            'date': '#d32f2f',        
-            'color': '#e91e63',       
-            'image': '#795548',       
-        }
-        
-        code_color_map = {
-            'WIDTH': '#1976d2',       
-            'DIRECTION': '#388e3c',   
-            'TYPE': '#7b1fa2',        
-            'BOARD_LEVEL': '#f57c00', 
-            'COLOR': '#5d4037',       
-            'MATERIAL': '#5d4037',    
-        }
-        
-        default_colors = [
-            '#1976d2', '#388e3c', '#7b1fa2', '#f57c00', '#d32f2f',
-            '#e91e63', '#795548', '#607d8b', '#ff5722', '#9c27b0',
-            '#2196f3', '#4caf50', '#ff9800', '#673ab7', '#009688'
-        ]
-        
-        def get_attribute_color(attribute):
-            """获取属性的显示颜色"""
-            if attribute.code in code_color_map:
-                return code_color_map[attribute.code]
-            
-            if attribute.type in type_color_map:
-                return type_color_map[attribute.type]
-            
-            color_index = attribute.id % len(default_colors)
-            return default_colors[color_index]
-        
-        formatted_attrs = []
-        for sku_attr_value in attribute_values:
-            attribute = sku_attr_value.attribute
-            attribute_value = sku_attr_value.attribute_value
-            
-            if attribute_value and attribute_value.value:
-                color = get_attribute_color(attribute)
-                display_value = attribute_value.display_name or attribute_value.value
-                
-                if attribute.code == 'WIDTH' and display_value.isdigit():
-                    display_value = f"{display_value}cm"
-                elif attribute.code == 'DIRECTION':
-                    if display_value.upper() == 'L':
-                        display_value = "左开"
-                    elif display_value.upper() == 'R':
-                        display_value = "右开"
-                
-                if attribute.type == 'color' and attribute_value.color_code:
-                    color_square = f'<span style="display: inline-block; width: 12px; height: 12px; background-color: {attribute_value.color_code}; border: 1px solid #ccc; margin-right: 3px; vertical-align: middle;"></span>'
-                    formatted_value = f'{color_square}<span style="color: {color}; font-weight: 600;">{display_value}</span>'
-                else:
-                    formatted_value = f'<span style="color: {color}; font-weight: 600;">{display_value}</span>'
-                
-                formatted_attrs.append(formatted_value)
-        
-        return format_html('&nbsp;|&nbsp;'.join(formatted_attrs)) if formatted_attrs else format_html('<span style="font-style: italic; color: #999;">无属性</span>')
-    
-    get_attributes_display.short_description = '规格属性'
-    
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related('spu', 'brand')
-    
     def has_change_permission(self, request, obj=None):
         """检查修改权限"""
         if obj and obj.status == 'discontinued':
@@ -714,4 +638,4 @@ class SKUAttributeValueAdmin(BaseModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).select_related(
             'sku__spu', 'sku__brand', 'attribute', 'attribute_value'
-        ) 
+        )

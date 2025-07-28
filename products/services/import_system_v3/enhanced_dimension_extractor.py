@@ -56,7 +56,11 @@ class EnhancedDimensionExtractor:
             'royana_standard': r'([A-Z]+)-([A-Z]+)(\d+)([A-Z]*)-(\d{4,5})-?([LR/]*)',
             'luna_wall': r'L-W(\d+)([A-Z]*)-(\d+)-?([LR/]*)',
             'dimension_code': r'-(\d{4,5})-',
-            'width_in_type': r'[A-Z]+(\d{2,3})[A-Z]*'
+            'width_in_type': r'[A-Z]+(\d{2,3})[A-Z]*',
+            # 新增：更精确的ROYANA编码模式
+            'royana_precise': r'([NTLHG])-([A-Z]+)(\d{2,3})-(\d{4,5})-?([LR/]*)',
+            # 新增：宽度提取模式
+            'width_extraction': r'-[A-Z]+(\d{2,3})-'
         }
         
         logger.info("增强尺寸提取器初始化完成")
@@ -118,30 +122,68 @@ class EnhancedDimensionExtractor:
                 logger.debug(f"LUNA墙柜格式解析成功: {dimensions}")
         
         else:
-            # 标准ROYANA格式解析
-            # 1. 提取类型中的宽度 (如 U30, H60)
-            type_width_match = re.search(self.code_patterns['width_in_type'], code)
-            if type_width_match:
-                width = int(type_width_match.group(1))
+            # 标准ROYANA格式解析 - 优化版
+            logger.debug(f"使用ROYANA标准格式解析: {code}")
+
+            # 1. 尝试精确的ROYANA编码模式匹配 (如: N-U30-7256-L/R)
+            precise_match = re.match(self.code_patterns['royana_precise'], code)
+            if precise_match:
+                series = precise_match.group(1)
+                cabinet_type = precise_match.group(2)
+                width = int(precise_match.group(3))
+                dim_code = precise_match.group(4)
+                door_swing = precise_match.group(5) or ''
+
                 dimensions['width'] = width
-                sources.append(f"类型编码宽度: {width}cm")
-            
-            # 2. 提取尺寸代码 (如 -7256-, -21563-)
-            dimension_match = re.search(self.code_patterns['dimension_code'], code)
-            if dimension_match:
-                dim_code = dimension_match.group(1)
+                sources.append(f"精确解析宽度: {width}cm (来源: {cabinet_type}{width})")
+
+                # 解析尺寸代码
                 if len(dim_code) == 4:
                     # 4位格式: 前2位高度，后2位深度
                     height = int(dim_code[:2])
                     depth = int(dim_code[2:])
                     dimensions.update({'height': height, 'depth': depth})
-                    sources.append(f"4位尺寸代码: H{height} D{depth}")
+                    sources.append(f"4位尺寸代码解析: H{height}cm D{depth}cm (来源: {dim_code})")
                 elif len(dim_code) == 5:
                     # 5位格式: 前3位高度，后2位深度
                     height = int(dim_code[:3])
                     depth = int(dim_code[3:])
                     dimensions.update({'height': height, 'depth': depth})
-                    sources.append(f"5位尺寸代码: H{height} D{depth}")
+                    sources.append(f"5位尺寸代码解析: H{height}cm D{depth}cm (来源: {dim_code})")
+
+                logger.debug(f"精确解析成功: {dimensions}")
+
+            else:
+                # 2. 回退到分段解析
+                logger.debug("精确解析失败，使用分段解析")
+
+                # 提取宽度 (类型代码后的数字)
+                width_match = re.search(self.code_patterns['width_extraction'], code)
+                if not width_match:
+                    # 尝试原有的模式
+                    width_match = re.search(self.code_patterns['width_in_type'], code)
+
+                if width_match:
+                    width = int(width_match.group(1))
+                    dimensions['width'] = width
+                    sources.append(f"分段解析宽度: {width}cm")
+
+                # 提取尺寸代码 (如 -7256-, -21563-)
+                dimension_match = re.search(self.code_patterns['dimension_code'], code)
+                if dimension_match:
+                    dim_code = dimension_match.group(1)
+                    if len(dim_code) == 4:
+                        # 4位格式: 前2位高度，后2位深度
+                        height = int(dim_code[:2])
+                        depth = int(dim_code[2:])
+                        dimensions.update({'height': height, 'depth': depth})
+                        sources.append(f"4位尺寸代码: H{height}cm D{depth}cm")
+                    elif len(dim_code) == 5:
+                        # 5位格式: 前3位高度，后2位深度
+                        height = int(dim_code[:3])
+                        depth = int(dim_code[3:])
+                        dimensions.update({'height': height, 'depth': depth})
+                        sources.append(f"5位尺寸代码: H{height}cm D{depth}cm")
         
         return {
             'dimensions': dimensions,

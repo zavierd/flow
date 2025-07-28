@@ -89,16 +89,30 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
     """导入任务3.0管理"""
     
     list_display = [
-        'name', 'get_brand_info', 'task_type', 'status',
-        'get_import_stats', 'created_by', 'created_at', 'get_action_buttons'
+        'name', 'get_brand_info', 'task_type', 'status_badge',
+        'get_import_stats', 'get_error_summary', 'created_by', 'created_at', 'get_action_buttons'
     ]
     list_filter = ['status', 'task_type', 'created_at', 'created_by']
     search_fields = ['name', 'created_by__username']
     readonly_fields = [
         'id', 'task_type', 'status', 'created_at', 'updated_at',
-        'get_metadata_display', 'get_error_display'
+        'get_metadata_display', 'get_error_display', 'get_related_errors'
     ]
     ordering = ['-created_at']
+
+    fieldsets = [
+        ('基本信息', {
+            'fields': ['id', 'name', 'task_type', 'status', 'created_by', 'created_at', 'updated_at']
+        }),
+        ('导入结果', {
+            'fields': ['get_metadata_display'],
+            'classes': ['collapse']
+        }),
+        ('错误信息', {
+            'fields': ['get_error_display', 'get_related_errors'],
+            'classes': ['collapse']
+        }),
+    ]
     
     # 自定义URL
     def get_urls(self):
@@ -109,11 +123,7 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
                 self.admin_site.admin_view(self.sample_import_view),
                 name='products_importtask_sample_import'
             ),
-            path(
-                'ai-data/import/',
-                self.admin_site.admin_view(self.ai_data_import_redirect),
-                name='products_importtask_ai_data_import'
-            ),
+
             path(
                 '<path:object_id>/view-result/',
                 self.admin_site.admin_view(self.view_result),
@@ -134,6 +144,23 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
             )
         return '-'
     get_brand_info.short_description = '品牌'
+
+    def status_badge(self, obj):
+        """状态徽章"""
+        colors = {
+            'pending': '#ffc107',
+            'processing': '#17a2b8',
+            'completed': '#28a745',
+            'failed': '#dc3545',
+            'partial': '#fd7e14'
+        }
+        color = colors.get(obj.status, '#6c757d')
+        return format_html(
+            '<span style="background-color: {}; color: white; padding: 2px 8px; '
+            'border-radius: 12px; font-size: 12px; font-weight: bold;">{}</span>',
+            color, obj.get_status_display()
+        )
+    status_badge.short_description = '状态'
     
     def get_import_stats(self, obj):
         """显示导入统计"""
@@ -152,6 +179,24 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
                 return format_html('<span class="text-muted">-</span>')
         return '-'
     get_import_stats.short_description = '导入统计'
+
+    def get_error_summary(self, obj):
+        """错误摘要"""
+        if obj.error_details:
+            return format_html(
+                '<span class="text-danger" title="{}">有错误</span>',
+                obj.error_details[:100] + '...' if len(obj.error_details) > 100 else obj.error_details
+            )
+        elif obj.result_summary and 'stats' in obj.result_summary:
+            stats = obj.result_summary['stats']
+            error_count = stats.get('error_rows', 0)
+            if error_count > 0:
+                return format_html(
+                    '<span class="text-warning">{} 个错误</span>',
+                    error_count
+                )
+        return format_html('<span class="text-success">无错误</span>')
+    get_error_summary.short_description = '错误摘要'
     
     def get_action_buttons(self, obj):
         """显示操作按钮"""
@@ -178,18 +223,45 @@ class ImportTaskV3Admin(BaseModelAdmin, BulkActionMixin):
     
     def get_error_display(self, obj):
         """显示错误信息"""
-        if obj.error_message:
+        if obj.error_details:
             return format_html(
                 '<div class="text-danger">{}</div>',
-                obj.error_message
+                obj.error_details
             )
         return '-'
     get_error_display.short_description = '错误信息'
 
-    def ai_data_import_redirect(self, request):
-        """重定向到AI数据导入页面"""
-        from django.http import HttpResponseRedirect
-        return HttpResponseRedirect('/products/ai-data/import/')
+    def get_related_errors(self, obj):
+        """显示相关的导入错误"""
+        from products.models import ImportError
+
+        errors = ImportError.objects.filter(task=obj).order_by('row_number')[:10]
+        if not errors:
+            return format_html('<span class="text-success">无错误记录</span>')
+
+        error_html = ['<div class="import-errors">']
+        for error in errors:
+            error_html.append(format_html(
+                '<div class="error-item" style="margin-bottom: 5px; padding: 5px; background: #f8f9fa; border-left: 3px solid #dc3545;">'
+                '<strong>第{}行:</strong> {} - {}'
+                '</div>',
+                error.row_number,
+                error.field_name or '系统错误',
+                error.error_message[:100] + '...' if len(error.error_message) > 100 else error.error_message
+            ))
+
+        total_errors = ImportError.objects.filter(task=obj).count()
+        if total_errors > 10:
+            error_html.append(format_html(
+                '<div class="text-muted">还有 {} 个错误未显示...</div>',
+                total_errors - 10
+            ))
+
+        error_html.append('</div>')
+        return format_html(''.join(error_html))
+    get_related_errors.short_description = '导入错误'
+
+
 
     def sample_import_view(self, request):
         """样本册导入视图"""

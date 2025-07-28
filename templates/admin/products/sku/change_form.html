@@ -1,0 +1,43 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* 确保加价规则内联编辑器有正确的滚动定位 */
+#productspricingrule_set-group {
+    scroll-margin-top: 20px;
+}
+
+/* 高亮效果 */
+.pricing-rules-highlight {
+    border: 2px solid #007cba !important;
+    border-radius: 4px !important;
+    box-shadow: 0 0 10px rgba(0, 124, 186, 0.3) !important;
+    transition: all 0.3s ease !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 检查URL是否包含锚点，如果是则滚动到对应位置
+    if (window.location.hash === '#productspricingrule_set-group') {
+        setTimeout(function() {
+            const targetElement = document.getElementById('productspricingrule_set-group');
+            
+            if (targetElement) {
+                targetElement.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+                
+                // 添加高亮效果
+                targetElement.classList.add('pricing-rules-highlight');
+                setTimeout(function() {
+                    targetElement.classList.remove('pricing-rules-highlight');
+                }, 3000);
+            }
+        }, 500);
+    }
+});
+</script>
+{% endblock %}

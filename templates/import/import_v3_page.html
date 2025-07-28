@@ -274,7 +274,8 @@
                     </div>
                     
                     <div class="form-group">
-                        <button type="submit" class="btn btn-primary">🚀 开始导入</button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">🚀 开始导入</button>
+                        <button type="button" class="btn btn-danger" id="cancelBtn" onclick="cancelImport()" style="display: none;">❌ 取消导入</button>
                         <button type="button" class="btn btn-secondary" onclick="downloadTemplate()">📥 下载模板</button>
                     </div>
                 </form>
@@ -329,65 +330,173 @@
             window.open(`/products/import/template/download/?${params}`, '_blank');
         }
         
+        // 导入状态管理
+        let isImporting = false;
+        let importAbortController = null;
+
         document.getElementById('importForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+
+            // 防止重复提交
+            if (isImporting) {
+                console.log('导入正在进行中，忽略重复提交');
+                return;
+            }
+
+            // 验证必填字段
+            const taskName = document.getElementById('taskName').value.trim();
+            const csvData = document.getElementById('csvData').value.trim();
+
+            if (!taskName) {
+                alert('请输入任务名称');
+                return;
+            }
+
+            if (!csvData) {
+                alert('请输入产品数据');
+                return;
+            }
+
+            if (!selectedBrand) {
+                alert('请选择产品品牌');
+                return;
+            }
+
+            // 设置导入状态
+            isImporting = true;
+            importAbortController = new AbortController();
+
             const formData = new FormData(this);
             formData.append('brand_code', selectedBrand);
-            
-            // 显示进度
-            document.getElementById('progressContainer').style.display = 'block';
-            document.getElementById('resultContainer').innerHTML = '';
-            
+
+            // 获取UI元素
+            const submitBtn = document.getElementById('submitBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const resultContainer = document.getElementById('resultContainer');
+
+            // 更新UI状态
+            submitBtn.disabled = true;
+            submitBtn.textContent = '导入中...';
+            submitBtn.style.opacity = '0.6';
+            cancelBtn.style.display = 'inline-block';
+
+            progressContainer.style.display = 'block';
+            resultContainer.innerHTML = '';
+
+            // 初始化进度
+            progressFill.style.width = '0%';
+            progressText.textContent = '正在处理数据...';
+
+            // 模拟进度更新
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                if (progress < 90 && isImporting) {
+                    progress += Math.random() * 15;
+                    progressFill.style.width = Math.min(progress, 90) + '%';
+                    progressText.textContent = `处理中... ${Math.min(progress, 90).toFixed(1)}%`;
+                }
+            }, 300);
+
             try {
                 const response = await fetch('/products/import/process/', {
                     method: 'POST',
                     body: formData,
                     headers: {
                         'X-CSRFToken': getCsrfToken()
-                    }
+                    },
+                    signal: importAbortController.signal
                 });
+
+                // 清除进度模拟
+                clearInterval(progressInterval);
+
+                // 完成进度
+                progressFill.style.width = '100%';
+                progressText.textContent = '处理完成！';
 
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                 }
 
                 const result = await response.json();
-                
-                // 隐藏进度
-                document.getElementById('progressContainer').style.display = 'none';
-                
+
                 // 显示结果
                 if (result.success) {
-                    document.getElementById('resultContainer').innerHTML = `
+                    resultContainer.innerHTML = `
                         <div class="alert alert-success">
                             ✅ ${result.message}
                             <br>任务ID: ${result.task_id}
+                            <br>总计: ${result.total_rows || 0} 行，成功: ${result.success_rows || 0} 行，失败: ${result.error_rows || 0} 行
                         </div>
                     `;
                 } else {
-                    document.getElementById('resultContainer').innerHTML = `
+                    resultContainer.innerHTML = `
                         <div class="alert alert-danger">
-                            ❌ ${result.error}
+                            ❌ ${result.error || '导入失败'}
                         </div>
                     `;
                 }
-                
+
             } catch (error) {
-                document.getElementById('progressContainer').style.display = 'none';
-                console.error('导入错误:', error);
-                document.getElementById('resultContainer').innerHTML = `
-                    <div class="alert alert-danger">
-                        ❌ 导入失败: ${error.message || error.toString() || '未知错误'}
-                    </div>
-                `;
+                // 清除进度模拟
+                clearInterval(progressInterval);
+
+                if (error.name === 'AbortError') {
+                    console.log('导入已取消');
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            ⚠️ 导入已取消
+                        </div>
+                    `;
+                } else {
+                    console.error('导入错误:', error);
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ 导入失败: ${error.message || error.toString() || '未知错误'}
+                        </div>
+                    `;
+                }
+            } finally {
+                // 恢复UI状态
+                isImporting = false;
+                importAbortController = null;
+
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 开始导入';
+                submitBtn.style.opacity = '1';
+                cancelBtn.style.display = 'none';
+
+                // 延迟隐藏进度条，让用户看到完成状态
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                }, 2000);
             }
         });
         
+        function cancelImport() {
+            if (isImporting && importAbortController) {
+                if (confirm('确定要取消当前导入操作吗？')) {
+                    importAbortController.abort();
+                    console.log('用户取消了导入操作');
+                }
+            }
+        }
+
         function getCsrfToken() {
             return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
         }
         
+        // 键盘快捷键支持
+        document.addEventListener('keydown', function(e) {
+            // ESC键取消导入
+            if (e.key === 'Escape' && isImporting) {
+                cancelImport();
+            }
+        });
+
         // 自动生成任务名称
         document.addEventListener('DOMContentLoaded', function() {
             const now = new Date();

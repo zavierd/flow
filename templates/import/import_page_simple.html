@@ -687,6 +687,8 @@
             // 更新UI状态
             const submitBtn = document.getElementById('submitBtn');
             const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
             const resultContainer = document.getElementById('resultContainer');
 
             submitBtn.disabled = true;
@@ -694,7 +696,21 @@
             progressContainer.style.display = 'block';
             resultContainer.innerHTML = '';
 
+            // 初始化进度
+            progressFill.style.width = '0%';
+            progressText.textContent = '正在处理数据...';
+
             try {
+                // 模拟进度更新
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    if (progress < 90) {
+                        progress += Math.random() * 10;
+                        progressFill.style.width = Math.min(progress, 90) + '%';
+                        progressText.textContent = `处理中... ${Math.min(progress, 90).toFixed(1)}%`;
+                    }
+                }, 500);
+
                 // 发送请求
                 const response = await fetch('/products/ai-data/import/', {
                     method: 'POST',
@@ -703,6 +719,13 @@
                         'X-CSRFToken': getCsrfToken()
                     }
                 });
+
+                // 清除进度模拟
+                clearInterval(progressInterval);
+
+                // 完成进度
+                progressFill.style.width = '100%';
+                progressText.textContent = '处理完成！';
 
                 const result = await response.json();
 
@@ -721,7 +744,11 @@
                 isImporting = false;
                 submitBtn.disabled = false;
                 submitBtn.textContent = '🚀 开始导入';
-                progressContainer.style.display = 'none';
+
+                // 延迟隐藏进度条，让用户看到完成状态
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                }, 2000);
             }
         }
 

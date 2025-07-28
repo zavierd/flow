@@ -277,11 +277,12 @@ LOGGING = {
 AI_FEATURES = {
     'ai_quality_detection': True,       # 启用数据质量检测
     'ai_auto_classification': False,    # 自动分类（暂未实现）
-    'ai_smart_validation': True,        # 智能验证 ✅ 已实现
+    'ai_smart_validation': False,       # 智能验证 ❌ 已禁用（性能优化）
     'ai_data_completion': True,         # 数据补全 ✅ 已实现
     'ai_real_time_feedback': False,     # 实时反馈（暂未实现）
     'ai_deepseek_integration': True,    # DeepSeek API集成 ✅ 已启用
     'ai_smart_attributes': True,        # 智能属性提取 ✅ 已启用
+    'ai_rule_learning': True,           # 规则学习系统 ✅ 新增
 }
 
 # DeepSeek API配置
@@ -328,25 +329,19 @@ JAZZMIN_SETTINGS = {
     "custom_links": {
         "products": [
             {
-                "name": "� AI数据导入",
-                "url": "/products/ai-data/import/",
-                "icon": "fas fa-robot",
-                "permissions": ["products.add_importtask"]
-            },
-            {
-                "name": "🚀 智能导入系统",
+                "name": "产品数据智能导入",
                 "url": "/products/import/",
                 "icon": "fas fa-upload",
                 "permissions": ["products.add_importtask"]
             },
             {
-                "name": "🧹 数据清理工具",
+                "name": "数据清理工具",
                 "url": "/admin/tools/data-cleaner/",
                 "icon": "fas fa-broom",
                 "permissions": ["products.delete_sku"]
             },
             {
-                "name": "🧮 价格计算器",
+                "name": "价格计算器",
                 "url": "/admin/tools/pricing-calculator/",
                 "icon": "fas fa-calculator",
                 "permissions": ["products.view_sku"]
@@ -360,11 +355,9 @@ JAZZMIN_SETTINGS = {
         {"model": "auth.user"}
     ],
 
-    # 顶部菜单配置
+    # 顶部菜单配置 - 移除不需要的链接
     "topmenu_links": [
         {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "样本册导入", "url": "/admin/products/importtask/sample-import/", "permissions": ["products.add_importtask"]},
-        {"model": "products.ImportTask"},
     ],
 
     # 应用图标配置
@@ -383,5 +376,17 @@ JAZZMIN_SETTINGS = {
         "products.ImportError": "fas fa-exclamation-triangle",
         "products.ImportTemplate": "fas fa-file-alt",
     },
+
+    # 表单布局配置 - 修复SKU详情页布局
+    "changeform_format": "horizontal_tabs",
+    "changeform_format_overrides": {
+        "products.sku": "horizontal_tabs",
+        "products.spu": "horizontal_tabs",
+        "auth.user": "collapsible",
+    },
+
+    # UI优化配置
+    "show_ui_builder": False,
+    "related_modal_active": False,
 }
 

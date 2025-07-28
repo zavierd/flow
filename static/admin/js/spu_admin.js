@@ -454,50 +454,7 @@
         }
     }
 
-    function loadCategoryAttributes(categoryId) {
-        // 根据分类加载推荐属性
-        var $suggestions = $('.attribute-suggestions');
-        if ($suggestions.length === 0) {
-            $suggestions = $('<div class="attribute-suggestions">');
-            $('.inline-group').before($suggestions);
-        }
-        
-        $suggestions.html('<div class="loading">正在加载推荐属性...</div>');
-        
-        // 模拟加载推荐属性
-        setTimeout(function() {
-            var recommendations = [
-                { name: '颜色', type: 'color' },
-                { name: '尺寸', type: 'text' },
-                { name: '材质', type: 'select' }
-            ];
-            
-            var html = '<h3>推荐属性</h3><div class="recommendation-list">';
-            recommendations.forEach(function(attr) {
-                html += `<button type="button" class="btn-recommendation" data-name="${attr.name}" data-type="${attr.type}">
-                    ${attr.name} (${attr.type})
-                </button>`;
-            });
-            html += '</div>';
-            
-            $suggestions.html(html);
-            
-            // 绑定点击事件
-            $suggestions.find('.btn-recommendation').on('click', function() {
-                var name = $(this).data('name');
-                var type = $(this).data('type');
-                addRecommendedAttribute(name, type);
-            });
-        }, 1000);
-    }
 
-    function addRecommendedAttribute(name, type) {
-        // 添加推荐属性到内联表单
-        showMessage(`已添加推荐属性：${name}`, 'success');
-        
-        // 这里可以触发内联表单的添加逻辑
-        // 具体实现需要与 SPUAttributeInline 的 JavaScript 配合
-    }
 
     function initAttributePreview() {
         // 属性配置预览

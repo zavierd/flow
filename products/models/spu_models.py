@@ -43,6 +43,7 @@ class SPU(StandardModel, CreatedByMixin, ValidationMixin):
     # 按照文档要求添加的可配置属性字段
     configurable_attributes = models.ManyToManyField(
         'Attribute',
+        blank=True,
         verbose_name="可配置属性",
         help_text="该SPU支持配置的属性，符合文档FR4.3.4要求"
     )

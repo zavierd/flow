@@ -26,7 +26,6 @@ urlpatterns = [
     # Admin专用API路由
     path('admin/attribute/<int:attribute_id>/values/', views.attribute_values_api, name='admin_attribute_values'),
     path('admin/attributes/', views.AttributeAPIView.as_view(), name='admin_attributes'),
-    path('admin/category/<int:category_id>/attributes/', views.CategoryAttributesAPIView.as_view(), name='admin_category_attributes'),
     path('admin/clear-cache/', views.clear_attribute_cache, name='admin_clear_cache'),
     
     # 动态价格计算API路由
@@ -47,10 +46,17 @@ urlpatterns = [
     # 获取SPU的尺寸模板（SKU同步用）
     path('api/spu-dimension-templates/', views.get_spu_dimension_templates, name='get_spu_dimension_templates'),
 
-    # 导入系统3.0 - 统一导入接口
-    path('import/', views.import_v3_page, name='import_v3_page'),
-    path('import/process/', views.import_v3_process, name='import_v3_process'),
-    path('import/template/download/', views.download_v3_template, name='download_v3_template'),
+    # 3.0智能导入系统 - 唯一的导入方式
+    path('import/', views.import_v3_page, name='import_page'),  # 主导入页面
+    path('import/', views.import_v3_page, name='import_v3_page'),  # 保持兼容性
+    path('import/process/', views.import_v3_process, name='import_process'),
+    path('import/process/', views.import_v3_process, name='import_v3_process'),  # 保持兼容性
+    path('import/template/download/', views.download_v3_template, name='download_template'),
+    path('import/template/download/', views.download_v3_template, name='download_v3_template'),  # 保持兼容性
+
+    # 兼容性重定向 - 将旧的导入URL重定向到3.0系统
+    path('ai-data/import/', views.ai_data_import_page, name='ai_data_import_page'),
+    path('ai-data/import-unified/', views.ai_data_import_unified, name='ai_data_import_unified'),
 
 
 

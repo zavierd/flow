@@ -2,7 +2,8 @@
 type: "agent_requested"
 ---
 
-# 开发规范总览
+# Flow项目开发规范总览
+## 版本：v2.0 | 状态：生产就绪 | 更新日期：2025-07-28
 
 Flow项目的完整开发规范体系，基于实际项目经验总结的最佳实践。
 
@@ -19,6 +20,12 @@ Flow项目的完整开发规范体系，基于实际项目经验总结的最佳�
 - **[ai_import_system.md](ai_import_system.md)** - AI数据导入系统开发规范
 - **[product_attribute_system.md](product_attribute_system.md)** - 产品属性系统开发规范
 - **[paste_import_system.md](paste_import_system.md)** - 粘贴导入系统开发规范
+
+### **新增规范（v2.0）**
+- **[sku_dynamic_config.md](sku_dynamic_config.md)** - SKU动态配置系统开发规范
+- **[admin_customization.md](admin_customization.md)** - Django Admin界面定制规范
+- **[performance_optimization.md](performance_optimization.md)** - 性能优化规范
+- **[project_status_summary.md](project_status_summary.md)** - 项目状态总结
 
 ### **工具和流程**
 - **[cursor_rules.mdc](mdc:.cursor/rules/cursor_rules.mdc)** - Cursor编辑器和规则系统的使用规范

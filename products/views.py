@@ -24,8 +24,7 @@ from .views.api_viewsets import (
 # 导入AJAX视图
 from .views.ajax_views import (
     attribute_values_api, clear_attribute_cache, sku_config_ajax,
-    get_spu_attributes_ajax, get_attribute_values_ajax, AttributeAPIView,
-    CategoryAttributesAPIView
+    get_spu_attributes_ajax, get_attribute_values_ajax, AttributeAPIView
 )
 
 # 导入导入相关视图

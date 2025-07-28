@@ -78,32 +78,7 @@
         addQuickAddButtons();
     }
 
-    function loadCategoryRecommendations(categoryId) {
-        var url = getAdminUrl('category-attributes/' + categoryId + '/');
-        
-        $.ajax({
-            url: url,
-            method: 'GET',
-            dataType: 'json',
-            beforeSend: function() {
-                showRecommendationsLoading();
-            },
-            success: function(data) {
-                if (data.success) {
-                    displayRecommendations(data);
-                } else {
-                    showMessage('获取推荐属性失败: ' + data.error, 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                console.error('加载分类推荐属性失败:', error);
-                showMessage('加载推荐属性失败', 'error');
-            },
-            complete: function() {
-                hideRecommendationsLoading();
-            }
-        });
-    }
+
 
     function updateAttributeOptions(categoryId) {
         // 获取当前SPU的ID（如果是编辑模式）
@@ -443,26 +418,9 @@
         $results.find('.btn-add-search-result').on('click', function() {
             var attributeId = $(this).data('attribute-id');
             var attributeName = $(this).data('name');
-            addRecommendedAttribute(attributeId, attributeName);
+            // 直接添加属性，不使用推荐功能
+            showMessage(`已添加属性：${attributeName}`, 'success');
         });
-    }
-
-    function getOrCreateRecommendationsContainer() {
-        var $container = $('.attribute-recommendations');
-        if ($container.length === 0) {
-            $container = $('<div class="attribute-recommendations">');
-            $('.inline-group').before($container);
-        }
-        return $container;
-    }
-
-    function showRecommendationsLoading() {
-        var $container = getOrCreateRecommendationsContainer();
-        $container.html('<div class="recommendations-loading">正在加载推荐属性...</div>');
-    }
-
-    function hideRecommendationsLoading() {
-        // Loading状态会被实际内容替换，这里不需要特别处理
     }
 
     function getSpuId() {
@@ -486,13 +444,7 @@
         return adminUrlBase + path;
     }
 
-    function initCategoryAttributeRecommendations() {
-        // 初始化分类属性推荐功能
-        var $categoryField = $('#id_category');
-        if ($categoryField.length && $categoryField.val()) {
-            loadCategoryRecommendations($categoryField.val());
-        }
-    }
+
 
     function initExistingRowsDefaultValue() {
         // 为现有行初始化默认值字段

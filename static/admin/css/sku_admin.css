@@ -1,6 +1,6 @@
-/* SKU Admin 样式 - 只保留SKU特有样式 */
+/* SKU Admin 样式 - 按照Django Admin官方文档标准 */
 
-/* 列表页样式优化 */
+/* 列表页样式 */
 .sku-admin .changelist-results {
     font-size: 13px;
 }
@@ -101,8 +101,8 @@
     text-align: center;
     min-width: 60px;
     color: white;
-    text-shadow: 0 1px 1px rgba(0,0,0,0.2);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
 }
 
 /* 状态列样式 - 按照Django Admin规范 */
@@ -146,9 +146,7 @@
 
 /* 悬停效果 */
 .status-badge:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    transition: all 0.2s ease;
+    opacity: 0.9;
 }
 
 /* 响应式设计 */
@@ -156,25 +154,10 @@
     .sku-admin .changelist-results {
         font-size: 12px;
     }
-
-    .attribute-tag {
-        font-size: 9px;
-        padding: 1px 4px;
-    }
-
-    .actions select {
-        min-width: 150px;
-    }
-
-    .actions .button {
-        margin-left: 4px;
-        padding: 4px 8px;
-        font-size: 12px;
-    }
-
+    
     .status-badge {
         font-size: 10px;
         padding: 3px 6px;
-        min-width: 40px;
+        min-width: 50px;
     }
 }

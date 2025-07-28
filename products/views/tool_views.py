@@ -117,9 +117,18 @@ def get_data_summary_api(request):
 @staff_member_required
 def clear_data_tool_view(request):
     """数据清理工具页面视图"""
+    from django.contrib.admin import site
+
     context = {
         'title': '产品数据清理工具',
         'has_permission': True,
+        'site_title': site.site_title,
+        'site_header': site.site_header,
+        'site_url': '/',
+        'has_permission': request.user.is_active and request.user.is_staff,
+        'available_apps': site.get_app_list(request),
+        'is_popup': False,
+        'is_nav_sidebar_enabled': True,
     }
     return render(request, 'admin/clear_data_tool.html', context)
 
@@ -127,130 +136,145 @@ def clear_data_tool_view(request):
 @require_POST
 @csrf_exempt
 def calculate_dynamic_price(request):
-    """动态价格计算API"""
+    """动态价格计算API - 支持SKU专属规则优先级"""
     try:
         import json
-        
+        from django.utils import timezone
+
         # 解析请求数据
         if request.content_type == 'application/json':
             data = json.loads(request.body)
         else:
             data = request.POST
-        
+
         sku_id = data.get('sku_id')
-        custom_width = data.get('width')
-        custom_height = data.get('height')
-        custom_depth = data.get('depth')
-        
+        custom_dimensions = data.get('dimensions', {})
+
         if not sku_id:
-            return JsonResponse({'error': '缺少SKU ID'}, status=400)
-        
+            return JsonResponse({'error': '缺少sku_id参数'}, status=400)
+
         # 获取SKU信息
         try:
             sku = SKU.objects.select_related('spu').get(id=sku_id)
         except SKU.DoesNotExist:
             return JsonResponse({'error': 'SKU不存在'}, status=404)
-        
-        # 基础价格
-        base_price = sku.price or Decimal('0')
-        
-        # 获取当前尺寸
-        current_dimensions = {}
-        try:
-            dimension = ProductsDimension.objects.get(sku=sku)
-            current_dimensions = {
-                'width': dimension.width,
-                'height': dimension.height,
-                'depth': dimension.depth
+
+        if not sku.spu:
+            return JsonResponse({'error': '该SKU没有关联的SPU，无法计算价格'}, status=400)
+
+        # 获取适用的加价规则（直接通过SKU ID查询）
+        from django.db.models import Q, Case, When, IntegerField
+
+        # 查询SKU专属规则和SPU通用规则
+        applicable_rules = ProductsPricingRule.objects.filter(
+            Q(sku_id=sku.id) |  # SKU专属规则（通过sku_id直接匹配）
+            Q(spu_id=sku.spu.id, sku_id__isnull=True),  # SPU通用规则
+            is_active=True
+        ).order_by(
+            Case(
+                When(sku_id__isnull=False, then=0),  # SKU专属规则优先
+                default=1,  # SPU通用规则其次
+                output_field=IntegerField()
+            ),
+            'rule_type',
+            'threshold_value'
+        )
+
+        # 生成优化的产品名称（去除重复的等级标识）
+        from product_library.views import _generate_detailed_sku_name
+        optimized_sku_name = _generate_detailed_sku_name(sku)
+
+        if not applicable_rules.exists():
+            return JsonResponse({
+                'sku_id': sku_id,
+                'sku_name': optimized_sku_name,
+                'base_price': float(sku.price),
+                'total_price': float(sku.price),
+                'pricing_details': [],
+                'calculation_summary': {
+                    'total_increment': 0.0,
+                    'applied_rules_count': 0,
+                    'calculation_time': timezone.now().isoformat(),
+                    'message': '无适用的加价规则'
+                }
+            })
+
+        # 获取SKU的标准尺寸
+        sku_dimensions = {}
+        for dimension in sku.dimensions.all():
+            sku_dimensions[dimension.dimension_type] = {
+                'standard_value': float(dimension.standard_value),
+                'unit': dimension.unit
             }
-        except ProductsDimension.DoesNotExist:
-            # 如果没有尺寸信息，使用默认值
-            current_dimensions = {
-                'width': Decimal('30'),
-                'height': Decimal('72'),
-                'depth': Decimal('35')
-            }
-        
-        # 计算尺寸差异
-        width_diff = Decimal('0')
-        height_diff = Decimal('0')
-        depth_diff = Decimal('0')
-        
-        if custom_width:
-            width_diff = Decimal(str(custom_width)) - current_dimensions['width']
-        if custom_height:
-            height_diff = Decimal(str(custom_height)) - current_dimensions['height']
-        if custom_depth:
-            depth_diff = Decimal(str(custom_depth)) - current_dimensions['depth']
-        
-        # 应用加价规则
-        total_adjustment = Decimal('0')
-        applied_rules = []
-        
-        if sku.spu:
-            pricing_rules = ProductsPricingRule.objects.filter(
-                spu=sku.spu,
-                is_active=True
-            ).order_by('priority')
-            
-            for rule in pricing_rules:
-                adjustment = Decimal('0')
-                
-                if rule.rule_type == 'dimension':
-                    # 尺寸相关的加价规则
-                    if rule.calculation_method == 'per_cm':
-                        # 按厘米计算
-                        if 'width' in rule.name.lower() and width_diff > 0:
-                            adjustment = width_diff * rule.value
-                        elif 'height' in rule.name.lower() and height_diff > 0:
-                            adjustment = height_diff * rule.value
-                        elif 'depth' in rule.name.lower() and depth_diff > 0:
-                            adjustment = depth_diff * rule.value
-                    
-                    elif rule.calculation_method == 'percentage':
-                        # 按百分比计算
-                        if width_diff > 0 or height_diff > 0 or depth_diff > 0:
-                            adjustment = base_price * (rule.value / 100)
-                
-                elif rule.rule_type == 'fixed':
-                    # 固定加价
-                    adjustment = rule.value
-                
-                if adjustment > 0:
-                    total_adjustment += adjustment
-                    applied_rules.append({
-                        'name': rule.name,
-                        'type': rule.rule_type,
-                        'method': rule.calculation_method,
-                        'value': float(rule.value),
-                        'adjustment': float(adjustment)
+
+        # 计算价格
+        total_increment = Decimal('0')
+        pricing_details = []
+        used_rule_types = set()  # 跟踪已使用的规则类型，避免重复应用
+
+        for rule in applicable_rules:
+            # 如果该规则类型已经被更高优先级的规则处理过，跳过
+            if rule.rule_type in used_rule_types:
+                continue
+
+            # 获取对应维度的自定义值和标准值
+            custom_value = custom_dimensions.get(rule.rule_type)
+            standard_dimension = sku_dimensions.get(rule.rule_type)
+
+            if custom_value is None or standard_dimension is None:
+                continue
+
+            custom_value = Decimal(str(custom_value))
+            threshold_value = rule.threshold_value
+
+            # 计算超出值
+            if custom_value > threshold_value:
+                excess_value = custom_value - threshold_value
+                increment = rule.calculate_increment(excess_value)
+
+                if increment > 0:
+                    total_increment += increment
+                    pricing_details.append({
+                        'rule_id': rule.id,
+                        'rule_name': rule.name,
+                        'rule_type': rule.get_rule_type_display(),
+                        'rule_scope': rule.rule_scope,  # 使用模型的rule_scope属性
+                        'priority': rule.priority,  # 使用模型的priority属性
+                        'threshold_value': float(threshold_value),
+                        'custom_value': float(custom_value),
+                        'excess_value': float(excess_value),
+                        'unit': standard_dimension['unit'],
+                        'calculation_method': rule.get_calculation_method_display(),
+                        'price_increment': float(rule.price_increment),
+                        'calculated_increment': float(increment),
+                        'unit_increment': float(rule.unit_increment)
                     })
-        
+
+                    # 标记该规则类型已被处理
+                    used_rule_types.add(rule.rule_type)
+
         # 计算最终价格
-        final_price = base_price + total_adjustment
-        
+        base_price = sku.price
+        total_price = base_price + total_increment
+
         return JsonResponse({
-            'success': True,
             'sku_id': sku_id,
+            'sku_name': optimized_sku_name,
+            'sku_code': sku.code,
+            'spu_name': sku.spu.name,
             'base_price': float(base_price),
-            'total_adjustment': float(total_adjustment),
-            'final_price': float(final_price),
-            'current_dimensions': {
-                'width': float(current_dimensions['width']),
-                'height': float(current_dimensions['height']),
-                'depth': float(current_dimensions['depth'])
-            },
-            'custom_dimensions': {
-                'width': float(custom_width) if custom_width else None,
-                'height': float(custom_height) if custom_height else None,
-                'depth': float(custom_depth) if custom_depth else None
-            },
-            'dimension_differences': {
-                'width': float(width_diff),
-                'height': float(height_diff),
-                'depth': float(depth_diff)
-            },
-            'applied_rules': applied_rules
+            'total_price': float(total_price),
+            'pricing_details': pricing_details,
+            'calculation_summary': {
+                'total_increment': float(total_increment),
+                'applied_rules_count': len(pricing_details),
+                'calculation_time': timezone.now().isoformat(),
+                'rule_priority_info': {
+                    'sku_specific_rules': len([r for r in applicable_rules if r.sku]),
+                    'spu_general_rules': len([r for r in applicable_rules if not r.sku]),
+                    'total_available_rules': applicable_rules.count()
+                }
+            }
         })
         
     except Exception as e:
@@ -266,28 +290,31 @@ def get_sku_dimensions(request, sku_id):
     """获取SKU尺寸信息"""
     try:
         sku = SKU.objects.get(id=sku_id)
-        
+
         # 获取尺寸信息
-        dimensions = {}
-        try:
-            dimension = ProductsDimension.objects.get(sku=sku)
-            dimensions = {
-                'width': float(dimension.width) if dimension.width else None,
-                'height': float(dimension.height) if dimension.height else None,
-                'depth': float(dimension.depth) if dimension.depth else None,
-                'unit': dimension.unit,
-                'volume': float(dimension.volume) if dimension.volume else None,
-                'weight': float(dimension.weight) if dimension.weight else None
-            }
-        except ProductsDimension.DoesNotExist:
-            dimensions = {
-                'width': None,
-                'height': None,
-                'depth': None,
-                'unit': 'cm',
-                'volume': None,
-                'weight': None
-            }
+        dimensions = {
+            'width': None,
+            'height': None,
+            'depth': None,
+            'unit': 'cm',
+            'volume': None,
+            'weight': None
+        }
+
+        # 获取SKU的所有尺寸信息
+        dimension_objects = ProductsDimension.objects.filter(sku=sku)
+        for dim in dimension_objects:
+            if dim.dimension_type == 'width':
+                dimensions['width'] = float(dim.standard_value)
+                dimensions['unit'] = dim.get_display_unit()
+            elif dim.dimension_type == 'height':
+                dimensions['height'] = float(dim.standard_value)
+            elif dim.dimension_type == 'depth':
+                dimensions['depth'] = float(dim.standard_value)
+            elif dim.dimension_type == 'volume':
+                dimensions['volume'] = float(dim.standard_value)
+            elif dim.dimension_type == 'weight':
+                dimensions['weight'] = float(dim.standard_value)
         
         return JsonResponse({
             'success': True,

@@ -16,14 +16,13 @@ from .api_viewsets import (
 # 导入AJAX视图
 from .ajax_views import (
     attribute_values_api, clear_attribute_cache, sku_config_ajax,
-    get_spu_attributes_ajax, get_attribute_values_ajax, AttributeAPIView,
-    CategoryAttributesAPIView
+    get_spu_attributes_ajax, get_attribute_values_ajax, AttributeAPIView
 )
 
-# 导入导入相关视图
+# 导入3.0智能导入系统和AI数据导入
 from .import_views import (
-    ai_data_import_page, ai_data_import_unified, import_ai_data,
-    import_v3_page, import_v3_process, download_v3_template
+    import_v3_page, import_v3_process, download_v3_template,
+    ai_data_import_page, ai_data_import_unified, import_ai_data
 )
 
 # 导入工具视图
@@ -61,11 +60,10 @@ __all__ = [
     # AJAX Views
     'attribute_values_api', 'clear_attribute_cache', 'sku_config_ajax',
     'get_spu_attributes_ajax', 'get_attribute_values_ajax', 'AttributeAPIView',
-    'CategoryAttributesAPIView',
     
-    # Import Views
-    'ai_data_import_page', 'ai_data_import_unified', 'import_ai_data',
+    # 3.0智能导入系统（唯一的导入方式）
     'import_v3_page', 'import_v3_process', 'download_v3_template',
+    'ai_data_import_page', 'ai_data_import_unified',  # 兼容性重定向
     
     # Tool Views
     'clear_product_data_api', 'get_data_summary_api', 'clear_data_tool_view',

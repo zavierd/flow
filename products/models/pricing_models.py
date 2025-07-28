@@ -233,16 +233,17 @@ class ProductsPricingRule(BaseModel, CreatedByMixin):
     def get_applicable_rules(cls, sku, dimension_type=None):
         """
         获取适用于指定SKU的规则，按优先级排序
-        
+
         Args:
             sku (SKU): SKU实例
             dimension_type (str): 可选，筛选特定维度类型的规则
-            
+
         Returns:
             QuerySet: 适用的规则，按优先级排序（SKU专属 > SPU通用）
         """
         from django.db.models import Q, Case, When, IntegerField
-        
+        from django.utils import timezone
+
         rules_query = cls.objects.filter(
             Q(spu=sku.spu) &  # 属于同一个SPU
             Q(Q(sku__isnull=True) | Q(sku=sku)) &  # SPU通用规则或SKU专属规则

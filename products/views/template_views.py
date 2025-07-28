@@ -194,16 +194,28 @@ def get_spu_dimension_templates(request):
         
         templates_data = []
         for template in templates:
-            templates_data.append({
+            # 根据dimension_type获取对应的默认值
+            default_value = float(template.default_value) if template.default_value else None
+
+            template_data = {
                 'id': template.id,
                 'name': template.name,
                 'description': template.description,
-                'default_width': float(template.default_width) if template.default_width else None,
-                'default_height': float(template.default_height) if template.default_height else None,
-                'default_depth': float(template.default_depth) if template.default_depth else None,
+                'dimension_type': template.dimension_type,
+                'default_value': default_value,
                 'unit': template.unit,
-                'category': template.category.name if template.category else None
-            })
+                'spu': template.spu.name if template.spu else None
+            }
+
+            # 为了向后兼容，根据dimension_type设置对应的字段
+            if template.dimension_type == 'width':
+                template_data['default_width'] = default_value
+            elif template.dimension_type == 'height':
+                template_data['default_height'] = default_value
+            elif template.dimension_type == 'depth':
+                template_data['default_depth'] = default_value
+
+            templates_data.append(template_data)
         
         return JsonResponse({
             'success': True,

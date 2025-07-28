@@ -12,6 +12,7 @@ from difflib import SequenceMatcher
 
 from .base_ai_service import BaseAIService
 from .deepseek_service import DeepSeekService
+from .rule_learning_service import RuleLearningService
 from products.utils.ai_feature_flags import AIFeatureFlags
 from products.models import Attribute, AttributeValue
 import logging
@@ -26,6 +27,7 @@ class SmartAttributesService(BaseAIService):
         super().__init__()
         self.config = getattr(settings, 'SMART_ATTRIBUTES_CONFIG', {})
         self.deepseek_service = None
+        self.rule_learning_service = RuleLearningService()
 
         # 初始化DeepSeek服务（如果启用）
         if self.config.get('enable_ai_fallback', True):
@@ -51,34 +53,41 @@ class SmartAttributesService(BaseAIService):
             }
 
     def _process_impl(self, data: Dict[str, Any]) -> Dict[str, Any]:
-        """智能属性提取主流程"""
+        """智能属性提取主流程 - 优化版本"""
         try:
             # 第一层：规则引擎提取
             rule_attributes = self._extract_by_rules(data)
 
-            # 第二层：AI增强提取（如果启用且需要AI增强）
+            # 检查是否需要AI学习新规则
+            missing_attributes = self._identify_missing_attributes(rule_attributes, data)
+
             ai_attributes = []
-            should_use_ai = (
-                self.config.get('enable_ai_fallback', True) and
-                self.deepseek_service and
-                (len(rule_attributes) < 5 or  # 规则提取的属性少于5个
-                 self._is_complex_product(data))  # 或者是复杂产品
-            )
+            learned_rules = []
 
-            if should_use_ai:
+            # 只有在有缺失属性时才使用AI
+            if missing_attributes and self.rule_learning_service.is_enabled():
+                # 尝试使用AI学习新规则
+                learning_result = self.rule_learning_service.learn_attributes_from_ai(
+                    data, missing_attributes
+                )
 
-                ai_result = self.deepseek_service.extract_attributes(data)
-                if ai_result.get('success'):
-                    ai_attributes = ai_result.get('attributes', [])
+                if learning_result.get('success'):
+                    learned_rules = learning_result.get('rules', [])
 
-            # 第三层：数据补全（如果启用）
+                    # 使用学习到的规则重新提取属性
+                    learned_attributes = self._apply_learned_rules(learned_rules, data)
+                    ai_attributes.extend(learned_attributes)
+
+                    logger.info(f"AI学习规则成功，提取到 {len(learned_attributes)} 个属性")
+
+            # 第二层：数据补全（如果启用）
             completion_attributes = []
             if AIFeatureFlags.is_enabled('ai_data_completion'):
                 completion_attributes = self._complete_missing_data(
                     rule_attributes + ai_attributes, data
                 )
 
-            # 第四层：属性匹配与去重
+            # 第三层：属性匹配与去重
             all_attributes = rule_attributes + ai_attributes + completion_attributes
             final_attributes = self._match_and_deduplicate(all_attributes, data)
 
@@ -87,8 +96,10 @@ class SmartAttributesService(BaseAIService):
                 'attributes': final_attributes,
                 'rule_count': len(rule_attributes),
                 'ai_count': len(ai_attributes),
+                'learned_rules_count': len(learned_rules),
                 'final_count': len(final_attributes),
-                'processing_method': 'hybrid' if ai_attributes else 'rules_only'
+                'processing_method': 'learned_rules' if learned_rules else ('rules_only' if not ai_attributes else 'hybrid'),
+                'missing_attributes': missing_attributes
             }
 
         except Exception as e:
@@ -121,6 +132,109 @@ class SmartAttributesService(BaseAIService):
             attributes.extend(series_attributes)
 
         return attributes
+
+    def _identify_missing_attributes(self, extracted_attributes: List[Dict[str, Any]], data: Dict[str, Any]) -> List[str]:
+        """识别缺失的重要属性"""
+        # 定义重要属性列表
+        important_attributes = [
+            '柜体类型', '门板方向', '材质', '颜色', '功能特征',
+            '设计风格', '安装方式', '产品系列'
+        ]
+
+        # 获取已提取的属性名称
+        extracted_names = {attr.get('name', '') for attr in extracted_attributes}
+
+        # 找出缺失的重要属性
+        missing = []
+        for attr_name in important_attributes:
+            if attr_name not in extracted_names:
+                # 检查是否可能从数据中提取
+                if self._can_extract_attribute(attr_name, data):
+                    missing.append(attr_name)
+
+        return missing
+
+    def _can_extract_attribute(self, attr_name: str, data: Dict[str, Any]) -> bool:
+        """判断是否可能从数据中提取指定属性"""
+        code = data.get('code', '').lower()
+        description = data.get('description', '').lower()
+
+        # 基于关键词判断是否可能提取
+        extraction_hints = {
+            '柜体类型': ['柜', '地柜', '吊柜', '高柜'],
+            '门板方向': ['左', '右', '开', '门'],
+            '材质': ['木', '板', '实木', '多层'],
+            '颜色': ['色', '白', '黑', '原木'],
+            '功能特征': ['抽屉', '拉篮', '转角'],
+            '设计风格': ['现代', '古典', '欧式'],
+            '安装方式': ['吊装', '落地', '嵌入'],
+            '产品系列': ['系列']
+        }
+
+        hints = extraction_hints.get(attr_name, [])
+        for hint in hints:
+            if hint in code or hint in description:
+                return True
+
+        return False
+
+    def _apply_learned_rules(self, rules: List[Dict[str, Any]], data: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """应用学习到的规则提取属性"""
+        attributes = []
+
+        for rule in rules:
+            try:
+                attr_name = rule.get('attribute_name', '')
+                method = rule.get('extraction_method', '')
+                pattern = rule.get('pattern', '')
+                confidence = rule.get('confidence', 0.5)
+
+                if method == 'regex':
+                    value = self._extract_by_regex(pattern, data)
+                elif method == 'keyword':
+                    value = self._extract_by_keyword(pattern, data)
+                elif method == 'calculation':
+                    value = self._extract_by_calculation(pattern, data)
+                else:
+                    continue
+
+                if value:
+                    attributes.append({
+                        'name': attr_name,
+                        'value': value,
+                        'confidence': confidence,
+                        'source': 'learned_rule'
+                    })
+
+            except Exception as e:
+                logger.warning(f"应用学习规则失败: {e}")
+                continue
+
+        return attributes
+
+    def _extract_by_regex(self, pattern: str, data: Dict[str, Any]) -> Optional[str]:
+        """使用正则表达式提取"""
+        text = f"{data.get('code', '')} {data.get('description', '')}"
+        match = re.search(pattern, text, re.IGNORECASE)
+        return match.group(1) if match and match.groups() else match.group(0) if match else None
+
+    def _extract_by_keyword(self, keywords: str, data: Dict[str, Any]) -> Optional[str]:
+        """使用关键词提取"""
+        text = f"{data.get('code', '')} {data.get('description', '')}".lower()
+        keyword_list = keywords.split(',')
+
+        for keyword in keyword_list:
+            keyword = keyword.strip()
+            if keyword in text:
+                return keyword
+
+        return None
+
+    def _extract_by_calculation(self, formula: str, data: Dict[str, Any]) -> Optional[str]:
+        """使用计算公式提取"""
+        # 这里可以实现简单的计算逻辑
+        # 例如：根据尺寸计算体积、根据编码计算类型等
+        return None
 
     def _extract_from_code(self, code: str) -> List[Dict[str, Any]]:
         """从产品编码提取属性"""

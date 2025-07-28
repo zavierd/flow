@@ -184,6 +184,13 @@ class SKU(StandardModel, CreatedByMixin, PriceMixin, StockMixin, AttributeConfig
     def __str__(self):
         return self.name
 
+    def get_display_name(self):
+        """
+        获取优化的显示名称，去除英文部分并添加关键属性
+        """
+        from product_library.views import _generate_detailed_sku_name
+        return _generate_detailed_sku_name(self)
+
     def clean(self):
         """数据验证"""
         super().clean()

@@ -77,7 +77,6 @@ def clear_attribute_cache(request):
         # 获取所有属性相关的缓存键
         cache_patterns = [
             'attributes_api_*',
-            'category_attributes_recommendations_*',
             'attribute_values_*'
         ]
         
@@ -139,16 +138,15 @@ def sku_config_ajax(request, sku_id):
         
         # 获取尺寸信息
         dimensions = {}
-        try:
-            dimension = ProductsDimension.objects.get(sku=sku)
-            dimensions = {
-                'width': float(dimension.width) if dimension.width else None,
-                'height': float(dimension.height) if dimension.height else None,
-                'depth': float(dimension.depth) if dimension.depth else None,
-                'unit': dimension.unit
-            }
-        except ProductsDimension.DoesNotExist:
-            pass
+        dimension_objects = ProductsDimension.objects.filter(sku=sku)
+        for dim in dimension_objects:
+            if dim.dimension_type == 'width':
+                dimensions['width'] = float(dim.standard_value)
+                dimensions['unit'] = dim.get_display_unit()
+            elif dim.dimension_type == 'height':
+                dimensions['height'] = float(dim.standard_value)
+            elif dim.dimension_type == 'depth':
+                dimensions['depth'] = float(dim.standard_value)
         
         # 获取加价规则
         pricing_rules = []
@@ -388,99 +386,6 @@ class AttributeAPIView(BaseAPIView):
             return JsonResponse({'error': '获取属性列表失败'}, status=500)
 
 
-class CategoryAttributesAPIView(BaseAPIView):
-    """分类属性推荐 API"""
 
-    @method_decorator(staff_member_required)
-    @method_decorator(csrf_exempt)
-    def dispatch(self, request, *args, **kwargs):
-        return super().dispatch(request, *args, **kwargs)
 
-    def get(self, request, category_id):
-        """获取特定分类的推荐属性"""
-        try:
-            # 构建缓存键
-            cache_key = f"category_attributes_recommendations_{category_id}"
-            cached_result = cache.get(cache_key)
-            if cached_result:
-                return JsonResponse(cached_result)
 
-            try:
-                from products.models import Category
-                category = Category.objects.get(id=category_id, is_active=True)
-            except Category.DoesNotExist:
-                return JsonResponse({
-                    'success': False,
-                    'error': '分类不存在或已禁用'
-                }, status=404)
-
-            # 获取该分类下产品常用的属性
-            # 通过分析该分类下的SKU使用的属性来推荐
-            from django.db.models import Count
-
-            # 获取该分类下的所有SKU使用的属性，按使用频率排序
-            attribute_usage = Attribute.objects.filter(
-                sku_attribute_values__sku__spu__category=category,
-                is_active=True
-            ).annotate(
-                usage_count=Count('sku_attribute_values', distinct=True),
-                sku_count=Count('sku_attribute_values__sku', distinct=True)
-            ).filter(
-                usage_count__gt=0
-            ).order_by('-usage_count', 'name')[:20]  # 限制返回前20个
-
-            # 构建推荐属性数据
-            recommended_attributes = []
-            for attr in attribute_usage:
-                # 获取该属性在此分类下的常用值
-                common_values = AttributeValue.objects.filter(
-                    attribute=attr,
-                    sku_attribute_values__sku__spu__category=category,
-                    is_active=True
-                ).annotate(
-                    usage_count=Count('sku_attribute_values')
-                ).order_by('-usage_count')[:10]  # 前10个常用值
-
-                values_data = [
-                    {
-                        'id': val.id,
-                        'value': val.value,
-                        'display_name': val.display_name,
-                        'usage_count': val.usage_count
-                    }
-                    for val in common_values
-                ]
-
-                recommended_attributes.append({
-                    'id': attr.id,
-                    'name': attr.name,
-                    'code': attr.code,
-                    'type': attr.type,
-                    'usage_count': attr.usage_count,
-                    'sku_count': attr.sku_count,
-                    'is_filterable': attr.is_filterable,
-                    'common_values': values_data
-                })
-
-            result = {
-                'success': True,
-                'category': {
-                    'id': category.id,
-                    'name': category.name,
-                    'code': category.code
-                },
-                'recommended_attributes': recommended_attributes,
-                'total_count': len(recommended_attributes)
-            }
-
-            # 缓存结果
-            cache.set(cache_key, result, 600)  # 缓存10分钟
-
-            return JsonResponse(result)
-
-        except Exception as e:
-            logger.error(f"获取分类属性推荐失败: {e}")
-            return JsonResponse({
-                'success': False,
-                'error': '获取推荐属性失败'
-            }, status=500)

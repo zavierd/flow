@@ -160,7 +160,7 @@ class ImportTaskAdmin(admin.ModelAdmin):
         return True
 
 
-@admin.register(ImportError)
+# @admin.register(ImportError)  # 取消注册，合并到导入列表中
 class ImportErrorAdmin(admin.ModelAdmin):
     """导入错误管理"""
     
@@ -218,7 +218,7 @@ class ImportErrorAdmin(admin.ModelAdmin):
         return True
 
 
-@admin.register(ImportTemplate)
+# @admin.register(ImportTemplate)  # 取消注册，合并到导入列表中
 class ImportTemplateAdmin(admin.ModelAdmin):
     """导入模板管理"""
     

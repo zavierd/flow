@@ -222,11 +222,10 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
 
     # 按照django-jazzmin v3.0.1要求的表单模板配置
     jazzmin_form_tabs = [
-        ("基本信息", ["name", "code", "description", "category", "brand"]),
-        ("可配置属性", ["is_configurable", "configurable_attributes"]),
-        ("详细信息", ["english_name", "series", "type_code"]),
-        ("状态", ["is_active", "created_by"]),
-        ("配置说明", ["configuration_description"])
+        ("基本信息", ["name", "code", "category", "brand"]),
+        ("可配置属性", ["configurable_attributes"]),
+        ("详细信息", ["specifications", "usage_scenario"]),
+        ("状态", ["is_active", "created_by"])
     ]
 
     class Media:
@@ -245,7 +244,7 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
             'description': 'FR4.3.4: 选择此SPU支持的可配置属性，使用左右穿梭选择框'
         }),
         ('详细信息', {
-            'fields': ('description', 'specifications', 'usage_scenario'),
+            'fields': ('specifications', 'usage_scenario'),
             'classes': ('collapse',),
             'description': '产品的详细描述和规格说明，用于指导SKU创建'
         }),
@@ -406,27 +405,21 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
         urls = super().get_urls()
         custom_urls = [
             path('attribute-api/', self.admin_site.admin_view(self.attribute_api_view), name='products_spu_attribute_api'),
-            path('category-attributes/<int:category_id>/', self.admin_site.admin_view(self.category_attributes_view), name='products_spu_category_attributes'),
             path('attribute-values/<int:attribute_id>/', self.admin_site.admin_view(self.attribute_values_view), name='products_spu_attribute_values'),
             path('clear-cache/', self.admin_site.admin_view(self.clear_cache_view), name='products_spu_clear_cache'),
         ]
         return custom_urls + urls
-    
+
     def attribute_api_view(self, request):
         """属性 API 代理视图"""
         from ..views import AttributeAPIView
         return AttributeAPIView.as_view()(request)
-    
-    def category_attributes_view(self, request, category_id):
-        """分类属性推荐 API 代理视图"""
-        from ..views import CategoryAttributesAPIView
-        return CategoryAttributesAPIView.as_view()(request, category_id)
-    
+
     def attribute_values_view(self, request, attribute_id):
         """属性值 API 代理视图"""
         from ..views import attribute_values_api
         return attribute_values_api(request, attribute_id)
-    
+
     def clear_cache_view(self, request):
         """清除缓存 API 代理视图"""
         from ..views import clear_attribute_cache
