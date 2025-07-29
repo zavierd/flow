@@ -1,0 +1,305 @@
+{% load menu_tags %}
+
+<!-- 动态菜单渲染模板 - 支持权限控制 -->
+<nav class="dynamic-menu" data-permission-type="{{ permission_type|default:'view' }}">
+    {% if menu_tree %}
+        <ul class="menu-list">
+            {% for menu in menu_tree %}
+                <li class="menu-item level-{{ menu.level }} {{ menu.css_class_string }}"
+                    data-menu-id="{{ menu.id }}"
+                    data-menu-code="{{ menu.code }}"
+                    {% for attr, value in menu.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+                    <a href="{% if menu.url %}{{ menu.url }}{% else %}#{% endif %}"
+                       class="menu-link {% if menu.children %}has-children{% endif %}{% if menu.is_current %} active{% endif %}"
+                       {% if menu.is_external %}target="{{ menu.target }}"{% endif %}
+                       title="{{ menu.name }} ({{ menu.current_permission_type }}权限)">
+                        {% if menu.icon %}
+                            <i class="{{ menu.icon }} menu-icon"></i>
+                        {% endif %}
+                        <span class="menu-text">{{ menu.name }}</span>
+                        {% if menu.children %}
+                            <i class="fas fa-chevron-down menu-arrow"></i>
+                        {% endif %}
+                        {% if menu.permission_sources %}
+                            <span class="permission-indicator" title="权限来源: {{ menu.permission_sources|join:', ' }}">
+                                <i class="fas fa-shield-alt"></i>
+                            </span>
+                        {% endif %}
+                    </a>
+                    
+                    {% if menu.children %}
+                        <ul class="submenu">
+                            {% for child in menu.children %}
+                                <li class="menu-item level-{{ child.level }}" data-menu-id="{{ child.id }}" data-menu-code="{{ child.code }}">
+                                    <a href="{% if child.url %}{{ child.url }}{% else %}#{% endif %}" 
+                                       class="menu-link"
+                                       {% if child.is_external %}target="{{ child.target }}"{% endif %}
+                                       title="{{ child.name }}">
+                                        {% if child.icon %}
+                                            <i class="{{ child.icon }} menu-icon"></i>
+                                        {% endif %}
+                                        <span class="menu-text">{{ child.name }}</span>
+                                    </a>
+                                    
+                                    {% if child.children %}
+                                        <ul class="submenu">
+                                            {% for grandchild in child.children %}
+                                                <li class="menu-item level-{{ grandchild.level }}" data-menu-id="{{ grandchild.id }}" data-menu-code="{{ grandchild.code }}">
+                                                    <a href="{% if grandchild.url %}{{ grandchild.url }}{% else %}#{% endif %}" 
+                                                       class="menu-link"
+                                                       {% if grandchild.is_external %}target="{{ grandchild.target }}"{% endif %}
+                                                       title="{{ grandchild.name }}">
+                                                        {% if grandchild.icon %}
+                                                            <i class="{{ grandchild.icon }} menu-icon"></i>
+                                                        {% endif %}
+                                                        <span class="menu-text">{{ grandchild.name }}</span>
+                                                    </a>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="no-menu-message">
+            <i class="fas fa-info-circle"></i>
+            <span>暂无可用菜单</span>
+        </div>
+    {% endif %}
+</nav>
+
+<style>
+/* 动态菜单样式 */
+.dynamic-menu {
+    width: 100%;
+}
+
+.menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.menu-item {
+    position: relative;
+    margin-bottom: 2px;
+}
+
+.menu-link {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    color: #333;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.menu-link:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.menu-link.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.menu-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+.menu-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.menu-arrow {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.menu-item.open .menu-arrow {
+    transform: rotate(180deg);
+}
+
+/* 子菜单样式 */
+.submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    margin-left: 20px;
+    border-left: 2px solid #e9ecef;
+    display: none;
+}
+
+.menu-item.open > .submenu {
+    display: block;
+}
+
+.submenu .menu-link {
+    padding: 8px 15px;
+    font-size: 13px;
+}
+
+.submenu .menu-icon {
+    width: 16px;
+    font-size: 12px;
+}
+
+/* 层级样式 */
+.menu-item.level-0 > .menu-link {
+    font-weight: 600;
+    background-color: #f8f9fa;
+}
+
+.menu-item.level-1 > .menu-link {
+    padding-left: 25px;
+}
+
+.menu-item.level-2 > .menu-link {
+    padding-left: 35px;
+    font-size: 12px;
+}
+
+/* 无菜单消息 */
+.no-menu-message {
+    text-align: center;
+    padding: 20px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.no-menu-message i {
+    margin-right: 5px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .menu-link {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    
+    .submenu {
+        margin-left: 15px;
+    }
+    
+    .menu-item.level-1 > .menu-link {
+        padding-left: 20px;
+    }
+    
+    .menu-item.level-2 > .menu-link {
+        padding-left: 30px;
+        font-size: 11px;
+    }
+}
+
+/* 动画效果 */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.submenu {
+    animation: slideDown 0.3s ease;
+}
+</style>
+
+<script>
+// 菜单交互功能
+document.addEventListener('DOMContentLoaded', function() {
+    initDynamicMenu();
+});
+
+function initDynamicMenu() {
+    // 处理有子菜单的项目
+    const menuItems = document.querySelectorAll('.menu-link.has-children');
+    
+    menuItems.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const menuItem = this.closest('.menu-item');
+            const submenu = menuItem.querySelector('.submenu');
+            
+            if (submenu) {
+                // 切换子菜单显示状态
+                menuItem.classList.toggle('open');
+                
+                // 关闭其他同级菜单
+                const siblings = menuItem.parentNode.children;
+                for (let sibling of siblings) {
+                    if (sibling !== menuItem && sibling.classList.contains('menu-item')) {
+                        sibling.classList.remove('open');
+                    }
+                }
+            }
+        });
+    });
+    
+    // 标记当前激活的菜单
+    markActiveMenu();
+}
+
+function markActiveMenu() {
+    const currentPath = window.location.pathname;
+    const menuLinks = document.querySelectorAll('.menu-link');
+    
+    let activeLink = null;
+    let maxMatchLength = 0;
+    
+    // 找到最匹配的菜单项
+    menuLinks.forEach(function(link) {
+        const href = link.getAttribute('href');
+        if (href && href !== '#' && currentPath.startsWith(href)) {
+            if (href.length > maxMatchLength) {
+                maxMatchLength = href.length;
+                activeLink = link;
+            }
+        }
+    });
+    
+    // 标记激活状态
+    if (activeLink) {
+        activeLink.classList.add('active');
+        
+        // 展开父菜单
+        let parent = activeLink.closest('.menu-item');
+        while (parent) {
+            parent.classList.add('open');
+            parent = parent.parentNode.closest('.menu-item');
+        }
+    }
+}
+
+// 清除菜单缓存
+function clearMenuCache() {
+    fetch('/admin/menus/clear-cache/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    }).then(function(response) {
+        if (response.ok) {
+            location.reload();
+        }
+    });
+}
+</script>

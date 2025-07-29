@@ -1,0 +1,236 @@
+/* 菜单管理Admin自定义样式 */
+
+/* 树形结构样式优化 */
+.djn-tree-list .djn-tree-item {
+    border-left: 3px solid #007bff;
+    margin-bottom: 5px;
+    padding: 8px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+}
+
+.djn-tree-list .djn-tree-item:hover {
+    background-color: #e9ecef;
+    transition: background-color 0.2s ease;
+}
+
+/* 菜单图标显示 */
+.menu-icon {
+    display: inline-block;
+    width: 20px;
+    text-align: center;
+    margin-right: 8px;
+}
+
+/* 链接类型标识 */
+.link-type-external {
+    color: #28a745;
+}
+
+.link-type-internal {
+    color: #007bff;
+}
+
+/* 权限状态显示 */
+.permission-status {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.permission-status.allowed {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.permission-status.denied {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* 菜单层级显示 */
+.menu-level {
+    display: inline-block;
+    padding: 1px 5px;
+    background-color: #6c757d;
+    color: white;
+    border-radius: 2px;
+    font-size: 10px;
+    margin-left: 5px;
+}
+
+/* 子菜单计数 */
+.children-count {
+    background-color: #17a2b8;
+    color: white;
+    padding: 1px 5px;
+    border-radius: 10px;
+    font-size: 11px;
+    margin-left: 5px;
+}
+
+/* 权限计数 */
+.permissions-count {
+    background-color: #ffc107;
+    color: #212529;
+    padding: 1px 5px;
+    border-radius: 10px;
+    font-size: 11px;
+    margin-left: 5px;
+}
+
+/* 表单字段组样式 */
+.fieldset {
+    margin-bottom: 20px;
+}
+
+.fieldset h2 {
+    background-color: #f8f9fa;
+    padding: 10px 15px;
+    margin: 0 0 15px 0;
+    border-left: 4px solid #007bff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* 多选字段样式 */
+.filter-horizontal {
+    margin: 10px 0;
+}
+
+.filter-horizontal .selector {
+    width: 100%;
+}
+
+.filter-horizontal .selector select {
+    width: 100%;
+    height: 200px;
+}
+
+/* 操作按钮样式 */
+.menu-actions {
+    margin: 15px 0;
+}
+
+.menu-actions .btn {
+    margin-right: 10px;
+    margin-bottom: 5px;
+}
+
+/* 菜单预览样式 */
+.menu-preview {
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+    padding: 15px;
+    margin: 15px 0;
+}
+
+.menu-preview .menu-item {
+    padding: 8px 12px;
+    margin: 5px 0;
+    border-left: 3px solid #007bff;
+    background-color: #f8f9fa;
+    border-radius: 3px;
+}
+
+.menu-preview .menu-item.level-1 {
+    margin-left: 20px;
+    border-left-color: #28a745;
+}
+
+.menu-preview .menu-item.level-2 {
+    margin-left: 40px;
+    border-left-color: #ffc107;
+}
+
+/* 权限检查结果样式 */
+.permission-check-result {
+    margin: 20px 0;
+}
+
+.permission-issue {
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 4px;
+}
+
+.permission-issue.error {
+    background-color: #f8d7da;
+    border-left: 4px solid #dc3545;
+    color: #721c24;
+}
+
+.permission-issue.warning {
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    color: #856404;
+}
+
+/* 统计信息框 */
+.stats-box {
+    background-color: white;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+    padding: 15px;
+    margin: 10px 0;
+    text-align: center;
+}
+
+.stats-box .stats-number {
+    font-size: 24px;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.stats-box .stats-label {
+    font-size: 12px;
+    color: #6c757d;
+    text-transform: uppercase;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .djn-tree-list .djn-tree-item {
+        padding: 6px;
+        font-size: 14px;
+    }
+    
+    .menu-actions .btn {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .filter-horizontal .selector select {
+        height: 150px;
+    }
+}
+
+/* 拖拽排序样式 */
+.djn-tree-list .djn-tree-item.djn-dragging {
+    opacity: 0.7;
+    transform: rotate(2deg);
+}
+
+.djn-tree-list .djn-tree-item.djn-drop-target {
+    border: 2px dashed #007bff;
+    background-color: #e3f2fd;
+}
+
+/* 加载状态 */
+.loading {
+    text-align: center;
+    padding: 20px;
+    color: #6c757d;
+}
+
+.loading i {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

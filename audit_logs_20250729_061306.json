@@ -1,0 +1,428 @@
+[
+  {
+    "timestamp": "2025-07-29T06:11:05.736299+00:00",
+    "action_type": "permission_denied",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "权限拒绝: 测试事件 1",
+    "details": {
+      "event_index": 0,
+      "failed_username": "unknown_user_1",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.50",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T06:11:05.732634+00:00",
+    "action_type": "user_login_failed",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "登录失败: 测试事件 1",
+    "details": {
+      "event_index": 0,
+      "failed_username": "unknown_user_1",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.50",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T06:11:05.662512+00:00",
+    "action_type": "user_login",
+    "operator": "audit_test_user_1",
+    "target_user": "audit_test_user_1",
+    "target_role": null,
+    "description": "用户登录: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T06:11:05.662512+00:00",
+      "operation_index": 0
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T05:01:05.693047+00:00",
+    "action_type": "create_role",
+    "operator": "audit_test_user_1",
+    "target_user": null,
+    "target_role": null,
+    "description": "创建角色: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T05:01:05.693047+00:00",
+      "operation_index": 1
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T04:11:05.743179+00:00",
+    "action_type": "permission_denied",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "权限拒绝: 测试事件 2",
+    "details": {
+      "event_index": 1,
+      "failed_username": "unknown_user_2",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.51",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T04:11:05.733880+00:00",
+    "action_type": "user_login_failed",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "登录失败: 测试事件 2",
+    "details": {
+      "event_index": 1,
+      "failed_username": "unknown_user_2",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.51",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T03:51:05.695241+00:00",
+    "action_type": "update_role",
+    "operator": "audit_test_user_1",
+    "target_user": null,
+    "target_role": null,
+    "description": "更新角色: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T03:51:05.695241+00:00",
+      "operation_index": 2
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T02:41:05.696841+00:00",
+    "action_type": "assign_permission",
+    "operator": "audit_test_user_1",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配权限: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T02:41:05.696841+00:00",
+      "operation_index": 3
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T02:11:05.745119+00:00",
+    "action_type": "permission_denied",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "权限拒绝: 测试事件 3",
+    "details": {
+      "event_index": 2,
+      "failed_username": "unknown_user_3",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.52",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T02:11:05.735119+00:00",
+    "action_type": "user_login_failed",
+    "operator": null,
+    "target_user": null,
+    "target_role": null,
+    "description": "登录失败: 测试事件 3",
+    "details": {
+      "event_index": 2,
+      "failed_username": "unknown_user_3",
+      "test_security_event": true
+    },
+    "ip_address": "10.0.0.52",
+    "user_agent": "SecurityTestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T01:31:05.698292+00:00",
+    "action_type": "remove_permission",
+    "operator": "audit_test_user_1",
+    "target_user": null,
+    "target_role": null,
+    "description": "移除权限: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T01:31:05.698292+00:00",
+      "operation_index": 4
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-29T00:21:05.699693+00:00",
+    "action_type": "assign_user_group",
+    "operator": "audit_test_user_1",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配用户组: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-29T00:21:05.699693+00:00",
+      "operation_index": 5
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-28T23:11:05.701157+00:00",
+    "action_type": "user_logout",
+    "operator": "audit_test_user_1",
+    "target_user": "audit_test_user_1",
+    "target_role": null,
+    "description": "用户登出: audit_test_user_1",
+    "details": {
+      "test_data": true,
+      "user_index": 0,
+      "simulated_at": "2025-07-28T23:11:05.701157+00:00",
+      "operation_index": 6
+    },
+    "ip_address": "192.168.1.100",
+    "user_agent": "TestAgent/1.0"
+  },
+  {
+    "timestamp": "2025-07-28T22:11:05.707718+00:00",
+    "action_type": "user_login",
+    "operator": "audit_test_user_2",
+    "target_user": "audit_test_user_2",
+    "target_role": null,
+    "description": "用户登录: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T22:11:05.707718+00:00",
+      "operation_index": 0
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T21:01:05.709271+00:00",
+    "action_type": "create_role",
+    "operator": "audit_test_user_2",
+    "target_user": null,
+    "target_role": null,
+    "description": "创建角色: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T21:01:05.709271+00:00",
+      "operation_index": 1
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T19:51:05.710614+00:00",
+    "action_type": "update_role",
+    "operator": "audit_test_user_2",
+    "target_user": null,
+    "target_role": null,
+    "description": "更新角色: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T19:51:05.710614+00:00",
+      "operation_index": 2
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T18:41:05.711978+00:00",
+    "action_type": "assign_permission",
+    "operator": "audit_test_user_2",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配权限: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T18:41:05.711978+00:00",
+      "operation_index": 3
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T17:31:05.713325+00:00",
+    "action_type": "remove_permission",
+    "operator": "audit_test_user_2",
+    "target_user": null,
+    "target_role": null,
+    "description": "移除权限: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T17:31:05.713325+00:00",
+      "operation_index": 4
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T16:21:05.714494+00:00",
+    "action_type": "assign_user_group",
+    "operator": "audit_test_user_2",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配用户组: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T16:21:05.714494+00:00",
+      "operation_index": 5
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T15:11:05.715534+00:00",
+    "action_type": "user_logout",
+    "operator": "audit_test_user_2",
+    "target_user": "audit_test_user_2",
+    "target_role": null,
+    "description": "用户登出: audit_test_user_2",
+    "details": {
+      "test_data": true,
+      "user_index": 1,
+      "simulated_at": "2025-07-28T15:11:05.715534+00:00",
+      "operation_index": 6
+    },
+    "ip_address": "192.168.1.101",
+    "user_agent": "TestAgent/2.0"
+  },
+  {
+    "timestamp": "2025-07-28T14:11:05.716853+00:00",
+    "action_type": "user_login",
+    "operator": "audit_test_user_3",
+    "target_user": "audit_test_user_3",
+    "target_role": null,
+    "description": "用户登录: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T14:11:05.716853+00:00",
+      "operation_index": 0
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T13:01:05.724871+00:00",
+    "action_type": "create_role",
+    "operator": "audit_test_user_3",
+    "target_user": null,
+    "target_role": null,
+    "description": "创建角色: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T13:01:05.724871+00:00",
+      "operation_index": 1
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T11:51:05.726238+00:00",
+    "action_type": "update_role",
+    "operator": "audit_test_user_3",
+    "target_user": null,
+    "target_role": null,
+    "description": "更新角色: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T11:51:05.726238+00:00",
+      "operation_index": 2
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T10:41:05.727440+00:00",
+    "action_type": "assign_permission",
+    "operator": "audit_test_user_3",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配权限: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T10:41:05.727440+00:00",
+      "operation_index": 3
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T09:31:05.728600+00:00",
+    "action_type": "remove_permission",
+    "operator": "audit_test_user_3",
+    "target_user": null,
+    "target_role": null,
+    "description": "移除权限: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T09:31:05.728600+00:00",
+      "operation_index": 4
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T08:21:05.729756+00:00",
+    "action_type": "assign_user_group",
+    "operator": "audit_test_user_3",
+    "target_user": null,
+    "target_role": null,
+    "description": "分配用户组: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T08:21:05.729756+00:00",
+      "operation_index": 5
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  },
+  {
+    "timestamp": "2025-07-28T07:11:05.730861+00:00",
+    "action_type": "user_logout",
+    "operator": "audit_test_user_3",
+    "target_user": "audit_test_user_3",
+    "target_role": null,
+    "description": "用户登出: audit_test_user_3",
+    "details": {
+      "test_data": true,
+      "user_index": 2,
+      "simulated_at": "2025-07-28T07:11:05.730861+00:00",
+      "operation_index": 6
+    },
+    "ip_address": "192.168.1.102",
+    "user_agent": "TestAgent/3.0"
+  }
+]

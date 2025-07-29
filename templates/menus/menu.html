@@ -1,0 +1,193 @@
+<!-- 动态菜单渲染模板 - 支持权限控制 -->
+<nav class="dynamic-menu" data-permission-type="{{ permission_type }}">
+    {% if menu_tree %}
+        <ul class="menu-list">
+            {% for menu in menu_tree %}
+                <li class="menu-item level-{{ menu.level }} {{ menu.css_class_string }}"
+                    {% for attr, value in menu.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+                    
+                    {% if menu.url and menu.url != '#' %}
+                        <a href="{{ menu.url }}" 
+                           {% if menu.target != '_self' %}target="{{ menu.target }}"{% endif %}
+                           class="menu-link {% if menu.is_current %}active{% endif %}"
+                           title="{{ menu.name }}">
+                            {% if menu.icon %}
+                                <i class="{{ menu.icon }}" aria-hidden="true"></i>
+                            {% endif %}
+                            <span class="menu-text">{{ menu.name }}</span>
+                            {% if menu.has_children %}
+                                <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
+                            {% endif %}
+                        </a>
+                    {% else %}
+                        <span class="menu-label">
+                            {% if menu.icon %}
+                                <i class="{{ menu.icon }}" aria-hidden="true"></i>
+                            {% endif %}
+                            <span class="menu-text">{{ menu.name }}</span>
+                            {% if menu.has_children %}
+                                <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                    
+                    {% if menu.children %}
+                        <ul class="submenu">
+                            {% for child in menu.children %}
+                                <li class="menu-item level-{{ child.level }} {{ child.css_class_string }}"
+                                    {% for attr, value in child.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+                                    
+                                    {% if child.url and child.url != '#' %}
+                                        <a href="{{ child.url }}" 
+                                           {% if child.target != '_self' %}target="{{ child.target }}"{% endif %}
+                                           class="menu-link {% if child.is_current %}active{% endif %}"
+                                           title="{{ child.name }}">
+                                            {% if child.icon %}
+                                                <i class="{{ child.icon }}" aria-hidden="true"></i>
+                                            {% endif %}
+                                            <span class="menu-text">{{ child.name }}</span>
+                                            {% if child.has_children %}
+                                                <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
+                                            {% endif %}
+                                        </a>
+                                    {% else %}
+                                        <span class="menu-label">
+                                            {% if child.icon %}
+                                                <i class="{{ child.icon }}" aria-hidden="true"></i>
+                                            {% endif %}
+                                            <span class="menu-text">{{ child.name }}</span>
+                                            {% if child.has_children %}
+                                                <i class="fas fa-chevron-down menu-arrow" aria-hidden="true"></i>
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                    
+                                    {% if child.children %}
+                                        <ul class="submenu level-2">
+                                            {% for grandchild in child.children %}
+                                                <li class="menu-item level-{{ grandchild.level }} {{ grandchild.css_class_string }}">
+                                                    {% if grandchild.url and grandchild.url != '#' %}
+                                                        <a href="{{ grandchild.url }}" 
+                                                           {% if grandchild.target != '_self' %}target="{{ grandchild.target }}"{% endif %}
+                                                           class="menu-link {% if grandchild.is_current %}active{% endif %}"
+                                                           title="{{ grandchild.name }}">
+                                                            {% if grandchild.icon %}
+                                                                <i class="{{ grandchild.icon }}" aria-hidden="true"></i>
+                                                            {% endif %}
+                                                            <span class="menu-text">{{ grandchild.name }}</span>
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="menu-label">
+                                                            {% if grandchild.icon %}
+                                                                <i class="{{ grandchild.icon }}" aria-hidden="true"></i>
+                                                            {% endif %}
+                                                            <span class="menu-text">{{ grandchild.name }}</span>
+                                                        </span>
+                                                    {% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="no-menu-message">
+            <i class="fas fa-info-circle"></i>
+            <span>暂无可访问的菜单</span>
+        </div>
+    {% endif %}
+</nav>
+
+<style>
+/* 基础菜单样式 */
+.dynamic-menu {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.menu-item {
+    position: relative;
+}
+
+.menu-link, .menu-label {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: #333;
+    transition: all 0.3s ease;
+}
+
+.menu-link:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.menu-link.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.menu-text {
+    margin-left: 8px;
+    flex: 1;
+}
+
+.menu-arrow {
+    margin-left: auto;
+    font-size: 0.8em;
+    transition: transform 0.3s ease;
+}
+
+.submenu {
+    list-style: none;
+    margin: 0;
+    padding-left: 20px;
+    background-color: #f8f9fa;
+}
+
+.submenu .menu-link {
+    padding: 6px 12px;
+    font-size: 0.9em;
+}
+
+.level-2 {
+    padding-left: 40px;
+}
+
+.no-menu-message {
+    padding: 20px;
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.external-link::after {
+    content: '\f35d';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-left: 5px;
+    font-size: 0.8em;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .menu-link, .menu-label {
+        padding: 12px 16px;
+    }
+    
+    .menu-text {
+        font-size: 16px;
+    }
+}
+</style>

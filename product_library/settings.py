@@ -40,7 +40,7 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-=z4zfd0oqn!cfh^89j3zool8@0
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0').split(',')
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,testserver').split(',')
 
 # 开发环境缓存控制
 DISABLE_CACHE_IN_DEBUG = DEBUG  # 开发环境禁用缓存
@@ -60,6 +60,8 @@ INSTALLED_APPS = [
     'corsheaders',
     'mptt',
     'products',
+    'menus',  # 菜单管理应用
+    'user_management',  # 用户权限管理应用
 
     # Celery相关应用
     'django_celery_beat',
@@ -75,6 +77,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # 菜单权限中间件
+    'menus.middleware.MenuContextMiddleware',  # 菜单上下文中间件
+    'menus.middleware.MenuCacheMiddleware',    # 菜单缓存中间件
+    # 注意：MenuPermissionMiddleware 暂时注释，避免影响现有功能
+    # 'menus.middleware.MenuPermissionMiddleware',  # 菜单权限检查中间件
 ]
 
 ROOT_URLCONF = 'product_library.urls'
@@ -91,6 +98,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'products.context_processors.admin_stats',  # 添加统计数据
+                'menus.context_processors.dynamic_menu_context',  # 动态菜单上下文
+                'menus.context_processors.jazzmin_menu_context',  # Jazzmin菜单上下文
             ],
             # 开发环境禁用模板缓存
             'debug': DEBUG,
@@ -323,7 +332,7 @@ JAZZMIN_SETTINGS = {
     "copyright": "Flow Project © 2024",
 
     # 搜索配置
-    "search_model": ["products.spu"],
+    "search_model": ["products.spu", "menus.menu"],
 
     # 基本配置
     "show_sidebar": True,
@@ -350,6 +359,26 @@ JAZZMIN_SETTINGS = {
                 "icon": "fas fa-calculator",
                 "permissions": ["products.view_sku"]
             }
+        ],
+        "menus": [
+            {
+                "name": "菜单系统演示",
+                "url": "/menus/demo/",
+                "icon": "fas fa-eye",
+                "permissions": ["menus.view_menu"]
+            },
+            {
+                "name": "缓存管理",
+                "url": "/admin/menus/cache-status/",
+                "icon": "fas fa-database",
+                "permissions": ["menus.change_menu"]
+            },
+            {
+                "name": "权限检查",
+                "url": "/admin/menus/permission-check/",
+                "icon": "fas fa-shield-alt",
+                "permissions": ["menus.change_menu"]
+            }
         ]
     },
 
@@ -362,6 +391,7 @@ JAZZMIN_SETTINGS = {
     # 顶部菜单配置 - 移除不需要的链接
     "topmenu_links": [
         {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "菜单演示", "url": "/menus/demo/", "permissions": ["menus.view_menu"], "new_window": True},
     ],
 
     # 应用图标配置
@@ -379,6 +409,9 @@ JAZZMIN_SETTINGS = {
         "products.ImportTask": "fas fa-upload",
         "products.ImportError": "fas fa-exclamation-triangle",
         "products.ImportTemplate": "fas fa-file-alt",
+        "menus": "fas fa-bars",
+        "menus.Menu": "fas fa-bars",
+        "menus.MenuPermission": "fas fa-shield-alt",
     },
 
     # 表单布局配置 - 修复SKU详情页布局
@@ -387,11 +420,49 @@ JAZZMIN_SETTINGS = {
         "products.sku": "horizontal_tabs",
         "products.spu": "horizontal_tabs",
         "auth.user": "collapsible",
+        "menus.menu": "horizontal_tabs",
+        "menus.menupermission": "collapsible",
     },
 
     # UI优化配置
     "show_ui_builder": False,
     "related_modal_active": False,
+
+    # 自定义HTML - 在页面顶部添加菜单集成
+    "custom_css": None,
+    "custom_js": None,
+
+    # 在admin首页添加自定义内容
+    "show_sidebar": True,
+    "navigation_expanded": True,
+
+    # 自定义欢迎消息，包含菜单系统快速访问
+    "welcome_sign": """
+    <div class="welcome-section" style="margin-bottom: 20px; padding: 15px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 8px; border: 1px solid #dee2e6;">
+        <h4 style="margin-bottom: 15px; color: #333;">
+            <i class="fas fa-home" style="margin-right: 8px; color: #007bff;"></i>
+            欢迎使用Flow整木定制产品库管理系统
+        </h4>
+        <div class="quick-actions" style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <a href="/menus/demo/" target="_blank" class="btn btn-info btn-sm" style="display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-eye"></i> 菜单系统演示
+            </a>
+            <a href="/admin/menus/menu/" class="btn btn-primary btn-sm" style="display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-cogs"></i> 菜单管理
+            </a>
+            <a href="/admin/menus/menupermission/" class="btn btn-success btn-sm" style="display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-shield-alt"></i> 权限管理
+            </a>
+            <a href="/admin/tools/system-status/" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 6px;">
+                <i class="fas fa-heartbeat"></i> 系统状态
+            </a>
+        </div>
+        <div style="margin-top: 10px; font-size: 12px; color: #666;">
+            <i class="fas fa-info-circle"></i>
+            快速访问常用功能，更多工具请查看侧边栏对应应用模块
+        </div>
+    </div>
+    """,
 }
 
 # ============================================

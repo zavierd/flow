@@ -1,0 +1,347 @@
+{% comment %}
+导航栏菜单项模板 - 递归渲染导航栏菜单项
+{% endcomment %}
+
+{% if menu_item.has_children %}
+    <!-- 有子菜单的项目 -->
+    <li class="nav-item dropdown {{ menu_item.css_class_string }}" 
+        data-menu-id="{{ menu_item.id }}" 
+        data-menu-code="{{ menu_item.code }}"
+        {% for attr, value in menu_item.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+        
+        <a class="nav-link dropdown-toggle {% if menu_item.is_current %}active{% endif %}" 
+           href="#" id="navbarDropdown{{ menu_item.id }}" role="button" 
+           data-bs-toggle="dropdown" aria-expanded="false"
+           title="{{ menu_item.name }}{% if menu_item.permission_sources %} (权限来源: {{ menu_item.permission_sources|join:', ' }}){% endif %}">
+            
+            {% if menu_item.icon %}
+                <i class="{{ menu_item.icon }}"></i>
+            {% endif %}
+            {{ menu_item.name }}
+            
+            {% if menu_item.permissions %}
+                {% if menu_item.permissions.admin %}
+                    <span class="permission-badge-navbar admin" title="管理员权限">A</span>
+                {% elif menu_item.permissions.manage %}
+                    <span class="permission-badge-navbar manage" title="管理权限">M</span>
+                {% elif menu_item.permissions.view %}
+                    <span class="permission-badge-navbar view" title="查看权限">V</span>
+                {% endif %}
+            {% endif %}
+        </a>
+        
+        <ul class="dropdown-menu">
+            {% for child in menu_item.children %}
+                {% if child.has_children %}
+                    <!-- 子菜单还有子项 -->
+                    <li class="dropdown-submenu">
+                        <a class="dropdown-item dropdown-toggle" href="{{ child.url|default:'#' }}"
+                           {% if child.is_external %}target="{{ child.target }}"{% endif %}>
+                            {% if child.icon %}
+                                <i class="{{ child.icon }}"></i>
+                            {% endif %}
+                            {{ child.name }}
+                            <i class="fas fa-chevron-right float-end"></i>
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% for grandchild in child.children %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ grandchild.url|default:'#' }}"
+                                       {% if grandchild.is_external %}target="{{ grandchild.target }}"{% endif %}>
+                                        {% if grandchild.icon %}
+                                            <i class="{{ grandchild.icon }}"></i>
+                                        {% endif %}
+                                        {{ grandchild.name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                {% else %}
+                    <!-- 普通子菜单项 -->
+                    <li>
+                        <a class="dropdown-item {% if child.is_current %}active{% endif %}" 
+                           href="{{ child.url|default:'#' }}"
+                           {% if child.is_external %}target="{{ child.target }}"{% endif %}
+                           title="{{ child.name }}">
+                            {% if child.icon %}
+                                <i class="{{ child.icon }}"></i>
+                            {% endif %}
+                            {{ child.name }}
+                            {% if child.is_external %}
+                                <i class="fas fa-external-link-alt float-end"></i>
+                            {% endif %}
+                        </a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </li>
+{% else %}
+    <!-- 普通菜单项 -->
+    <li class="nav-item {{ menu_item.css_class_string }}" 
+        data-menu-id="{{ menu_item.id }}" 
+        data-menu-code="{{ menu_item.code }}"
+        {% for attr, value in menu_item.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+        
+        <a class="nav-link {% if menu_item.is_current %}active{% endif %}" 
+           href="{{ menu_item.url|default:'#' }}"
+           {% if menu_item.is_external %}target="{{ menu_item.target }}"{% endif %}
+           title="{{ menu_item.name }}{% if menu_item.permission_sources %} (权限来源: {{ menu_item.permission_sources|join:', ' }}){% endif %}">
+            
+            {% if menu_item.icon %}
+                <i class="{{ menu_item.icon }}"></i>
+            {% endif %}
+            {{ menu_item.name }}
+            
+            {% if menu_item.permissions %}
+                {% if menu_item.permissions.admin %}
+                    <span class="permission-badge-navbar admin" title="管理员权限">A</span>
+                {% elif menu_item.permissions.manage %}
+                    <span class="permission-badge-navbar manage" title="管理权限">M</span>
+                {% elif menu_item.permissions.view %}
+                    <span class="permission-badge-navbar view" title="查看权限">V</span>
+                {% endif %}
+            {% endif %}
+            
+            {% if menu_item.is_external %}
+                <i class="fas fa-external-link-alt"></i>
+            {% endif %}
+        </a>
+    </li>
+{% endif %}
+
+<style>
+/* 导航栏菜单项特定样式 */
+.nav-item {
+    position: relative;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.nav-link i:first-child {
+    margin-right: 6px;
+    width: 16px;
+    text-align: center;
+}
+
+.nav-link .fas.fa-external-link-alt {
+    margin-left: 6px;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+/* 下拉菜单项样式 */
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 20px;
+    transition: all 0.3s ease;
+}
+
+.dropdown-item i:first-child {
+    margin-right: 8px;
+    width: 16px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.dropdown-item.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.dropdown-item.active:hover {
+    background-color: #0056b3;
+    color: white;
+}
+
+/* 子菜单样式 */
+.dropdown-submenu {
+    position: relative;
+}
+
+.dropdown-submenu > .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: -6px;
+    margin-left: -1px;
+    border-radius: 0 6px 6px 6px;
+}
+
+.dropdown-submenu:hover > .dropdown-menu {
+    display: block;
+}
+
+.dropdown-submenu > a::after {
+    display: none;
+}
+
+.dropdown-submenu > a .fa-chevron-right {
+    font-size: 10px;
+    margin-left: auto;
+    transition: transform 0.3s ease;
+}
+
+.dropdown-submenu:hover > a .fa-chevron-right {
+    transform: rotate(90deg);
+}
+
+/* 权限徽章样式 */
+.permission-badge-navbar {
+    font-size: 9px;
+    padding: 1px 4px;
+    border-radius: 8px;
+    margin-left: 6px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+/* 响应式调整 */
+@media (max-width: 991.98px) {
+    .dropdown-submenu > .dropdown-menu {
+        position: static !important;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        margin-left: 20px;
+        background-color: rgba(255,255,255,0.05);
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+    }
+    
+    .dropdown-submenu > a .fa-chevron-right {
+        transform: rotate(90deg);
+    }
+    
+    .dropdown-submenu:hover > a .fa-chevron-right {
+        transform: rotate(180deg);
+    }
+    
+    .permission-badge-navbar {
+        display: none;
+    }
+    
+    .nav-link .fas.fa-external-link-alt {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .nav-link {
+        font-size: 14px;
+        padding: 10px 16px !important;
+    }
+    
+    .dropdown-item {
+        font-size: 14px;
+        padding: 10px 20px;
+    }
+    
+    .dropdown-submenu .dropdown-item {
+        padding-left: 30px;
+        font-size: 13px;
+    }
+}
+
+/* 动画效果 */
+.dropdown-menu {
+    animation: slideDown 0.3s ease;
+}
+
+.dropdown-submenu .dropdown-menu {
+    animation: slideRight 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideRight {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* 悬停效果 */
+.nav-item:hover .permission-badge-navbar {
+    background-color: rgba(255,255,255,0.3) !important;
+}
+
+.dropdown-item:hover .fas.fa-external-link-alt {
+    opacity: 1;
+}
+
+/* 焦点样式 */
+.nav-link:focus,
+.dropdown-item:focus {
+    outline: 2px solid rgba(255,255,255,0.5);
+    outline-offset: 2px;
+}
+
+@media (max-width: 991.98px) {
+    .nav-link:focus,
+    .dropdown-item:focus {
+        outline-color: rgba(255,255,255,0.8);
+    }
+}
+
+/* 加载状态 */
+.nav-item.loading .nav-link {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.nav-item.loading .nav-link::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 6px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 分隔线 */
+.dropdown-divider {
+    margin: 4px 0;
+    border-top: 1px solid rgba(0,0,0,0.1);
+}
+
+/* 禁用状态 */
+.nav-link.disabled,
+.dropdown-item.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+</style>

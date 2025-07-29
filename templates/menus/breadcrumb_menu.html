@@ -1,0 +1,301 @@
+<!-- 面包屑导航模板 -->
+<nav class="breadcrumb-menu" aria-label="面包屑导航">
+    {% if breadcrumb_path %}
+        <ol class="breadcrumb-list">
+            {% if show_home %}
+                <li class="breadcrumb-item">
+                    <a href="/" class="breadcrumb-link home-link" title="首页">
+                        <i class="fas fa-home"></i>
+                        <span class="breadcrumb-text">首页</span>
+                    </a>
+                </li>
+            {% endif %}
+            
+            {% for item in breadcrumb_path %}
+                <li class="breadcrumb-item {% if forloop.last %}active{% endif %}">
+                    {% if not forloop.last and item.url and item.url != '#' %}
+                        <a href="{{ item.url }}" 
+                           {% if item.target and item.target != '_self' %}target="{{ item.target }}"{% endif %}
+                           class="breadcrumb-link"
+                           title="{{ item.name }}">
+                            {% if item.icon %}
+                                <i class="{{ item.icon }}"></i>
+                            {% endif %}
+                            <span class="breadcrumb-text">{{ item.name }}</span>
+                        </a>
+                    {% else %}
+                        <span class="breadcrumb-current">
+                            {% if item.icon %}
+                                <i class="{{ item.icon }}"></i>
+                            {% endif %}
+                            <span class="breadcrumb-text">{{ item.name }}</span>
+                        </span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <div class="breadcrumb-empty">
+            {% if show_home %}
+                <ol class="breadcrumb-list">
+                    <li class="breadcrumb-item active">
+                        <span class="breadcrumb-current">
+                            <i class="fas fa-home"></i>
+                            <span class="breadcrumb-text">首页</span>
+                        </span>
+                    </li>
+                </ol>
+            {% else %}
+                <span class="empty-message">
+                    <i class="fas fa-map-marker-alt"></i>
+                    当前位置未知
+                </span>
+            {% endif %}
+        </div>
+    {% endif %}
+</nav>
+
+<style>
+/* 面包屑导航样式 */
+.breadcrumb-menu {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 16px 0;
+    font-size: 14px;
+}
+
+.breadcrumb-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.breadcrumb-item {
+    display: flex;
+    align-items: center;
+}
+
+.breadcrumb-item:not(:last-child)::after {
+    content: '/';
+    margin: 0 8px;
+    color: #6c757d;
+    font-weight: normal;
+}
+
+.breadcrumb-link {
+    display: flex;
+    align-items: center;
+    color: #007bff;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.breadcrumb-link:hover {
+    color: #0056b3;
+    background-color: rgba(0, 123, 255, 0.1);
+    text-decoration: none;
+}
+
+.breadcrumb-link.home-link {
+    color: #28a745;
+}
+
+.breadcrumb-link.home-link:hover {
+    color: #1e7e34;
+    background-color: rgba(40, 167, 69, 0.1);
+}
+
+.breadcrumb-current {
+    display: flex;
+    align-items: center;
+    color: #6c757d;
+    font-weight: 500;
+    padding: 4px 8px;
+}
+
+.breadcrumb-text {
+    margin-left: 6px;
+}
+
+.breadcrumb-link i,
+.breadcrumb-current i {
+    font-size: 12px;
+    width: 14px;
+    text-align: center;
+}
+
+.breadcrumb-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.empty-message {
+    display: flex;
+    align-items: center;
+}
+
+.empty-message i {
+    margin-right: 8px;
+    font-size: 16px;
+}
+
+/* 外部链接标识 */
+.breadcrumb-link.external-link .breadcrumb-text::after {
+    content: '\f35d';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-left: 4px;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .breadcrumb-menu {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+    
+    .breadcrumb-list {
+        flex-wrap: wrap;
+    }
+    
+    .breadcrumb-item {
+        margin-bottom: 4px;
+    }
+    
+    .breadcrumb-item:not(:last-child)::after {
+        margin: 0 6px;
+    }
+    
+    .breadcrumb-link,
+    .breadcrumb-current {
+        padding: 6px 8px;
+    }
+    
+    .breadcrumb-text {
+        font-size: 14px;
+    }
+    
+    /* 在小屏幕上隐藏过长的路径 */
+    .breadcrumb-item:nth-child(n+4):not(:last-child) {
+        display: none;
+    }
+    
+    .breadcrumb-item:nth-child(3):not(:last-child)::after {
+        content: '...';
+        margin: 0 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .breadcrumb-menu {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+    
+    /* 在超小屏幕上只显示首页和当前页 */
+    .breadcrumb-item:not(:first-child):not(:last-child) {
+        display: none;
+    }
+    
+    .breadcrumb-item:first-child:not(:last-child)::after {
+        content: '...';
+        margin: 0 6px;
+    }
+}
+
+/* 动画效果 */
+.breadcrumb-menu {
+    animation: slideInDown 0.3s ease;
+}
+
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 主题变体 */
+.breadcrumb-menu.theme-dark {
+    background: #343a40;
+    border-color: #495057;
+    color: #f8f9fa;
+}
+
+.breadcrumb-menu.theme-dark .breadcrumb-link {
+    color: #17a2b8;
+}
+
+.breadcrumb-menu.theme-dark .breadcrumb-link:hover {
+    color: #20c997;
+    background-color: rgba(23, 162, 184, 0.1);
+}
+
+.breadcrumb-menu.theme-dark .breadcrumb-current {
+    color: #adb5bd;
+}
+
+.breadcrumb-menu.theme-minimal {
+    background: transparent;
+    border: none;
+    padding: 8px 0;
+}
+
+.breadcrumb-menu.theme-minimal .breadcrumb-link {
+    padding: 2px 4px;
+}
+
+.breadcrumb-menu.theme-minimal .breadcrumb-current {
+    padding: 2px 4px;
+}
+</style>
+
+<script>
+// 面包屑导航交互
+document.addEventListener('DOMContentLoaded', function() {
+    // 添加键盘导航支持
+    const breadcrumbLinks = document.querySelectorAll('.breadcrumb-link');
+    
+    breadcrumbLinks.forEach((link, index) => {
+        link.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' && index < breadcrumbLinks.length - 1) {
+                breadcrumbLinks[index + 1].focus();
+            } else if (e.key === 'ArrowLeft' && index > 0) {
+                breadcrumbLinks[index - 1].focus();
+            }
+        });
+    });
+    
+    // 添加点击统计
+    breadcrumbLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            const breadcrumbText = this.querySelector('.breadcrumb-text').textContent;
+            console.log('面包屑导航点击:', breadcrumbText, this.href);
+            
+            // 可以在这里添加统计代码
+            if (typeof gtag !== 'undefined') {
+                gtag('event', 'breadcrumb_click', {
+                    'breadcrumb_text': breadcrumbText,
+                    'page_path': window.location.pathname
+                });
+            }
+        });
+    });
+});
+</script>

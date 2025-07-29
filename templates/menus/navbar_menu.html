@@ -1,0 +1,375 @@
+<!-- 导航栏菜单模板 -->
+<nav class="navbar-menu" data-permission-type="{{ permission_type }}">
+    {% if menu_tree %}
+        <div class="navbar-container">
+            <ul class="navbar-menu-list">
+                {% for menu in menu_tree %}
+                    <li class="navbar-menu-item {{ menu.css_class_string }} {% if menu.has_children %}dropdown{% endif %}"
+                        {% for attr, value in menu.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+                        
+                        {% if menu.url and menu.url != '#' %}
+                            <a href="{{ menu.url }}" 
+                               {% if menu.target != '_self' %}target="{{ menu.target }}"{% endif %}
+                               class="navbar-menu-link {% if menu.is_current %}active{% endif %} {% if menu.has_children %}dropdown-toggle{% endif %}"
+                               title="{{ menu.name }}"
+                               {% if menu.has_children %}data-toggle="dropdown"{% endif %}>
+                                {% if menu.icon %}
+                                    <i class="{{ menu.icon }}"></i>
+                                {% endif %}
+                                <span class="menu-text">{{ menu.name }}</span>
+                                {% if menu.has_children %}
+                                    <i class="fas fa-chevron-down dropdown-arrow"></i>
+                                {% endif %}
+                            </a>
+                        {% else %}
+                            <span class="navbar-menu-label {% if menu.has_children %}dropdown-toggle{% endif %}"
+                                  {% if menu.has_children %}data-toggle="dropdown"{% endif %}>
+                                {% if menu.icon %}
+                                    <i class="{{ menu.icon }}"></i>
+                                {% endif %}
+                                <span class="menu-text">{{ menu.name }}</span>
+                                {% if menu.has_children %}
+                                    <i class="fas fa-chevron-down dropdown-arrow"></i>
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                        
+                        {% if menu.children %}
+                            <ul class="dropdown-menu">
+                                {% for child in menu.children %}
+                                    <li class="dropdown-item {{ child.css_class_string }}">
+                                        {% if child.url and child.url != '#' %}
+                                            <a href="{{ child.url }}" 
+                                               {% if child.target != '_self' %}target="{{ child.target }}"{% endif %}
+                                               class="dropdown-link {% if child.is_current %}active{% endif %}"
+                                               title="{{ child.name }}">
+                                                {% if child.icon %}
+                                                    <i class="{{ child.icon }}"></i>
+                                                {% endif %}
+                                                <span class="dropdown-text">{{ child.name }}</span>
+                                            </a>
+                                        {% else %}
+                                            <span class="dropdown-header">
+                                                {% if child.icon %}
+                                                    <i class="{{ child.icon }}"></i>
+                                                {% endif %}
+                                                <span class="dropdown-text">{{ child.name }}</span>
+                                            </span>
+                                        {% endif %}
+                                        
+                                        {% if child.children %}
+                                            <ul class="dropdown-submenu">
+                                                {% for grandchild in child.children %}
+                                                    <li class="dropdown-subitem">
+                                                        {% if grandchild.url and grandchild.url != '#' %}
+                                                            <a href="{{ grandchild.url }}" 
+                                                               {% if grandchild.target != '_self' %}target="{{ grandchild.target }}"{% endif %}
+                                                               class="dropdown-sublink {% if grandchild.is_current %}active{% endif %}"
+                                                               title="{{ grandchild.name }}">
+                                                                {% if grandchild.icon %}
+                                                                    <i class="{{ grandchild.icon }}"></i>
+                                                                {% endif %}
+                                                                <span class="dropdown-subtext">{{ grandchild.name }}</span>
+                                                            </a>
+                                                        {% else %}
+                                                            <span class="dropdown-subheader">
+                                                                {% if grandchild.icon %}
+                                                                    <i class="{{ grandchild.icon }}"></i>
+                                                                {% endif %}
+                                                                <span class="dropdown-subtext">{{ grandchild.name }}</span>
+                                                            </span>
+                                                        {% endif %}
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <div class="navbar-empty">
+            <span class="empty-message">
+                <i class="fas fa-info-circle"></i>
+                暂无菜单
+            </span>
+        </div>
+    {% endif %}
+</nav>
+
+<style>
+/* 导航栏菜单样式 */
+.navbar-menu {
+    background: linear-gradient(90deg, #007bff 0%, #0056b3 100%);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 1000;
+}
+
+.navbar-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.navbar-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+}
+
+.navbar-menu-item {
+    position: relative;
+}
+
+.navbar-menu-link,
+.navbar-menu-label {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    color: white;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.navbar-menu-link:hover,
+.navbar-menu-label:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+    text-decoration: none;
+}
+
+.navbar-menu-link.active {
+    background-color: rgba(255,255,255,0.2);
+    color: white;
+}
+
+.menu-text {
+    margin-left: 8px;
+}
+
+.dropdown-arrow {
+    margin-left: 8px;
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.navbar-menu-item:hover .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 200px;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+    z-index: 1001;
+}
+
+.navbar-menu-item:hover .dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.dropdown-item {
+    position: relative;
+}
+
+.dropdown-link,
+.dropdown-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    color: #333;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.dropdown-link:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.dropdown-link.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.dropdown-header {
+    font-weight: 600;
+    color: #6c757d;
+    cursor: default;
+}
+
+.dropdown-text {
+    margin-left: 8px;
+}
+
+.dropdown-submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    min-width: 180px;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-10px);
+    transition: all 0.3s ease;
+    z-index: 1002;
+}
+
+.dropdown-item:hover .dropdown-submenu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.dropdown-sublink,
+.dropdown-subheader {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    color: #333;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.dropdown-sublink:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.dropdown-sublink.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.dropdown-subtext {
+    margin-left: 6px;
+}
+
+.navbar-empty {
+    padding: 15px 20px;
+    text-align: center;
+}
+
+.empty-message {
+    color: rgba(255,255,255,0.7);
+    font-style: italic;
+}
+
+/* 外部链接标识 */
+.external-link .menu-text::after,
+.external-link .dropdown-text::after,
+.external-link .dropdown-subtext::after {
+    content: '\f35d';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-left: 6px;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .navbar-menu-list {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .navbar-menu-item {
+        width: 100%;
+    }
+    
+    .navbar-menu-link,
+    .navbar-menu-label {
+        padding: 12px 20px;
+        justify-content: space-between;
+    }
+    
+    .dropdown-menu {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        box-shadow: none;
+        border: none;
+        background: rgba(255,255,255,0.1);
+        margin: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+    
+    .navbar-menu-item:hover .dropdown-menu,
+    .navbar-menu-item.mobile-expanded .dropdown-menu {
+        max-height: 500px;
+    }
+    
+    .dropdown-submenu {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        box-shadow: none;
+        border: none;
+        background: rgba(255,255,255,0.05);
+    }
+}
+</style>
+
+<script>
+// 导航栏菜单交互
+document.addEventListener('DOMContentLoaded', function() {
+    // 移动端菜单切换
+    if (window.innerWidth <= 768) {
+        const dropdownToggles = document.querySelectorAll('.dropdown-toggle');
+        
+        dropdownToggles.forEach(toggle => {
+            toggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                const menuItem = this.closest('.navbar-menu-item');
+                menuItem.classList.toggle('mobile-expanded');
+            });
+        });
+    }
+    
+    // 防止下拉菜单在点击时关闭
+    const dropdownMenus = document.querySelectorAll('.dropdown-menu');
+    dropdownMenus.forEach(menu => {
+        menu.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+});
+</script>

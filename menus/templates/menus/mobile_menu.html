@@ -1,0 +1,509 @@
+{% comment %}
+移动端菜单模板 - 专为移动设备优化的菜单
+{% endcomment %}
+
+<div class="mobile-menu-container" data-permission-type="{{ permission_type|default:'view' }}">
+    <!-- 移动端菜单头部 -->
+    <div class="mobile-menu-header">
+        <div class="mobile-menu-brand">
+            <i class="fas fa-cube"></i>
+            Flow系统
+        </div>
+        <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+        </button>
+    </div>
+    
+    <!-- 移动端菜单内容 -->
+    <div class="mobile-menu-content" id="mobileMenuContent">
+        {% if menu_tree %}
+            <!-- 用户信息区域 -->
+            <div class="mobile-user-info">
+                <div class="user-avatar">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <div class="user-details">
+                    <div class="user-name">{{ user.username|default:"用户" }}</div>
+                    <div class="user-role">{{ user.get_full_name|default:"系统用户" }}</div>
+                </div>
+            </div>
+            
+            <!-- 菜单列表 -->
+            <nav class="mobile-menu-nav">
+                <ul class="mobile-menu-list">
+                    {% for menu_item in menu_tree %}
+                        {% include "menus/mobile_menu_item.html" with menu_item=menu_item only %}
+                    {% endfor %}
+                </ul>
+            </nav>
+            
+            <!-- 底部操作区域 -->
+            <div class="mobile-menu-footer">
+                <a href="/admin/password_change/" class="mobile-menu-action">
+                    <i class="fas fa-key"></i>
+                    修改密码
+                </a>
+                <a href="/admin/logout/" class="mobile-menu-action logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    退出登录
+                </a>
+            </div>
+        {% else %}
+            <div class="mobile-no-menu">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>暂无可访问的菜单</p>
+                <small>请联系管理员分配权限</small>
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- 遮罩层 -->
+    <div class="mobile-menu-overlay" onclick="closeMobileMenu()"></div>
+</div>
+
+<style>
+/* 移动端菜单容器 */
+.mobile-menu-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* 移动端菜单头部 */
+.mobile-menu-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.mobile-menu-brand {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+}
+
+.mobile-menu-brand i {
+    margin-right: 8px;
+    font-size: 20px;
+}
+
+.mobile-menu-toggle {
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 30px;
+    height: 30px;
+}
+
+.hamburger-line {
+    width: 25px;
+    height: 3px;
+    background-color: white;
+    border-radius: 2px;
+    transition: all 0.3s ease;
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(1) {
+    transform: rotate(45deg) translate(6px, 6px);
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(2) {
+    opacity: 0;
+}
+
+.mobile-menu-toggle.active .hamburger-line:nth-child(3) {
+    transform: rotate(-45deg) translate(6px, -6px);
+}
+
+/* 移动端菜单内容 */
+.mobile-menu-content {
+    position: fixed;
+    top: 0;
+    left: -100%;
+    width: 280px;
+    height: 100vh;
+    background: white;
+    box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+    transition: left 0.3s ease;
+    overflow-y: auto;
+    padding-top: 60px;
+    z-index: 10001;
+}
+
+.mobile-menu-content.open {
+    left: 0;
+}
+
+/* 用户信息区域 */
+.mobile-user-info {
+    padding: 20px 16px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    align-items: center;
+}
+
+.user-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+}
+
+.user-avatar i {
+    font-size: 24px;
+    color: white;
+}
+
+.user-details {
+    flex: 1;
+}
+
+.user-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 2px;
+}
+
+.user-role {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+/* 移动端菜单导航 */
+.mobile-menu-nav {
+    flex: 1;
+    padding: 8px 0;
+}
+
+.mobile-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* 移动端菜单底部 */
+.mobile-menu-footer {
+    padding: 16px;
+    border-top: 1px solid #dee2e6;
+    background: #f8f9fa;
+}
+
+.mobile-menu-action {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    color: #333;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    margin-bottom: 8px;
+}
+
+.mobile-menu-action:hover {
+    background-color: #e9ecef;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.mobile-menu-action.logout {
+    color: #dc3545;
+}
+
+.mobile-menu-action.logout:hover {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.mobile-menu-action i {
+    margin-right: 12px;
+    width: 20px;
+    text-align: center;
+}
+
+/* 无菜单状态 */
+.mobile-no-menu {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+}
+
+.mobile-no-menu i {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.mobile-no-menu p {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.mobile-no-menu small {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+/* 遮罩层 */
+.mobile-menu-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 10000;
+}
+
+.mobile-menu-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* 响应式设计 */
+@media (min-width: 768px) {
+    .mobile-menu-container {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .mobile-menu-content {
+        width: 100%;
+        left: -100%;
+    }
+    
+    .mobile-menu-header {
+        padding: 10px 12px;
+    }
+    
+    .mobile-menu-brand {
+        font-size: 16px;
+    }
+    
+    .mobile-user-info {
+        padding: 16px 12px;
+    }
+    
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+    }
+    
+    .user-avatar i {
+        font-size: 20px;
+    }
+    
+    .user-name {
+        font-size: 14px;
+    }
+    
+    .mobile-menu-footer {
+        padding: 12px;
+    }
+    
+    .mobile-menu-action {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+}
+
+/* 动画效果 */
+.mobile-menu-content {
+    animation: slideInLeft 0.3s ease;
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+/* 滚动条样式 */
+.mobile-menu-content::-webkit-scrollbar {
+    width: 4px;
+}
+
+.mobile-menu-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.mobile-menu-content::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 2px;
+}
+
+.mobile-menu-content::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 无障碍支持 */
+.mobile-menu-toggle:focus {
+    outline: 2px solid rgba(255,255,255,0.5);
+    outline-offset: 2px;
+}
+
+.mobile-menu-action:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* 暗色主题支持 */
+@media (prefers-color-scheme: dark) {
+    .mobile-menu-content {
+        background: #2d3748;
+        color: white;
+    }
+    
+    .mobile-user-info {
+        background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+        border-bottom-color: #4a5568;
+    }
+    
+    .user-name {
+        color: white;
+    }
+    
+    .user-role {
+        color: #a0aec0;
+    }
+    
+    .mobile-menu-footer {
+        background: #4a5568;
+        border-top-color: #4a5568;
+    }
+    
+    .mobile-menu-action {
+        color: white;
+    }
+    
+    .mobile-menu-action:hover {
+        background-color: #4a5568;
+        color: #63b3ed;
+    }
+    
+    .mobile-no-menu {
+        color: #a0aec0;
+    }
+}
+</style>
+
+<script>
+// 移动端菜单功能
+let mobileMenuOpen = false;
+
+function toggleMobileMenu() {
+    const content = document.getElementById('mobileMenuContent');
+    const overlay = document.querySelector('.mobile-menu-overlay');
+    const toggle = document.querySelector('.mobile-menu-toggle');
+    
+    if (mobileMenuOpen) {
+        closeMobileMenu();
+    } else {
+        openMobileMenu();
+    }
+}
+
+function openMobileMenu() {
+    const content = document.getElementById('mobileMenuContent');
+    const overlay = document.querySelector('.mobile-menu-overlay');
+    const toggle = document.querySelector('.mobile-menu-toggle');
+    
+    content.classList.add('open');
+    overlay.classList.add('active');
+    toggle.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    
+    mobileMenuOpen = true;
+}
+
+function closeMobileMenu() {
+    const content = document.getElementById('mobileMenuContent');
+    const overlay = document.querySelector('.mobile-menu-overlay');
+    const toggle = document.querySelector('.mobile-menu-toggle');
+    
+    content.classList.remove('open');
+    overlay.classList.remove('active');
+    toggle.classList.remove('active');
+    document.body.style.overflow = '';
+    
+    mobileMenuOpen = false;
+}
+
+// 窗口大小变化时关闭菜单
+window.addEventListener('resize', function() {
+    if (window.innerWidth >= 768 && mobileMenuOpen) {
+        closeMobileMenu();
+    }
+});
+
+// ESC键关闭菜单
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && mobileMenuOpen) {
+        closeMobileMenu();
+    }
+});
+
+// 点击菜单项后关闭菜单
+document.addEventListener('DOMContentLoaded', function() {
+    const menuLinks = document.querySelectorAll('.mobile-menu-nav a');
+    menuLinks.forEach(function(link) {
+        link.addEventListener('click', function() {
+            setTimeout(closeMobileMenu, 100);
+        });
+    });
+});
+
+// 触摸手势支持
+let touchStartX = 0;
+let touchEndX = 0;
+
+document.addEventListener('touchstart', function(e) {
+    touchStartX = e.changedTouches[0].screenX;
+});
+
+document.addEventListener('touchend', function(e) {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+});
+
+function handleSwipe() {
+    const swipeThreshold = 50;
+    const swipeDistance = touchEndX - touchStartX;
+    
+    // 从左边缘向右滑动打开菜单
+    if (touchStartX < 20 && swipeDistance > swipeThreshold && !mobileMenuOpen) {
+        openMobileMenu();
+    }
+    
+    // 向左滑动关闭菜单
+    if (swipeDistance < -swipeThreshold && mobileMenuOpen) {
+        closeMobileMenu();
+    }
+}
+</script>

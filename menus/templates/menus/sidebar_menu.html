@@ -1,0 +1,390 @@
+{% comment %}
+侧边栏菜单模板 - 适用于管理后台侧边栏
+{% endcomment %}
+
+<aside class="sidebar-menu" data-permission-type="{{ permission_type|default:'view' }}">
+    <div class="sidebar-header">
+        <h3 class="sidebar-title">
+            <i class="fas fa-bars"></i>
+            导航菜单
+        </h3>
+        <button class="sidebar-toggle" onclick="toggleSidebar()">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+    </div>
+    
+    {% if menu_tree %}
+        <nav class="sidebar-nav">
+            <ul class="sidebar-menu-list">
+                {% for menu_item in menu_tree %}
+                    {% include "menus/sidebar_menu_item.html" with menu_item=menu_item only %}
+                {% endfor %}
+            </ul>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div class="menu-stats">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    {{ menu_tree|length }} 个主菜单
+                </small>
+            </div>
+        </div>
+    {% else %}
+        <div class="no-menu-message">
+            <i class="fas fa-exclamation-triangle"></i>
+            <p>暂无可访问的菜单</p>
+            <small>请联系管理员分配权限</small>
+        </div>
+    {% endif %}
+</aside>
+
+<style>
+/* 侧边栏菜单样式 */
+.sidebar-menu {
+    width: 280px;
+    height: 100vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.sidebar-menu.collapsed {
+    transform: translateX(-240px);
+}
+
+.sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.sidebar-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: white;
+}
+
+.sidebar-toggle {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 4px;
+    transition: background-color 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+    background-color: rgba(255,255,255,0.1);
+}
+
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+}
+
+.sidebar-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sidebar-menu-item {
+    margin-bottom: 2px;
+}
+
+.sidebar-menu-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: rgba(255,255,255,0.9);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent;
+}
+
+.sidebar-menu-link:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+    text-decoration: none;
+    border-left-color: rgba(255,255,255,0.5);
+}
+
+.sidebar-menu-link.active {
+    background-color: rgba(255,255,255,0.2);
+    color: white;
+    border-left-color: white;
+    font-weight: 600;
+}
+
+.sidebar-menu-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 12px;
+    font-size: 16px;
+}
+
+.sidebar-menu-text {
+    flex: 1;
+    font-size: 14px;
+}
+
+.sidebar-menu-arrow {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.sidebar-menu-item.open .sidebar-menu-arrow {
+    transform: rotate(90deg);
+}
+
+/* 子菜单样式 */
+.sidebar-submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0,0,0,0.1);
+    display: none;
+}
+
+.sidebar-menu-item.open > .sidebar-submenu {
+    display: block;
+}
+
+.sidebar-submenu .sidebar-menu-link {
+    padding: 10px 20px 10px 50px;
+    font-size: 13px;
+    border-left: none;
+}
+
+.sidebar-submenu .sidebar-menu-link:hover {
+    background-color: rgba(255,255,255,0.05);
+}
+
+.sidebar-submenu .sidebar-menu-link.active {
+    background-color: rgba(255,255,255,0.15);
+}
+
+/* 三级菜单 */
+.sidebar-submenu .sidebar-submenu .sidebar-menu-link {
+    padding-left: 70px;
+    font-size: 12px;
+}
+
+.sidebar-footer {
+    padding: 15px 20px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.menu-stats {
+    text-align: center;
+}
+
+.no-menu-message {
+    text-align: center;
+    padding: 40px 20px;
+    color: rgba(255,255,255,0.8);
+}
+
+.no-menu-message i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.no-menu-message p {
+    margin: 10px 0 5px 0;
+    font-size: 16px;
+}
+
+.no-menu-message small {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+/* 权限指示器 */
+.permission-badge {
+    background-color: rgba(255,255,255,0.2);
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 8px;
+}
+
+.permission-badge.admin {
+    background-color: #dc3545;
+}
+
+.permission-badge.manage {
+    background-color: #007bff;
+}
+
+.permission-badge.view {
+    background-color: #28a745;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .sidebar-menu {
+        width: 100%;
+        transform: translateX(-100%);
+    }
+    
+    .sidebar-menu.open {
+        transform: translateX(0);
+    }
+    
+    .sidebar-menu.collapsed {
+        transform: translateX(-100%);
+    }
+}
+
+@media (max-width: 480px) {
+    .sidebar-header {
+        padding: 15px;
+    }
+    
+    .sidebar-title {
+        font-size: 16px;
+    }
+    
+    .sidebar-menu-link {
+        padding: 10px 15px;
+    }
+    
+    .sidebar-submenu .sidebar-menu-link {
+        padding-left: 40px;
+    }
+    
+    .sidebar-submenu .sidebar-submenu .sidebar-menu-link {
+        padding-left: 55px;
+    }
+}
+
+/* 滚动条样式 */
+.sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.1);
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.5);
+}
+</style>
+
+<script>
+// 侧边栏菜单功能
+document.addEventListener('DOMContentLoaded', function() {
+    initSidebarMenu();
+});
+
+function initSidebarMenu() {
+    // 处理有子菜单的项目
+    const menuItems = document.querySelectorAll('.sidebar-menu-link.has-children');
+    
+    menuItems.forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const menuItem = this.closest('.sidebar-menu-item');
+            const submenu = menuItem.querySelector('.sidebar-submenu');
+            
+            if (submenu) {
+                // 切换子菜单显示状态
+                menuItem.classList.toggle('open');
+                
+                // 可选：关闭其他同级菜单
+                // const siblings = menuItem.parentNode.children;
+                // for (let sibling of siblings) {
+                //     if (sibling !== menuItem && sibling.classList.contains('sidebar-menu-item')) {
+                //         sibling.classList.remove('open');
+                //     }
+                // }
+            }
+        });
+    });
+    
+    // 标记当前激活的菜单
+    markActiveSidebarMenu();
+    
+    // 自动展开当前菜单的父级
+    expandActiveMenuParents();
+}
+
+function markActiveSidebarMenu() {
+    const currentPath = window.location.pathname;
+    const menuLinks = document.querySelectorAll('.sidebar-menu-link');
+    
+    let activeLink = null;
+    let maxMatchLength = 0;
+    
+    // 找到最匹配的菜单项
+    menuLinks.forEach(function(link) {
+        const href = link.getAttribute('href');
+        if (href && href !== '#' && currentPath.startsWith(href)) {
+            if (href.length > maxMatchLength) {
+                maxMatchLength = href.length;
+                activeLink = link;
+            }
+        }
+    });
+    
+    // 标记激活状态
+    if (activeLink) {
+        activeLink.classList.add('active');
+    }
+}
+
+function expandActiveMenuParents() {
+    const activeLink = document.querySelector('.sidebar-menu-link.active');
+    if (activeLink) {
+        let parent = activeLink.closest('.sidebar-menu-item');
+        while (parent) {
+            parent.classList.add('open');
+            parent = parent.parentNode.closest('.sidebar-menu-item');
+        }
+    }
+}
+
+function toggleSidebar() {
+    const sidebar = document.querySelector('.sidebar-menu');
+    sidebar.classList.toggle('collapsed');
+    
+    // 保存状态到localStorage
+    const isCollapsed = sidebar.classList.contains('collapsed');
+    localStorage.setItem('sidebarCollapsed', isCollapsed);
+}
+
+// 恢复侧边栏状态
+function restoreSidebarState() {
+    const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+    if (isCollapsed) {
+        document.querySelector('.sidebar-menu').classList.add('collapsed');
+    }
+}
+
+// 页面加载时恢复状态
+document.addEventListener('DOMContentLoaded', restoreSidebarState);
+</script>

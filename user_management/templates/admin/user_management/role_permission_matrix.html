@@ -1,0 +1,425 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block title %}{{ title }} - {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label='user_management' %}">用户权限管理</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="permission-matrix-container">
+    <div class="matrix-header">
+        <h1>{{ title }}</h1>
+        <div class="matrix-controls">
+            <button type="button" class="btn btn-primary" onclick="showBulkAssignModal()">
+                <i class="fas fa-plus"></i> 批量分配权限
+            </button>
+            <button type="button" class="btn btn-info" onclick="refreshMatrix()">
+                <i class="fas fa-sync"></i> 刷新矩阵
+            </button>
+            <button type="button" class="btn btn-success" onclick="exportMatrix()">
+                <i class="fas fa-download"></i> 导出矩阵
+            </button>
+        </div>
+    </div>
+
+    <div class="matrix-filters">
+        <div class="row">
+            <div class="col-md-4">
+                <label for="roleFilter">筛选角色:</label>
+                <select id="roleFilter" class="form-control" onchange="filterMatrix()">
+                    <option value="">所有角色</option>
+                    {% for role in roles %}
+                    <option value="{{ role.id }}">{{ role.group.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="groupFilter">筛选权限组:</label>
+                <select id="groupFilter" class="form-control" onchange="filterMatrix()">
+                    <option value="">所有权限组</option>
+                    {% for group in permission_groups %}
+                    <option value="{{ group.id }}">{{ group.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="searchFilter">搜索权限:</label>
+                <input type="text" id="searchFilter" class="form-control" placeholder="输入权限名称..." onkeyup="filterMatrix()">
+            </div>
+        </div>
+    </div>
+
+    <div class="matrix-legend">
+        <span class="legend-item">
+            <span class="legend-icon has-permission"></span> 直接权限
+        </span>
+        <span class="legend-item">
+            <span class="legend-icon inherited-permission"></span> 继承权限
+        </span>
+        <span class="legend-item">
+            <span class="legend-icon no-permission"></span> 无权限
+        </span>
+    </div>
+
+    <div class="matrix-wrapper">
+        <table class="permission-matrix-table">
+            <thead>
+                <tr>
+                    <th class="permission-header">权限</th>
+                    {% for role in roles %}
+                    <th class="role-header" data-role-id="{{ role.id }}">
+                        <div class="role-info">
+                            <span class="role-name">{{ role.group.name }}</span>
+                            <span class="role-level badge badge-{{ role.level|floatformat:0|add:"0"|slice:":1" }}">{{ role.level }}</span>
+                        </div>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for group_data in matrix_data %}
+                <tr class="group-header">
+                    <td colspan="{{ roles|length|add:1 }}" class="group-title">
+                        <i class="{{ group_data.group.icon }}"></i>
+                        {{ group_data.group.name }}
+                        <span class="group-count">({{ group_data.permissions|length }} 个权限)</span>
+                    </td>
+                </tr>
+                {% for perm_data in group_data.permissions %}
+                <tr class="permission-row" data-permission-id="{{ perm_data.permission.id }}">
+                    <td class="permission-cell">
+                        <div class="permission-info">
+                            <span class="permission-name">{{ perm_data.permission.name }}</span>
+                            <span class="permission-codename">{{ perm_data.permission.codename }}</span>
+                        </div>
+                    </td>
+                    {% for role in roles %}
+                    {% with role_data=perm_data.roles|get_item:role.id %}
+                    <td class="matrix-cell" data-role-id="{{ role.id }}" data-permission-id="{{ perm_data.permission.id }}">
+                        <div class="permission-status 
+                            {% if role_data.has_permission %}
+                                {% if role_data.is_inherited %}inherited-permission{% else %}has-permission{% endif %}
+                            {% else %}
+                                no-permission
+                            {% endif %}"
+                            title="{% if role_data.has_permission %}{% if role_data.is_inherited %}继承权限{% else %}直接权限{% endif %}{% else %}无权限{% endif %}"
+                            onclick="togglePermission({{ role.id }}, {{ perm_data.permission.id }}, this)">
+                            <i class="fas {% if role_data.has_permission %}fa-check{% else %}fa-times{% endif %}"></i>
+                        </div>
+                    </td>
+                    {% endwith %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 批量分配权限模态框 -->
+<div class="modal fade" id="bulkAssignModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">批量分配权限</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="bulkAssignForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label>选择角色:</label>
+                            <div class="role-selection">
+                                {% for role in roles %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="role_ids" value="{{ role.id }}" id="role_{{ role.id }}">
+                                    <label class="form-check-label" for="role_{{ role.id }}">
+                                        {{ role.group.name }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label>选择权限组:</label>
+                            <div class="permission-group-selection">
+                                {% for group in permission_groups %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="permission_group_ids" value="{{ group.id }}" id="group_{{ group.id }}" onchange="updatePermissionSelection({{ group.id }})">
+                                    <label class="form-check-label" for="group_{{ group.id }}">
+                                        <i class="{{ group.icon }}"></i> {{ group.name }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <label>操作类型:</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="action" id="actionAdd" value="add" checked>
+                                <label class="form-check-label" for="actionAdd">分配权限</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="action" id="actionRemove" value="remove">
+                                <label class="form-check-label" for="actionRemove">移除权限</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="executeBulkAssign()">执行操作</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.permission-matrix-container {
+    padding: 20px;
+}
+
+.matrix-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.matrix-controls .btn {
+    margin-left: 10px;
+}
+
+.matrix-filters {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.matrix-legend {
+    margin-bottom: 15px;
+}
+
+.legend-item {
+    display: inline-block;
+    margin-right: 20px;
+}
+
+.legend-icon {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+.legend-icon.has-permission {
+    background-color: #28a745;
+}
+
+.legend-icon.inherited-permission {
+    background-color: #17a2b8;
+}
+
+.legend-icon.no-permission {
+    background-color: #dc3545;
+}
+
+.matrix-wrapper {
+    overflow-x: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+}
+
+.permission-matrix-table {
+    width: 100%;
+    min-width: 800px;
+    border-collapse: collapse;
+}
+
+.permission-matrix-table th,
+.permission-matrix-table td {
+    border: 1px solid #dee2e6;
+    padding: 8px;
+    text-align: center;
+}
+
+.permission-header {
+    background-color: #f8f9fa;
+    font-weight: bold;
+    text-align: left !important;
+    min-width: 200px;
+}
+
+.role-header {
+    background-color: #e9ecef;
+    font-weight: bold;
+    min-width: 120px;
+}
+
+.role-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.role-name {
+    font-size: 12px;
+    margin-bottom: 2px;
+}
+
+.role-level {
+    font-size: 10px;
+}
+
+.group-header .group-title {
+    background-color: #f1f3f4;
+    font-weight: bold;
+    text-align: left;
+    padding: 12px;
+}
+
+.group-count {
+    color: #6c757d;
+    font-size: 12px;
+    margin-left: 10px;
+}
+
+.permission-cell {
+    text-align: left !important;
+    padding: 12px;
+}
+
+.permission-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.permission-name {
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.permission-codename {
+    font-size: 11px;
+    color: #6c757d;
+}
+
+.matrix-cell {
+    padding: 4px;
+}
+
+.permission-status {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin: 0 auto;
+}
+
+.permission-status.has-permission {
+    background-color: #28a745;
+    color: white;
+}
+
+.permission-status.inherited-permission {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.permission-status.no-permission {
+    background-color: #dc3545;
+    color: white;
+}
+
+.permission-status:hover {
+    transform: scale(1.1);
+}
+
+.role-selection,
+.permission-group-selection {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    border-radius: 4px;
+}
+
+@media (max-width: 768px) {
+    .matrix-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .matrix-controls {
+        margin-top: 10px;
+    }
+    
+    .matrix-controls .btn {
+        margin: 5px 0;
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+// 权限矩阵JavaScript功能
+function togglePermission(roleId, permissionId, element) {
+    // 实现权限切换功能
+    console.log('Toggle permission:', roleId, permissionId);
+    // 这里可以添加AJAX调用来切换权限
+}
+
+function filterMatrix() {
+    const roleFilter = document.getElementById('roleFilter').value;
+    const groupFilter = document.getElementById('groupFilter').value;
+    const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+    
+    // 实现矩阵过滤功能
+    console.log('Filter matrix:', roleFilter, groupFilter, searchFilter);
+}
+
+function showBulkAssignModal() {
+    $('#bulkAssignModal').modal('show');
+}
+
+function updatePermissionSelection(groupId) {
+    // 更新权限选择
+    console.log('Update permission selection:', groupId);
+}
+
+function executeBulkAssign() {
+    // 执行批量分配
+    const formData = new FormData(document.getElementById('bulkAssignForm'));
+    console.log('Execute bulk assign:', formData);
+    $('#bulkAssignModal').modal('hide');
+}
+
+function refreshMatrix() {
+    location.reload();
+}
+
+function exportMatrix() {
+    // 导出矩阵数据
+    console.log('Export matrix');
+}
+</script>
+{% endblock %}

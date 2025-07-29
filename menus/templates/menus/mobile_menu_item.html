@@ -1,0 +1,489 @@
+{% comment %}
+移动端菜单项模板 - 递归渲染移动端菜单项
+{% endcomment %}
+
+<li class="mobile-menu-item level-{{ menu_item.level }} {{ menu_item.css_class_string }}" 
+    data-menu-id="{{ menu_item.id }}" 
+    data-menu-code="{{ menu_item.code }}"
+    {% for attr, value in menu_item.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+    
+    {% if menu_item.has_children %}
+        <!-- 有子菜单的项目 -->
+        <div class="mobile-menu-parent">
+            <a href="{{ menu_item.url|default:'#' }}" 
+               class="mobile-menu-link {% if menu_item.is_current %}active{% endif %}"
+               {% if menu_item.is_external %}target="{{ menu_item.target }}"{% endif %}
+               title="{{ menu_item.name }}">
+                
+                {% if menu_item.icon %}
+                    <i class="{{ menu_item.icon }} mobile-menu-icon"></i>
+                {% else %}
+                    <i class="fas fa-circle mobile-menu-icon"></i>
+                {% endif %}
+                
+                <span class="mobile-menu-text">{{ menu_item.name }}</span>
+                
+                {% if menu_item.permissions %}
+                    {% if menu_item.permissions.admin %}
+                        <span class="mobile-permission-badge admin" title="管理员权限">A</span>
+                    {% elif menu_item.permissions.manage %}
+                        <span class="mobile-permission-badge manage" title="管理权限">M</span>
+                    {% elif menu_item.permissions.view %}
+                        <span class="mobile-permission-badge view" title="查看权限">V</span>
+                    {% endif %}
+                {% endif %}
+                
+                {% if menu_item.is_external %}
+                    <i class="fas fa-external-link-alt mobile-external-icon"></i>
+                {% endif %}
+            </a>
+            
+            <button class="mobile-submenu-toggle" onclick="toggleMobileSubmenu(this)">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </div>
+        
+        <ul class="mobile-submenu">
+            {% for child in menu_item.children %}
+                {% include "menus/mobile_menu_item.html" with menu_item=child only %}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <!-- 普通菜单项 -->
+        <a href="{{ menu_item.url|default:'#' }}" 
+           class="mobile-menu-link {% if menu_item.is_current %}active{% endif %}"
+           {% if menu_item.is_external %}target="{{ menu_item.target }}"{% endif %}
+           title="{{ menu_item.name }}">
+            
+            {% if menu_item.icon %}
+                <i class="{{ menu_item.icon }} mobile-menu-icon"></i>
+            {% else %}
+                <i class="fas fa-circle mobile-menu-icon"></i>
+            {% endif %}
+            
+            <span class="mobile-menu-text">{{ menu_item.name }}</span>
+            
+            {% if menu_item.permissions %}
+                {% if menu_item.permissions.admin %}
+                    <span class="mobile-permission-badge admin" title="管理员权限">A</span>
+                {% elif menu_item.permissions.manage %}
+                    <span class="mobile-permission-badge manage" title="管理权限">M</span>
+                {% elif menu_item.permissions.view %}
+                    <span class="mobile-permission-badge view" title="查看权限">V</span>
+                {% endif %}
+            {% endif %}
+            
+            {% if menu_item.is_external %}
+                <i class="fas fa-external-link-alt mobile-external-icon"></i>
+            {% endif %}
+        </a>
+    {% endif %}
+</li>
+
+<style>
+/* 移动端菜单项样式 */
+.mobile-menu-item {
+    margin-bottom: 2px;
+}
+
+.mobile-menu-parent {
+    display: flex;
+    align-items: center;
+}
+
+.mobile-menu-link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    color: #333;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-radius: 6px;
+    margin: 0 8px;
+    position: relative;
+}
+
+.mobile-menu-link:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.mobile-menu-link.active {
+    background-color: #007bff;
+    color: white;
+    font-weight: 600;
+}
+
+.mobile-menu-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background-color: white;
+    border-radius: 0 2px 2px 0;
+}
+
+.mobile-menu-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 12px;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.mobile-menu-text {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mobile-permission-badge {
+    background-color: #e9ecef;
+    color: #495057;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 8px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.mobile-permission-badge.admin {
+    background-color: #dc3545;
+    color: white;
+}
+
+.mobile-permission-badge.manage {
+    background-color: #007bff;
+    color: white;
+}
+
+.mobile-permission-badge.view {
+    background-color: #28a745;
+    color: white;
+}
+
+.mobile-external-icon {
+    font-size: 10px;
+    margin-left: 8px;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+.mobile-submenu-toggle {
+    background: none;
+    border: none;
+    padding: 14px 12px;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 6px;
+    margin-right: 8px;
+}
+
+.mobile-submenu-toggle:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.mobile-submenu-toggle i {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.mobile-submenu-toggle.active i {
+    transform: rotate(180deg);
+}
+
+/* 子菜单样式 */
+.mobile-submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    background-color: rgba(0,0,0,0.02);
+    border-radius: 6px;
+    margin: 0 8px 4px 8px;
+}
+
+.mobile-submenu.open {
+    max-height: 500px;
+    padding: 4px 0;
+}
+
+.mobile-submenu .mobile-menu-link {
+    padding: 12px 16px 12px 40px;
+    font-size: 14px;
+    margin: 0 4px;
+}
+
+.mobile-submenu .mobile-menu-icon {
+    width: 16px;
+    font-size: 14px;
+    margin-right: 10px;
+}
+
+/* 三级菜单 */
+.mobile-submenu .mobile-submenu .mobile-menu-link {
+    padding-left: 60px;
+    font-size: 13px;
+}
+
+.mobile-submenu .mobile-submenu .mobile-menu-icon {
+    width: 14px;
+    font-size: 12px;
+    margin-right: 8px;
+}
+
+/* 层级指示器 */
+.mobile-menu-item.level-0 > .mobile-menu-link,
+.mobile-menu-item.level-0 > .mobile-menu-parent > .mobile-menu-link {
+    font-weight: 600;
+    background-color: rgba(102, 126, 234, 0.05);
+}
+
+.mobile-menu-item.level-1 > .mobile-menu-link,
+.mobile-menu-item.level-1 > .mobile-menu-parent > .mobile-menu-link {
+    background-color: rgba(0,0,0,0.02);
+}
+
+.mobile-menu-item.level-2 > .mobile-menu-link,
+.mobile-menu-item.level-2 > .mobile-menu-parent > .mobile-menu-link {
+    background-color: rgba(0,0,0,0.04);
+}
+
+/* 状态指示器 */
+.mobile-menu-item.parent-active > .mobile-menu-link,
+.mobile-menu-item.parent-active > .mobile-menu-parent > .mobile-menu-link {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.mobile-menu-item.external-link > .mobile-menu-link,
+.mobile-menu-item.external-link > .mobile-menu-parent > .mobile-menu-link {
+    font-style: italic;
+}
+
+/* 悬停效果 */
+.mobile-menu-link:hover .mobile-permission-badge {
+    background-color: #dee2e6;
+}
+
+.mobile-menu-link.active:hover .mobile-permission-badge {
+    background-color: rgba(255,255,255,0.2);
+}
+
+.mobile-menu-link:hover .mobile-external-icon {
+    opacity: 1;
+}
+
+/* 响应式调整 */
+@media (max-width: 480px) {
+    .mobile-menu-link {
+        padding: 12px 12px;
+        font-size: 14px;
+    }
+    
+    .mobile-menu-text {
+        font-size: 14px;
+    }
+    
+    .mobile-menu-icon {
+        width: 18px;
+        font-size: 14px;
+        margin-right: 10px;
+    }
+    
+    .mobile-submenu .mobile-menu-link {
+        padding: 10px 12px 10px 35px;
+        font-size: 13px;
+    }
+    
+    .mobile-submenu .mobile-submenu .mobile-menu-link {
+        padding-left: 50px;
+        font-size: 12px;
+    }
+    
+    .mobile-permission-badge {
+        font-size: 9px;
+        padding: 1px 4px;
+    }
+    
+    .mobile-submenu-toggle {
+        padding: 12px 8px;
+    }
+}
+
+@media (max-width: 360px) {
+    .mobile-menu-link {
+        padding: 10px 8px;
+    }
+    
+    .mobile-menu-text {
+        font-size: 13px;
+    }
+    
+    .mobile-permission-badge {
+        display: none;
+    }
+    
+    .mobile-external-icon {
+        display: none;
+    }
+}
+
+/* 动画效果 */
+.mobile-submenu {
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 焦点样式 */
+.mobile-menu-link:focus,
+.mobile-submenu-toggle:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* 加载状态 */
+.mobile-menu-item.loading .mobile-menu-link {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.mobile-menu-item.loading .mobile-menu-icon::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #dee2e6;
+    border-radius: 50%;
+    border-top-color: #007bff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 禁用状态 */
+.mobile-menu-link.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* 暗色主题支持 */
+@media (prefers-color-scheme: dark) {
+    .mobile-menu-link {
+        color: white;
+    }
+    
+    .mobile-menu-link:hover {
+        background-color: #4a5568;
+        color: #63b3ed;
+    }
+    
+    .mobile-menu-link.active {
+        background-color: #3182ce;
+    }
+    
+    .mobile-submenu {
+        background-color: rgba(255,255,255,0.05);
+    }
+    
+    .mobile-submenu-toggle {
+        color: #a0aec0;
+    }
+    
+    .mobile-submenu-toggle:hover {
+        background-color: #4a5568;
+        color: #63b3ed;
+    }
+    
+    .mobile-permission-badge {
+        background-color: #4a5568;
+        color: #e2e8f0;
+    }
+    
+    .mobile-menu-item.level-0 > .mobile-menu-link,
+    .mobile-menu-item.level-0 > .mobile-menu-parent > .mobile-menu-link {
+        background-color: rgba(102, 126, 234, 0.1);
+    }
+    
+    .mobile-menu-item.level-1 > .mobile-menu-link,
+    .mobile-menu-item.level-1 > .mobile-menu-parent > .mobile-menu-link {
+        background-color: rgba(255,255,255,0.02);
+    }
+    
+    .mobile-menu-item.level-2 > .mobile-menu-link,
+    .mobile-menu-item.level-2 > .mobile-menu-parent > .mobile-menu-link {
+        background-color: rgba(255,255,255,0.04);
+    }
+}
+</style>
+
+<script>
+function toggleMobileSubmenu(button) {
+    const submenu = button.parentElement.nextElementSibling;
+    const isOpen = submenu.classList.contains('open');
+    
+    if (isOpen) {
+        submenu.classList.remove('open');
+        button.classList.remove('active');
+    } else {
+        submenu.classList.add('open');
+        button.classList.add('active');
+    }
+    
+    // 可选：关闭其他同级子菜单
+    // const siblings = button.parentElement.parentElement.parentElement.children;
+    // for (let sibling of siblings) {
+    //     if (sibling !== button.parentElement.parentElement) {
+    //         const siblingSubmenu = sibling.querySelector('.mobile-submenu');
+    //         const siblingToggle = sibling.querySelector('.mobile-submenu-toggle');
+    //         if (siblingSubmenu && siblingToggle) {
+    //             siblingSubmenu.classList.remove('open');
+    //             siblingToggle.classList.remove('active');
+    //         }
+    //     }
+    // }
+}
+
+// 自动展开当前菜单的父级
+document.addEventListener('DOMContentLoaded', function() {
+    const activeItems = document.querySelectorAll('.mobile-menu-item .mobile-menu-link.active');
+    
+    activeItems.forEach(function(activeLink) {
+        let parent = activeLink.closest('.mobile-submenu');
+        while (parent) {
+            parent.classList.add('open');
+            const toggle = parent.previousElementSibling?.querySelector('.mobile-submenu-toggle');
+            if (toggle) {
+                toggle.classList.add('active');
+            }
+            parent = parent.parentElement.closest('.mobile-submenu');
+        }
+    });
+});
+</script>

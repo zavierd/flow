@@ -1,0 +1,285 @@
+{% comment %}
+单个菜单项模板 - 支持递归渲染和权限控制
+{% endcomment %}
+
+<li class="menu-item level-{{ menu_item.level }} {{ menu_item.css_class_string }}" 
+    data-menu-id="{{ menu_item.id }}" 
+    data-menu-code="{{ menu_item.code }}"
+    {% for attr, value in menu_item.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+    
+    <a href="{% if menu_item.url %}{{ menu_item.url }}{% else %}#{% endif %}" 
+       class="menu-link {% if menu_item.has_children %}has-children{% endif %}{% if menu_item.is_current %} active{% endif %}"
+       {% if menu_item.is_external %}target="{{ menu_item.target }}"{% endif %}
+       title="{{ menu_item.name }}{% if menu_item.permission_sources %} (权限来源: {{ menu_item.permission_sources|join:', ' }}){% endif %}">
+        
+        {% if menu_item.icon %}
+            <i class="{{ menu_item.icon }} menu-icon"></i>
+        {% endif %}
+        
+        <span class="menu-text">{{ menu_item.name }}</span>
+        
+        {% if menu_item.has_children %}
+            <i class="fas fa-chevron-down menu-arrow"></i>
+            <span class="children-count">({{ menu_item.children_count }})</span>
+        {% endif %}
+        
+        {% if menu_item.permission_sources %}
+            <span class="permission-indicator" title="权限来源: {{ menu_item.permission_sources|join:', ' }}">
+                <i class="fas fa-shield-alt"></i>
+            </span>
+        {% endif %}
+        
+        {% if menu_item.is_external %}
+            <span class="external-indicator" title="外部链接">
+                <i class="fas fa-external-link-alt"></i>
+            </span>
+        {% endif %}
+    </a>
+    
+    {% if menu_item.has_children %}
+        <ul class="submenu">
+            {% for child in menu_item.children %}
+                {% include "menus/menu_item.html" with menu_item=child only %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>
+
+<style>
+/* 菜单项特定样式 */
+.menu-item {
+    position: relative;
+    margin-bottom: 2px;
+}
+
+.menu-link {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    color: #333;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.menu-link:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+    text-decoration: none;
+}
+
+.menu-link.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.menu-link.active .permission-indicator,
+.menu-link.active .external-indicator {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.menu-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+.menu-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.menu-arrow {
+    font-size: 12px;
+    margin-left: 5px;
+    transition: transform 0.3s ease;
+}
+
+.children-count {
+    font-size: 11px;
+    color: #6c757d;
+    margin-left: 3px;
+}
+
+.permission-indicator,
+.external-indicator {
+    font-size: 10px;
+    color: #28a745;
+    margin-left: 5px;
+    opacity: 0.7;
+}
+
+.external-indicator {
+    color: #ffc107;
+}
+
+.menu-item.open .menu-arrow {
+    transform: rotate(180deg);
+}
+
+/* 权限状态样式 */
+.menu-item.has-view-permission .menu-link {
+    border-left: 3px solid #28a745;
+}
+
+.menu-item.has-manage-permission .menu-link {
+    border-left: 3px solid #007bff;
+}
+
+.menu-item.has-admin-permission .menu-link {
+    border-left: 3px solid #dc3545;
+}
+
+/* 子菜单样式 */
+.submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    margin-left: 20px;
+    border-left: 2px solid #e9ecef;
+    display: none;
+    animation: slideDown 0.3s ease;
+}
+
+.menu-item.open > .submenu {
+    display: block;
+}
+
+.submenu .menu-link {
+    padding: 8px 15px;
+    font-size: 13px;
+}
+
+.submenu .menu-icon {
+    width: 16px;
+    font-size: 12px;
+}
+
+/* 层级样式 */
+.menu-item.level-0 > .menu-link {
+    font-weight: 600;
+    background-color: #f8f9fa;
+}
+
+.menu-item.level-1 > .menu-link {
+    padding-left: 25px;
+}
+
+.menu-item.level-2 > .menu-link {
+    padding-left: 35px;
+    font-size: 12px;
+}
+
+/* 状态指示器 */
+.menu-item.parent-active > .menu-link {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.menu-item.external-link > .menu-link {
+    font-style: italic;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .menu-link {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    
+    .submenu {
+        margin-left: 15px;
+    }
+    
+    .menu-item.level-1 > .menu-link {
+        padding-left: 20px;
+    }
+    
+    .menu-item.level-2 > .menu-link {
+        padding-left: 30px;
+        font-size: 11px;
+    }
+    
+    .children-count,
+    .permission-indicator,
+    .external-indicator {
+        display: none;
+    }
+}
+
+/* 动画效果 */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 权限提示 */
+.permission-tooltip {
+    position: absolute;
+    background: #333;
+    color: white;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.permission-indicator:hover + .permission-tooltip {
+    opacity: 1;
+}
+</style>
+
+<script>
+// 菜单项交互功能
+document.addEventListener('DOMContentLoaded', function() {
+    initMenuItemInteractions();
+});
+
+function initMenuItemInteractions() {
+    // 权限提示
+    const permissionIndicators = document.querySelectorAll('.permission-indicator');
+    
+    permissionIndicators.forEach(function(indicator) {
+        indicator.addEventListener('mouseenter', function() {
+            showPermissionTooltip(this);
+        });
+        
+        indicator.addEventListener('mouseleave', function() {
+            hidePermissionTooltip();
+        });
+    });
+}
+
+function showPermissionTooltip(element) {
+    const tooltip = document.createElement('div');
+    tooltip.className = 'permission-tooltip';
+    tooltip.textContent = element.getAttribute('title');
+    
+    document.body.appendChild(tooltip);
+    
+    const rect = element.getBoundingClientRect();
+    tooltip.style.left = rect.left + 'px';
+    tooltip.style.top = (rect.bottom + 5) + 'px';
+    tooltip.style.opacity = '1';
+}
+
+function hidePermissionTooltip() {
+    const tooltip = document.querySelector('.permission-tooltip');
+    if (tooltip) {
+        tooltip.remove();
+    }
+}
+</script>

@@ -1,0 +1,598 @@
+{% comment %}
+面包屑导航模板 - 显示当前页面的导航路径
+{% endcomment %}
+
+<nav class="breadcrumb-menu" aria-label="面包屑导航" data-permission-type="{{ permission_type|default:'view' }}">
+    <ol class="breadcrumb">
+        <!-- 首页链接 -->
+        <li class="breadcrumb-item">
+            <a href="/" class="breadcrumb-link home-link">
+                <i class="fas fa-home"></i>
+                <span class="breadcrumb-text">首页</span>
+            </a>
+        </li>
+        
+        {% if current_menu %}
+            <!-- 构建面包屑路径 -->
+            {% for breadcrumb_item in breadcrumb_path %}
+                {% if forloop.last %}
+                    <!-- 当前页面 -->
+                    <li class="breadcrumb-item active" aria-current="page">
+                        {% if breadcrumb_item.icon %}
+                            <i class="{{ breadcrumb_item.icon }}"></i>
+                        {% endif %}
+                        <span class="breadcrumb-text">{{ breadcrumb_item.name }}</span>
+                        
+                        {% if breadcrumb_item.permissions %}
+                            {% if breadcrumb_item.permissions.admin %}
+                                <span class="breadcrumb-permission-badge admin" title="管理员权限">A</span>
+                            {% elif breadcrumb_item.permissions.manage %}
+                                <span class="breadcrumb-permission-badge manage" title="管理权限">M</span>
+                            {% elif breadcrumb_item.permissions.view %}
+                                <span class="breadcrumb-permission-badge view" title="查看权限">V</span>
+                            {% endif %}
+                        {% endif %}
+                    </li>
+                {% else %}
+                    <!-- 父级页面 -->
+                    <li class="breadcrumb-item">
+                        <a href="{{ breadcrumb_item.url|default:'#' }}" class="breadcrumb-link"
+                           {% if breadcrumb_item.is_external %}target="{{ breadcrumb_item.target }}"{% endif %}
+                           title="{{ breadcrumb_item.name }}">
+                            {% if breadcrumb_item.icon %}
+                                <i class="{{ breadcrumb_item.icon }}"></i>
+                            {% endif %}
+                            <span class="breadcrumb-text">{{ breadcrumb_item.name }}</span>
+                        </a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <!-- 无当前菜单时的默认显示 -->
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="fas fa-question-circle"></i>
+                <span class="breadcrumb-text">未知页面</span>
+            </li>
+        {% endif %}
+    </ol>
+    
+    <!-- 操作按钮区域 -->
+    <div class="breadcrumb-actions">
+        {% if current_menu %}
+            <!-- 返回上级按钮 -->
+            {% if current_menu.parent %}
+                <a href="{{ current_menu.parent.url|default:'#' }}" class="breadcrumb-action-btn back-btn" title="返回上级">
+                    <i class="fas fa-arrow-left"></i>
+                    <span class="action-text">返回</span>
+                </a>
+            {% endif %}
+            
+            <!-- 刷新按钮 -->
+            <button class="breadcrumb-action-btn refresh-btn" onclick="location.reload()" title="刷新页面">
+                <i class="fas fa-sync-alt"></i>
+                <span class="action-text">刷新</span>
+            </button>
+            
+            <!-- 分享按钮 -->
+            <button class="breadcrumb-action-btn share-btn" onclick="sharePage()" title="分享页面">
+                <i class="fas fa-share-alt"></i>
+                <span class="action-text">分享</span>
+            </button>
+        {% endif %}
+    </div>
+</nav>
+
+<style>
+/* 面包屑导航样式 */
+.breadcrumb-menu {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 12px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.breadcrumb {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    flex: 1;
+}
+
+.breadcrumb-item {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+}
+
+.breadcrumb-item:not(:last-child)::after {
+    content: '/';
+    color: #6c757d;
+    margin: 0 8px;
+    font-weight: normal;
+}
+
+.breadcrumb-link {
+    color: #007bff;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.breadcrumb-link:hover {
+    background-color: #f8f9fa;
+    color: #0056b3;
+    text-decoration: none;
+}
+
+.breadcrumb-link.home-link {
+    color: #28a745;
+    font-weight: 600;
+}
+
+.breadcrumb-link.home-link:hover {
+    color: #1e7e34;
+    background-color: #d4edda;
+}
+
+.breadcrumb-item.active {
+    color: #6c757d;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+}
+
+.breadcrumb-text {
+    margin-left: 6px;
+}
+
+.breadcrumb-link i,
+.breadcrumb-item.active i {
+    width: 16px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.breadcrumb-permission-badge {
+    background-color: #e9ecef;
+    color: #495057;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 8px;
+    font-weight: bold;
+}
+
+.breadcrumb-permission-badge.admin {
+    background-color: #dc3545;
+    color: white;
+}
+
+.breadcrumb-permission-badge.manage {
+    background-color: #007bff;
+    color: white;
+}
+
+.breadcrumb-permission-badge.view {
+    background-color: #28a745;
+    color: white;
+}
+
+/* 操作按钮区域 */
+.breadcrumb-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.breadcrumb-action-btn {
+    background: none;
+    border: 1px solid #dee2e6;
+    color: #6c757d;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.breadcrumb-action-btn:hover {
+    background-color: #f8f9fa;
+    border-color: #adb5bd;
+    color: #495057;
+    text-decoration: none;
+}
+
+.breadcrumb-action-btn.back-btn:hover {
+    background-color: #e3f2fd;
+    border-color: #2196f3;
+    color: #1976d2;
+}
+
+.breadcrumb-action-btn.refresh-btn:hover {
+    background-color: #fff3cd;
+    border-color: #ffc107;
+    color: #856404;
+}
+
+.breadcrumb-action-btn.share-btn:hover {
+    background-color: #d1ecf1;
+    border-color: #17a2b8;
+    color: #0c5460;
+}
+
+.breadcrumb-action-btn i {
+    font-size: 12px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .breadcrumb-menu {
+        padding: 10px 16px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    
+    .breadcrumb {
+        justify-content: center;
+    }
+    
+    .breadcrumb-item {
+        font-size: 13px;
+    }
+    
+    .breadcrumb-text {
+        margin-left: 4px;
+    }
+    
+    .breadcrumb-actions {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .breadcrumb-action-btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    
+    .action-text {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .breadcrumb-menu {
+        padding: 8px 12px;
+        margin-bottom: 16px;
+    }
+    
+    .breadcrumb-item {
+        font-size: 12px;
+    }
+    
+    .breadcrumb-item:not(:last-child)::after {
+        margin: 0 4px;
+    }
+    
+    .breadcrumb-text {
+        display: none;
+    }
+    
+    .breadcrumb-link i,
+    .breadcrumb-item.active i {
+        margin: 0;
+    }
+    
+    .breadcrumb-permission-badge {
+        display: none;
+    }
+    
+    .breadcrumb-actions {
+        gap: 4px;
+    }
+    
+    .breadcrumb-action-btn {
+        padding: 6px 8px;
+        min-width: 32px;
+        justify-content: center;
+    }
+}
+
+/* 动画效果 */
+.breadcrumb-menu {
+    animation: slideInDown 0.3s ease;
+}
+
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.breadcrumb-link {
+    position: relative;
+    overflow: hidden;
+}
+
+.breadcrumb-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transition: left 0.5s;
+}
+
+.breadcrumb-link:hover::before {
+    left: 100%;
+}
+
+/* 焦点样式 */
+.breadcrumb-link:focus,
+.breadcrumb-action-btn:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* 加载状态 */
+.breadcrumb-menu.loading {
+    opacity: 0.7;
+}
+
+.breadcrumb-menu.loading .breadcrumb-action-btn {
+    pointer-events: none;
+}
+
+.refresh-btn.loading i {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 暗色主题支持 */
+@media (prefers-color-scheme: dark) {
+    .breadcrumb-menu {
+        background: #2d3748;
+        color: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    
+    .breadcrumb-link {
+        color: #63b3ed;
+    }
+    
+    .breadcrumb-link:hover {
+        background-color: #4a5568;
+        color: #90cdf4;
+    }
+    
+    .breadcrumb-link.home-link {
+        color: #68d391;
+    }
+    
+    .breadcrumb-link.home-link:hover {
+        color: #9ae6b4;
+        background-color: #2f855a;
+    }
+    
+    .breadcrumb-item.active {
+        color: #e2e8f0;
+    }
+    
+    .breadcrumb-item:not(:last-child)::after {
+        color: #a0aec0;
+    }
+    
+    .breadcrumb-action-btn {
+        border-color: #4a5568;
+        color: #e2e8f0;
+    }
+    
+    .breadcrumb-action-btn:hover {
+        background-color: #4a5568;
+        border-color: #718096;
+        color: white;
+    }
+    
+    .breadcrumb-permission-badge {
+        background-color: #4a5568;
+        color: #e2e8f0;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .breadcrumb-actions {
+        display: none;
+    }
+    
+    .breadcrumb-menu {
+        box-shadow: none;
+        border: 1px solid #dee2e6;
+    }
+    
+    .breadcrumb-permission-badge {
+        display: none;
+    }
+}
+</style>
+
+<script>
+// 面包屑导航功能
+document.addEventListener('DOMContentLoaded', function() {
+    initBreadcrumbMenu();
+});
+
+function initBreadcrumbMenu() {
+    // 构建面包屑路径
+    buildBreadcrumbPath();
+    
+    // 处理长文本截断
+    handleLongText();
+    
+    // 添加键盘导航支持
+    addKeyboardNavigation();
+}
+
+function buildBreadcrumbPath() {
+    // 如果没有传入面包屑路径，尝试从当前菜单构建
+    if (!window.breadcrumbPath && window.currentMenu) {
+        const path = [];
+        let menu = window.currentMenu;
+        
+        // 向上遍历构建路径
+        while (menu) {
+            path.unshift(menu);
+            menu = menu.parent;
+        }
+        
+        window.breadcrumbPath = path;
+    }
+}
+
+function handleLongText() {
+    const breadcrumbTexts = document.querySelectorAll('.breadcrumb-text');
+    
+    breadcrumbTexts.forEach(function(text) {
+        if (text.textContent.length > 20) {
+            text.title = text.textContent;
+            if (window.innerWidth < 768) {
+                text.textContent = text.textContent.substring(0, 15) + '...';
+            }
+        }
+    });
+}
+
+function addKeyboardNavigation() {
+    const breadcrumbLinks = document.querySelectorAll('.breadcrumb-link');
+    const actionBtns = document.querySelectorAll('.breadcrumb-action-btn');
+    
+    // 添加键盘导航
+    document.addEventListener('keydown', function(e) {
+        if (e.altKey && e.key === 'ArrowLeft') {
+            // Alt + 左箭头：返回上级
+            const backBtn = document.querySelector('.back-btn');
+            if (backBtn) {
+                backBtn.click();
+            }
+        } else if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) {
+            // F5 或 Ctrl+R：刷新（浏览器默认行为）
+            // 这里可以添加自定义刷新逻辑
+        }
+    });
+}
+
+function sharePage() {
+    const url = window.location.href;
+    const title = document.title;
+    
+    // 检查是否支持 Web Share API
+    if (navigator.share) {
+        navigator.share({
+            title: title,
+            url: url
+        }).catch(function(error) {
+            console.log('分享失败:', error);
+            fallbackShare(url, title);
+        });
+    } else {
+        fallbackShare(url, title);
+    }
+}
+
+function fallbackShare(url, title) {
+    // 复制到剪贴板
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function() {
+            showShareMessage('链接已复制到剪贴板');
+        }).catch(function() {
+            showShareDialog(url, title);
+        });
+    } else {
+        showShareDialog(url, title);
+    }
+}
+
+function showShareMessage(message) {
+    // 显示分享消息
+    const toast = document.createElement('div');
+    toast.className = 'share-toast';
+    toast.textContent = message;
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #28a745;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 6px;
+        z-index: 10000;
+        animation: slideInRight 0.3s ease;
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(function() {
+        toast.remove();
+    }, 3000);
+}
+
+function showShareDialog(url, title) {
+    // 显示分享对话框
+    const dialog = document.createElement('div');
+    dialog.innerHTML = `
+        <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; display: flex; align-items: center; justify-content: center;">
+            <div style="background: white; padding: 20px; border-radius: 8px; max-width: 400px; width: 90%;">
+                <h5>分享页面</h5>
+                <p>复制下面的链接分享给其他人：</p>
+                <input type="text" value="${url}" readonly style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 10px;">
+                <div style="text-align: right;">
+                    <button onclick="this.closest('div').parentElement.remove()" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">关闭</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // 选中链接文本
+    const input = dialog.querySelector('input');
+    input.select();
+}
+
+// 窗口大小变化时重新处理文本
+window.addEventListener('resize', function() {
+    setTimeout(handleLongText, 100);
+});
+</script>

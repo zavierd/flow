@@ -1,0 +1,198 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block title %}{{ title }} - {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label='menus' %}">菜单管理</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-shield-alt"></i> {{ title }}
+                </h3>
+                <div class="card-tools">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="location.reload()">
+                        <i class="fas fa-sync"></i> 重新检查
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- 统计信息 -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="info-box">
+                            <span class="info-box-icon bg-primary">
+                                <i class="fas fa-bars"></i>
+                            </span>
+                            <div class="info-box-content">
+                                <span class="info-box-text">总菜单数</span>
+                                <span class="info-box-number">{{ total_menus }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-box">
+                            <span class="info-box-icon bg-danger">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </span>
+                            <div class="info-box-content">
+                                <span class="info-box-text">错误</span>
+                                <span class="info-box-number">{{ issues_count }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-box">
+                            <span class="info-box-icon bg-warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </span>
+                            <div class="info-box-content">
+                                <span class="info-box-text">警告</span>
+                                <span class="info-box-number">{{ warnings_count }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-box">
+                            <span class="info-box-icon {% if issues_count == 0 and warnings_count == 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                                <i class="fas {% if issues_count == 0 and warnings_count == 0 %}fa-check{% else %}fa-cog{% endif %}"></i>
+                            </span>
+                            <div class="info-box-content">
+                                <span class="info-box-text">状态</span>
+                                <span class="info-box-number">
+                                    {% if issues_count == 0 and warnings_count == 0 %}
+                                        正常
+                                    {% else %}
+                                        需要关注
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 错误列表 -->
+                {% if issues %}
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-exclamation-circle"></i> 发现 {{ issues_count }} 个错误</h5>
+                    <ul class="mb-0">
+                        {% for issue in issues %}
+                        <li>
+                            <strong>{{ issue.menu }}:</strong> {{ issue.message }}
+                            <span class="badge badge-danger">{{ issue.type }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- 警告列表 -->
+                {% if warnings %}
+                <div class="alert alert-warning">
+                    <h5><i class="fas fa-exclamation-triangle"></i> 发现 {{ warnings_count }} 个警告</h5>
+                    <ul class="mb-0">
+                        {% for warning in warnings %}
+                        <li>
+                            <strong>{{ warning.menu }}:</strong> {{ warning.message }}
+                            <span class="badge badge-warning">{{ warning.type }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- 无问题状态 -->
+                {% if issues_count == 0 and warnings_count == 0 %}
+                <div class="alert alert-success">
+                    <h5><i class="fas fa-check-circle"></i> 权限检查通过</h5>
+                    <p class="mb-0">所有菜单的权限配置都正常，没有发现问题。</p>
+                </div>
+                {% endif %}
+
+                <!-- 建议操作 -->
+                <div class="mt-4">
+                    <h5>建议操作</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-cogs"></i> 权限配置</h6>
+                                    <p class="text-muted">为没有权限要求的菜单配置适当的权限</p>
+                                    <a href="{% url 'admin:menus_menu_changelist' %}" class="btn btn-sm btn-primary">
+                                        管理菜单
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6><i class="fas fa-shield-alt"></i> 权限分配</h6>
+                                    <p class="text-muted">管理用户和用户组的菜单访问权限</p>
+                                    <a href="{% url 'admin:menus_menupermission_changelist' %}" class="btn btn-sm btn-primary">
+                                        管理权限
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.info-box {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    background: white;
+    border-radius: 5px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    margin-bottom: 15px;
+}
+
+.info-box-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    color: white;
+    font-size: 24px;
+}
+
+.info-box-content {
+    margin-left: 15px;
+}
+
+.info-box-text {
+    display: block;
+    font-size: 14px;
+    color: #666;
+}
+
+.info-box-number {
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+}
+
+.badge {
+    font-size: 10px;
+    margin-left: 5px;
+}
+</style>
+{% endblock %}

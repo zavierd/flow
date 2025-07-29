@@ -1,0 +1,214 @@
+{% extends "admin/base_site.html" %}
+{% load menu_tags %}
+
+{% block title %}菜单缓存状态 | Flow整木定制产品库管理系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-database"></i>
+                        菜单缓存状态
+                    </h3>
+                    <div class="card-tools">
+                        <a href="/admin/menus/menu/" class="btn btn-primary btn-sm">
+                            <i class="fas fa-arrow-left"></i> 返回菜单管理
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if cache_stats %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5>Redis连接状态</h5>
+                                <div class="info-box">
+                                    <span class="info-box-icon {% if cache_stats.redis_connected %}bg-success{% else %}bg-danger{% endif %}">
+                                        <i class="fas {% if cache_stats.redis_connected %}fa-check{% else %}fa-times{% endif %}"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">连接状态</span>
+                                        <span class="info-box-number">
+                                            {% if cache_stats.redis_connected %}已连接{% else %}连接失败{% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                {% if cache_stats.redis_connected %}
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-info">
+                                        <i class="fas fa-server"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Redis版本</span>
+                                        <span class="info-box-number">{{ cache_stats.redis_version|default:"未知" }}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-warning">
+                                        <i class="fas fa-memory"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">内存使用</span>
+                                        <span class="info-box-number">{{ cache_stats.used_memory|default:"未知" }}</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h5>缓存统计</h5>
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-primary">
+                                        <i class="fas fa-key"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">总键数量</span>
+                                        <span class="info-box-number">{{ cache_stats.total_keys|default:0 }}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-success">
+                                        <i class="fas fa-sitemap"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">菜单缓存键</span>
+                                        <span class="info-box-number">{{ cache_stats.menu_cache_keys|default:0 }}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="info-box">
+                                    <span class="info-box-icon bg-secondary">
+                                        <i class="fas fa-tag"></i>
+                                    </span>
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">缓存前缀</span>
+                                        <span class="info-box-number">{{ cache_stats.cache_prefix|default:"menu_cache" }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if cache_stats.key_types %}
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>缓存键类型分布</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>缓存类型</th>
+                                                <th>键数量</th>
+                                                <th>描述</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for key_type, count in cache_stats.key_types.items %}
+                                            <tr>
+                                                <td><code>{{ key_type }}</code></td>
+                                                <td><span class="badge badge-primary">{{ count }}</span></td>
+                                                <td>
+                                                    {% if key_type == "menu_tree" %}菜单树缓存
+                                                    {% elif key_type == "user_permissions" %}用户权限缓存
+                                                    {% elif key_type == "rendered_html" %}渲染HTML缓存
+                                                    {% elif key_type == "permission_summary" %}权限摘要缓存
+                                                    {% elif key_type == "menu_data" %}菜单数据缓存
+                                                    {% else %}其他缓存类型
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if cache_stats.cache_timeouts %}
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>缓存超时配置</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>缓存类型</th>
+                                                <th>超时时间</th>
+                                                <th>状态</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for cache_type, timeout in cache_stats.cache_timeouts.items %}
+                                            <tr>
+                                                <td><code>{{ cache_type }}</code></td>
+                                                <td>
+                                                    {% with minutes=timeout|floatformat:0|add:0|div:60 seconds=timeout|floatformat:0|add:0|mod:60 %}
+                                                        {{ minutes }}分{{ seconds }}秒
+                                                    {% endwith %}
+                                                </td>
+                                                <td>
+                                                    {% if timeout > 0 %}
+                                                        <span class="badge badge-success">正常</span>
+                                                    {% else %}
+                                                        <span class="badge badge-warning">禁用</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            无法获取缓存状态信息
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h5>缓存管理操作</h5>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-warning" onclick="clearCache()">
+                                    <i class="fas fa-trash"></i> 清除所有缓存
+                                </button>
+                                <button type="button" class="btn btn-info" onclick="warmUpCache()">
+                                    <i class="fas fa-fire"></i> 预热缓存
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="location.reload()">
+                                    <i class="fas fa-sync"></i> 刷新状态
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function clearCache() {
+    if (confirm('确定要清除所有菜单缓存吗？这将影响系统性能，直到缓存重新构建。')) {
+        // 这里可以添加AJAX调用来清除缓存
+        alert('缓存清除功能需要后端API支持');
+    }
+}
+
+function warmUpCache() {
+    if (confirm('确定要预热缓存吗？这可能需要一些时间。')) {
+        // 这里可以添加AJAX调用来预热缓存
+        alert('缓存预热功能需要后端API支持');
+    }
+}
+</script>
+{% endblock %}

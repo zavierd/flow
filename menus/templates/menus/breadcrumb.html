@@ -1,0 +1,91 @@
+<!-- 面包屑导航模板 -->
+{% if breadcrumb %}
+<nav aria-label="breadcrumb" class="breadcrumb-nav">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="/admin/">
+                <i class="fas fa-home"></i>
+                <span>首页</span>
+            </a>
+        </li>
+        {% for item in breadcrumb %}
+            {% if forloop.last %}
+                <li class="breadcrumb-item active" aria-current="page">
+                    <span>{{ item.name }}</span>
+                </li>
+            {% else %}
+                <li class="breadcrumb-item">
+                    {% if item.url %}
+                        <a href="{{ item.url }}">{{ item.name }}</a>
+                    {% else %}
+                        <span>{{ item.name }}</span>
+                    {% endif %}
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+</nav>
+
+<style>
+.breadcrumb-nav {
+    margin-bottom: 20px;
+}
+
+.breadcrumb {
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    padding: 8px 15px;
+    margin-bottom: 0;
+    font-size: 14px;
+}
+
+.breadcrumb-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+    content: ">";
+    margin: 0 8px;
+    color: #6c757d;
+}
+
+.breadcrumb-item a {
+    color: #007bff;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+}
+
+.breadcrumb-item a:hover {
+    color: #0056b3;
+    text-decoration: underline;
+}
+
+.breadcrumb-item.active span {
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.breadcrumb-item i {
+    margin-right: 5px;
+    font-size: 12px;
+}
+
+@media (max-width: 768px) {
+    .breadcrumb {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    
+    .breadcrumb-item + .breadcrumb-item::before {
+        margin: 0 5px;
+    }
+    
+    .breadcrumb-item i {
+        margin-right: 3px;
+        font-size: 10px;
+    }
+}
+</style>
+{% endif %}

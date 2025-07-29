@@ -31,6 +31,9 @@ urlpatterns = [
     # 产品相关页面路由
     path('products/', include('products.urls')),
 
+    # 菜单管理系统
+    path('menus/', include('menus.urls')),
+
     # API 接口 - 使用不同的命名空间避免冲突
     path('api/', include('products.urls')),
     
@@ -80,6 +83,10 @@ urlpatterns = [
     path('admin/tools/system-status-api/', product_views.system_status_api, name='admin_system_status_api'),
     path('admin/tools/data-cleaner/', product_views.clear_data_tool_view, name='admin_data_cleaner'),
     path('admin/tools/pricing-calculator/', views.dynamic_pricing_calculator, name='admin_pricing_calculator'),
+
+    # 菜单管理工具 - 放在admin路径下
+    path('admin/menus/cache-status/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect('/menus/cache-status/')),
+    path('admin/menus/permission-check/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect('/menus/permission-check/')),
 
     # 智能学习中心
     path('admin/intelligent-attribute-dashboard/', TemplateView.as_view(

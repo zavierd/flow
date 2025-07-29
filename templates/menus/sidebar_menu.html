@@ -1,0 +1,307 @@
+<!-- 侧边栏菜单模板 -->
+<aside class="sidebar-menu" data-permission-type="{{ permission_type }}">
+    {% if menu_tree %}
+        <nav class="sidebar-nav">
+            <ul class="sidebar-menu-list">
+                {% for menu in menu_tree %}
+                    <li class="sidebar-menu-item {{ menu.css_class_string }}"
+                        {% for attr, value in menu.data_attributes.items %}data-{{ attr }}="{{ value }}"{% endfor %}>
+                        
+                        {% if menu.url and menu.url != '#' %}
+                            <a href="{{ menu.url }}" 
+                               {% if menu.target != '_self' %}target="{{ menu.target }}"{% endif %}
+                               class="sidebar-menu-link {% if menu.is_current %}active{% endif %} {% if menu.has_children %}has-children{% endif %}"
+                               title="{{ menu.name }}">
+                                <div class="menu-icon">
+                                    {% if menu.icon %}
+                                        <i class="{{ menu.icon }}"></i>
+                                    {% else %}
+                                        <i class="fas fa-circle"></i>
+                                    {% endif %}
+                                </div>
+                                <span class="menu-title">{{ menu.name }}</span>
+                                {% if menu.has_children %}
+                                    <i class="fas fa-chevron-right menu-toggle"></i>
+                                {% endif %}
+                            </a>
+                        {% else %}
+                            <div class="sidebar-menu-header {% if menu.has_children %}has-children{% endif %}">
+                                <div class="menu-icon">
+                                    {% if menu.icon %}
+                                        <i class="{{ menu.icon }}"></i>
+                                    {% else %}
+                                        <i class="fas fa-folder"></i>
+                                    {% endif %}
+                                </div>
+                                <span class="menu-title">{{ menu.name }}</span>
+                                {% if menu.has_children %}
+                                    <i class="fas fa-chevron-right menu-toggle"></i>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        
+                        {% if menu.children %}
+                            <ul class="sidebar-submenu">
+                                {% for child in menu.children %}
+                                    <li class="sidebar-submenu-item {{ child.css_class_string }}">
+                                        {% if child.url and child.url != '#' %}
+                                            <a href="{{ child.url }}" 
+                                               {% if child.target != '_self' %}target="{{ child.target }}"{% endif %}
+                                               class="sidebar-submenu-link {% if child.is_current %}active{% endif %}"
+                                               title="{{ child.name }}">
+                                                <div class="submenu-icon">
+                                                    {% if child.icon %}
+                                                        <i class="{{ child.icon }}"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-dot-circle"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <span class="submenu-title">{{ child.name }}</span>
+                                            </a>
+                                        {% else %}
+                                            <div class="sidebar-submenu-header">
+                                                <div class="submenu-icon">
+                                                    {% if child.icon %}
+                                                        <i class="{{ child.icon }}"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-dot-circle"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <span class="submenu-title">{{ child.name }}</span>
+                                            </div>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% else %}
+        <div class="sidebar-empty">
+            <div class="empty-icon">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="empty-text">暂无菜单</div>
+        </div>
+    {% endif %}
+</aside>
+
+<style>
+/* 侧边栏菜单样式 */
+.sidebar-menu {
+    width: 250px;
+    height: 100vh;
+    background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+    color: white;
+    overflow-y: auto;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+}
+
+.sidebar-nav {
+    padding: 1rem 0;
+}
+
+.sidebar-menu-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sidebar-menu-item {
+    margin-bottom: 2px;
+}
+
+.sidebar-menu-link,
+.sidebar-menu-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.sidebar-menu-link:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+    text-decoration: none;
+}
+
+.sidebar-menu-link.active {
+    background-color: #3498db;
+    color: white;
+    box-shadow: inset 3px 0 0 #2980b9;
+}
+
+.menu-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 12px;
+    font-size: 16px;
+}
+
+.menu-title {
+    flex: 1;
+    font-weight: 500;
+}
+
+.menu-toggle {
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+.sidebar-menu-item.expanded .menu-toggle {
+    transform: rotate(90deg);
+}
+
+.sidebar-submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background-color: rgba(0,0,0,0.2);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+}
+
+.sidebar-menu-item.expanded .sidebar-submenu {
+    max-height: 500px;
+}
+
+.sidebar-submenu-item {
+    border-left: 2px solid rgba(255,255,255,0.1);
+}
+
+.sidebar-submenu-link,
+.sidebar-submenu-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px 10px 40px;
+    color: #bdc3c7;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.sidebar-submenu-link:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+    text-decoration: none;
+}
+
+.sidebar-submenu-link.active {
+    background-color: #2980b9;
+    color: white;
+    border-left-color: #3498db;
+}
+
+.submenu-icon {
+    width: 16px;
+    text-align: center;
+    margin-right: 10px;
+    font-size: 12px;
+}
+
+.submenu-title {
+    flex: 1;
+}
+
+.sidebar-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: #7f8c8d;
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.empty-text {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+/* 外部链接标识 */
+.external-link .menu-title::after,
+.external-link .submenu-title::after {
+    content: '\f35d';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-left: 8px;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .sidebar-menu {
+        width: 100%;
+        height: auto;
+        position: relative;
+    }
+    
+    .sidebar-menu-link,
+    .sidebar-menu-header {
+        padding: 16px 20px;
+    }
+    
+    .menu-title,
+    .submenu-title {
+        font-size: 16px;
+    }
+}
+
+/* 滚动条样式 */
+.sidebar-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-menu::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.1);
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.5);
+}
+</style>
+
+<script>
+// 侧边栏菜单交互
+document.addEventListener('DOMContentLoaded', function() {
+    const menuItems = document.querySelectorAll('.sidebar-menu-item.has-children');
+    
+    menuItems.forEach(item => {
+        const header = item.querySelector('.sidebar-menu-link, .sidebar-menu-header');
+        if (header) {
+            header.addEventListener('click', function(e) {
+                if (item.classList.contains('has-children')) {
+                    e.preventDefault();
+                    item.classList.toggle('expanded');
+                }
+            });
+        }
+    });
+    
+    // 自动展开包含当前页面的菜单项
+    const activeItems = document.querySelectorAll('.sidebar-submenu-link.active');
+    activeItems.forEach(activeItem => {
+        const parentItem = activeItem.closest('.sidebar-menu-item');
+        if (parentItem) {
+            parentItem.classList.add('expanded');
+        }
+    });
+});
+</script>

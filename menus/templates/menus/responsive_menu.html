@@ -1,0 +1,427 @@
+{% comment %}
+响应式菜单模板 - 自适应各种设备的综合菜单
+{% endcomment %}
+
+<div class="responsive-menu-container" data-permission-type="{{ permission_type|default:'view' }}">
+    <!-- 桌面端导航栏 -->
+    <nav class="desktop-navbar d-none d-lg-block">
+        {% include "menus/navbar_menu.html" %}
+    </nav>
+    
+    <!-- 平板端导航栏 -->
+    <nav class="tablet-navbar d-none d-md-block d-lg-none">
+        {% include "menus/navbar_menu.html" %}
+    </nav>
+    
+    <!-- 移动端菜单 -->
+    <div class="mobile-menu d-block d-md-none">
+        {% include "menus/mobile_menu.html" %}
+    </div>
+    
+    <!-- 面包屑导航（所有设备） -->
+    <div class="breadcrumb-container d-none d-sm-block">
+        {% include "menus/breadcrumb_menu.html" %}
+    </div>
+</div>
+
+<style>
+/* 响应式菜单容器 */
+.responsive-menu-container {
+    position: relative;
+    z-index: 1000;
+}
+
+/* 桌面端样式 */
+@media (min-width: 992px) {
+    .desktop-navbar {
+        display: block !important;
+    }
+    
+    .desktop-navbar .navbar-menu {
+        padding: 0.75rem 0;
+    }
+    
+    .desktop-navbar .navbar-nav .nav-link {
+        padding: 10px 20px;
+        font-size: 15px;
+    }
+    
+    .desktop-navbar .dropdown-menu {
+        min-width: 220px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+}
+
+/* 平板端样式 */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .tablet-navbar {
+        display: block !important;
+    }
+    
+    .tablet-navbar .navbar-menu {
+        padding: 0.5rem 0;
+    }
+    
+    .tablet-navbar .navbar-nav .nav-link {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+    
+    .tablet-navbar .navbar-brand {
+        font-size: 1.3rem;
+    }
+    
+    .tablet-navbar .dropdown-menu {
+        min-width: 200px;
+    }
+}
+
+/* 移动端样式 */
+@media (max-width: 767.98px) {
+    .mobile-menu {
+        display: block !important;
+    }
+    
+    .breadcrumb-container {
+        display: none !important;
+    }
+}
+
+/* 面包屑容器样式 */
+.breadcrumb-container {
+    margin-top: 10px;
+}
+
+@media (max-width: 575.98px) {
+    .breadcrumb-container {
+        display: none !important;
+    }
+}
+
+/* 设备特定优化 */
+.device-mobile .responsive-menu-container {
+    /* 移动设备特定样式 */
+}
+
+.device-tablet .responsive-menu-container {
+    /* 平板设备特定样式 */
+}
+
+.device-desktop .responsive-menu-container {
+    /* 桌面设备特定样式 */
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    .responsive-menu-container .nav-link,
+    .responsive-menu-container .dropdown-item {
+        padding: 12px 16px;
+        font-size: 16px;
+    }
+    
+    .responsive-menu-container .dropdown-menu {
+        border-radius: 8px;
+    }
+}
+
+/* 高分辨率屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .responsive-menu-container .navbar-brand i,
+    .responsive-menu-container .nav-link i {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+}
+
+/* 横屏模式优化 */
+@media (orientation: landscape) and (max-height: 500px) {
+    .mobile-menu .mobile-menu-content {
+        height: 100vh;
+        overflow-y: auto;
+    }
+    
+    .mobile-menu .mobile-user-info {
+        padding: 10px 16px;
+    }
+    
+    .mobile-menu .user-avatar {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* 竖屏模式优化 */
+@media (orientation: portrait) {
+    .tablet-navbar .navbar-collapse {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+}
+
+/* 无障碍支持 */
+@media (prefers-reduced-motion: reduce) {
+    .responsive-menu-container * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+    .responsive-menu-container .nav-link {
+        border: 1px solid transparent;
+    }
+    
+    .responsive-menu-container .nav-link:hover,
+    .responsive-menu-container .nav-link:focus {
+        border-color: currentColor;
+    }
+}
+
+/* 暗色主题 */
+@media (prefers-color-scheme: dark) {
+    .responsive-menu-container {
+        color-scheme: dark;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .responsive-menu-container .desktop-navbar,
+    .responsive-menu-container .tablet-navbar,
+    .responsive-menu-container .mobile-menu {
+        display: none !important;
+    }
+    
+    .responsive-menu-container .breadcrumb-container {
+        display: block !important;
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+}
+
+/* 加载状态 */
+.responsive-menu-container.loading {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.responsive-menu-container.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #007bff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    transform: translate(-50%, -50%);
+    z-index: 10001;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* 错误状态 */
+.responsive-menu-container.error {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    border-radius: 4px;
+    padding: 10px;
+    margin: 10px 0;
+    color: #721c24;
+}
+
+.responsive-menu-container.error::before {
+    content: '⚠️ ';
+    font-weight: bold;
+}
+
+/* 性能优化 */
+.responsive-menu-container {
+    contain: layout style;
+    will-change: transform;
+}
+
+.responsive-menu-container .nav-link,
+.responsive-menu-container .dropdown-item {
+    will-change: background-color, color;
+}
+
+/* 自定义断点 */
+@media (min-width: 1200px) {
+    .responsive-menu-container .navbar-nav .nav-link {
+        padding: 12px 24px;
+    }
+}
+
+@media (min-width: 1400px) {
+    .responsive-menu-container .container-fluid {
+        max-width: 1320px;
+        margin: 0 auto;
+    }
+}
+
+/* 特殊设备适配 */
+@media (max-width: 320px) {
+    .responsive-menu-container .navbar-brand {
+        font-size: 1rem;
+    }
+    
+    .responsive-menu-container .mobile-menu-link {
+        padding: 10px 8px;
+        font-size: 13px;
+    }
+}
+
+@media (min-width: 2560px) {
+    .responsive-menu-container .navbar-nav .nav-link {
+        font-size: 18px;
+        padding: 15px 30px;
+    }
+}
+</style>
+
+<script>
+// 响应式菜单功能
+document.addEventListener('DOMContentLoaded', function() {
+    initResponsiveMenu();
+});
+
+function initResponsiveMenu() {
+    // 检测设备类型
+    detectDeviceType();
+    
+    // 处理窗口大小变化
+    handleWindowResize();
+    
+    // 优化触摸设备体验
+    optimizeTouchExperience();
+    
+    // 处理网络状态
+    handleNetworkStatus();
+}
+
+function detectDeviceType() {
+    const container = document.querySelector('.responsive-menu-container');
+    if (!container) return;
+    
+    const userAgent = navigator.userAgent.toLowerCase();
+    let deviceClass = 'device-desktop';
+    
+    if (/mobile|android|iphone/.test(userAgent)) {
+        deviceClass = 'device-mobile';
+    } else if (/tablet|ipad/.test(userAgent)) {
+        deviceClass = 'device-tablet';
+    }
+    
+    container.classList.add(deviceClass);
+    
+    // 添加触摸支持检测
+    if ('ontouchstart' in window) {
+        container.classList.add('touch-device');
+    }
+}
+
+function handleWindowResize() {
+    let resizeTimer;
+    
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function() {
+            // 重新检测设备类型
+            detectDeviceType();
+            
+            // 关闭移动端菜单（如果打开）
+            if (window.innerWidth >= 768 && typeof closeMobileMenu === 'function') {
+                closeMobileMenu();
+            }
+            
+            // 触发自定义事件
+            window.dispatchEvent(new CustomEvent('menuResize', {
+                detail: {
+                    width: window.innerWidth,
+                    height: window.innerHeight
+                }
+            }));
+        }, 250);
+    });
+}
+
+function optimizeTouchExperience() {
+    if (!('ontouchstart' in window)) return;
+    
+    // 为触摸设备优化点击体验
+    const menuLinks = document.querySelectorAll('.responsive-menu-container a');
+    
+    menuLinks.forEach(function(link) {
+        link.addEventListener('touchstart', function() {
+            this.classList.add('touch-active');
+        });
+        
+        link.addEventListener('touchend', function() {
+            setTimeout(() => {
+                this.classList.remove('touch-active');
+            }, 150);
+        });
+    });
+}
+
+function handleNetworkStatus() {
+    // 监听网络状态变化
+    window.addEventListener('online', function() {
+        const container = document.querySelector('.responsive-menu-container');
+        if (container) {
+            container.classList.remove('offline');
+        }
+    });
+    
+    window.addEventListener('offline', function() {
+        const container = document.querySelector('.responsive-menu-container');
+        if (container) {
+            container.classList.add('offline');
+        }
+    });
+}
+
+// 性能监控
+function trackMenuPerformance() {
+    if (!window.performance) return;
+    
+    const observer = new PerformanceObserver(function(list) {
+        const entries = list.getEntries();
+        entries.forEach(function(entry) {
+            if (entry.name.includes('menu')) {
+                console.log('Menu performance:', entry.name, entry.duration);
+            }
+        });
+    });
+    
+    observer.observe({ entryTypes: ['measure', 'navigation'] });
+}
+
+// 错误处理
+window.addEventListener('error', function(e) {
+    if (e.target && e.target.closest('.responsive-menu-container')) {
+        console.error('Menu error:', e.error);
+        
+        const container = document.querySelector('.responsive-menu-container');
+        if (container) {
+            container.classList.add('error');
+            container.innerHTML = '<div>菜单加载失败，请刷新页面重试。</div>';
+        }
+    }
+});
+
+// 导出全局函数
+window.ResponsiveMenu = {
+    init: initResponsiveMenu,
+    detectDevice: detectDeviceType,
+    trackPerformance: trackMenuPerformance
+};
+</script>

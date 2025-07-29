@@ -1,9 +1,188 @@
 {% extends "admin/base.html" %}
+{% load menu_tags %}
 
-{% block title %}{{ title }} | 整木定制产品库管理系统{% endblock %}
+{% block title %}{{ title }} | Flow整木定制产品库管理系统{% endblock %}
 
 {% block branding %}
 <h1 id="site-name">
-    <a href="{% url 'admin:index' %}">整木定制产品库管理系统</a>
+    <a href="{% url 'admin:index' %}">Flow整木定制产品库管理系统</a>
 </h1>
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* 菜单集成样式 */
+.menu-integration {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 1px solid #dee2e6;
+    padding: 12px 0;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.menu-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.menu-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.menu-stats {
+    font-size: 12px;
+    color: #666;
+    background: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+}
+
+.menu-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.menu-item {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: #333;
+    font-size: 13px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.menu-item:hover {
+    background: #007bff;
+    color: white;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.menu-item.active {
+    background: #28a745;
+    color: white;
+    border-color: #28a745;
+}
+
+.menu-item i {
+    font-size: 14px;
+}
+
+.menu-demo-link {
+    background: #17a2b8 !important;
+    color: white !important;
+    border-color: #17a2b8 !important;
+}
+
+.menu-demo-link:hover {
+    background: #138496 !important;
+    border-color: #117a8b !important;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .menu-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .menu-nav {
+        width: 100%;
+    }
+
+    .menu-item {
+        flex: 1;
+        text-align: center;
+        min-width: 100px;
+        justify-content: center;
+    }
+}
+</style>
+{% endblock %}
+
+{% block nav-global %}
+<!-- 集成动态菜单系统 -->
+<div class="menu-integration">
+    <div class="menu-container">
+        <div class="menu-header">
+            <h3 class="menu-title">
+                <i class="fas fa-sitemap"></i>
+                系统导航
+            </h3>
+            <div class="menu-stats">
+                {% get_menu_statistics as menu_stats %}
+                共 {{ menu_stats.active_menus|default:0 }} 个菜单 | 用户: {{ user.username }}
+            </div>
+        </div>
+
+        <!-- 主菜单导航 -->
+        <nav class="menu-nav">
+            <!-- 菜单演示链接 -->
+            <a href="/menus/demo/" class="menu-item menu-demo-link" title="查看菜单系统演示" target="_blank">
+                <i class="fas fa-eye"></i>
+                菜单演示
+            </a>
+
+            {% get_user_menus as user_menu_data %}
+            {% if user_menu_data.menus %}
+                {% for menu in user_menu_data.menus %}
+                    <a href="{{ menu.url|default:'#' }}"
+                       class="menu-item {% if menu.is_current %}active{% endif %}"
+                       title="{{ menu.name }}">
+                        {% if menu.icon %}
+                            <i class="{{ menu.icon }}"></i>
+                        {% else %}
+                            <i class="fas fa-circle"></i>
+                        {% endif %}
+                        {{ menu.name }}
+                    </a>
+                {% endfor %}
+            {% else %}
+                <div class="menu-item" style="background: #ffc107; color: #333; border-color: #ffc107;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    暂无可访问的菜单
+                </div>
+                <a href="/admin/menus/menu/" class="menu-item" style="background: #28a745; color: white; border-color: #28a745;">
+                    <i class="fas fa-plus"></i>
+                    创建菜单
+                </a>
+            {% endif %}
+
+            <!-- 管理链接 -->
+            <a href="/admin/menus/menu/" class="menu-item" title="菜单管理">
+                <i class="fas fa-cogs"></i>
+                菜单管理
+            </a>
+            <a href="/admin/menus/menupermission/" class="menu-item" title="权限管理">
+                <i class="fas fa-shield-alt"></i>
+                权限管理
+            </a>
+        </nav>
+    </div>
+</div>
 {% endblock %}

@@ -1,49 +1,49 @@
-# Django 核心框架
-Django==5.0.6
+# Django 核心框架 (最新稳定版)
+Django==5.1.5
 djangorestframework==3.15.2
 
-# 数据库相关
-psycopg2-binary==2.9.9
-redis==5.0.7
+# 数据库相关 (最新稳定版)
+psycopg2-binary==2.9.10
+redis==5.2.1
 django-redis==5.4.0
 
-# 异步任务队列
-celery==5.3.4
-celery[redis]==5.3.4
-django-celery-beat==2.5.0
+# 异步任务队列 (最新稳定版)
+celery==5.4.0
+celery[redis]==5.4.0
+django-celery-beat==2.7.0
 django-celery-results==2.5.1
 
-# 应用服务器
-gunicorn==22.0.0
+# 应用服务器 (最新稳定版)
+gunicorn==23.0.0
 
-# 开发工具
-django-debug-toolbar==4.4.2
+# 开发工具 (最新稳定版)
+django-debug-toolbar==4.4.6
 django-extensions==3.2.3
 
-# 环境变量管理
+# 环境变量管理 (最新稳定版)
 python-decouple==3.8
 
-# CORS 支持
-django-cors-headers==4.3.1
+# CORS 支持 (最新稳定版)
+django-cors-headers==4.6.0
 
-# 分页
-django-filter==24.2
+# 分页 (最新稳定版)
+django-filter==24.3
 
-# 时间处理
-pytz==2024.1
+# 时间处理 (最新稳定版)
+pytz==2024.2
 
-# 图片处理
-Pillow==10.3.0
+# 图片处理 (最新稳定版)
+Pillow==11.1.0
 
-# 树状结构管理
-django-mptt==0.16.0
+# 树状结构管理 (最新稳定版)
+django-mptt==0.17.0
 
-# Excel处理
-pandas==2.0.3
-openpyxl==3.1.2
+# Excel处理 (最新稳定版，快速安装)
+pandas==2.2.3
+openpyxl==3.1.5
 
-# 系统监控
-psutil==5.9.8
+# 系统监控 (最新稳定版)
+psutil==6.1.1
 
-# UI框架
+# UI框架 (最新稳定版)
 django-jazzmin==3.0.0

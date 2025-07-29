@@ -1,0 +1,402 @@
+{% comment %}
+导航栏菜单模板 - 响应式顶部导航栏
+{% endcomment %}
+
+<nav class="navbar navbar-expand-lg navbar-menu" data-permission-type="{{ permission_type|default:'view' }}">
+    <div class="container-fluid">
+        <!-- 品牌/Logo -->
+        <a class="navbar-brand" href="/">
+            <i class="fas fa-cube"></i>
+            Flow系统
+        </a>
+        
+        <!-- 移动端切换按钮 -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" 
+                aria-controls="navbarMenu" aria-expanded="false" aria-label="切换导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <!-- 菜单内容 -->
+        <div class="collapse navbar-collapse" id="navbarMenu">
+            {% if menu_tree %}
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    {% for menu_item in menu_tree %}
+                        {% include "menus/navbar_menu_item.html" with menu_item=menu_item only %}
+                    {% endfor %}
+                </ul>
+                
+                <!-- 右侧用户信息 -->
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" 
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle"></i>
+                            {{ user.username|default:"用户" }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="/admin/password_change/"><i class="fas fa-key"></i> 修改密码</a></li>
+                            <li><a class="dropdown-item" href="/admin/logout/"><i class="fas fa-sign-out-alt"></i> 退出登录</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            {% else %}
+                <div class="navbar-text">
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                    暂无可访问的菜单
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<style>
+/* 导航栏菜单样式 */
+.navbar-menu {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 0.5rem 0;
+}
+
+.navbar-brand {
+    color: white !important;
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-decoration: none;
+}
+
+.navbar-brand:hover {
+    color: rgba(255,255,255,0.9) !important;
+}
+
+.navbar-brand i {
+    margin-right: 8px;
+    font-size: 1.3rem;
+}
+
+.navbar-toggler {
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 4px 8px;
+}
+
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.8%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='m4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+.navbar-nav .nav-link {
+    color: rgba(255,255,255,0.9) !important;
+    font-weight: 500;
+    padding: 8px 16px !important;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    margin: 0 2px;
+}
+
+.navbar-nav .nav-link:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white !important;
+}
+
+.navbar-nav .nav-link.active {
+    background-color: rgba(255,255,255,0.2);
+    color: white !important;
+    font-weight: 600;
+}
+
+.navbar-nav .nav-link i {
+    margin-right: 6px;
+    width: 16px;
+    text-align: center;
+}
+
+/* 下拉菜单样式 */
+.dropdown-menu {
+    background-color: white;
+    border: none;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    border-radius: 8px;
+    padding: 8px 0;
+    margin-top: 8px;
+}
+
+.dropdown-item {
+    padding: 8px 20px;
+    color: #333;
+    transition: all 0.3s ease;
+}
+
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+    color: #007bff;
+}
+
+.dropdown-item i {
+    margin-right: 8px;
+    width: 16px;
+    text-align: center;
+}
+
+/* 子菜单下拉样式 */
+.nav-item.dropdown .dropdown-menu {
+    min-width: 200px;
+}
+
+.dropdown-submenu {
+    position: relative;
+}
+
+.dropdown-submenu .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: -1px;
+}
+
+/* 权限指示器 */
+.permission-badge-navbar {
+    background-color: rgba(255,255,255,0.2);
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: 6px;
+}
+
+.permission-badge-navbar.admin {
+    background-color: #dc3545;
+}
+
+.permission-badge-navbar.manage {
+    background-color: #007bff;
+}
+
+.permission-badge-navbar.view {
+    background-color: #28a745;
+}
+
+/* 响应式设计 */
+@media (max-width: 991.98px) {
+    .navbar-nav {
+        padding-top: 1rem;
+    }
+    
+    .navbar-nav .nav-link {
+        padding: 12px 16px !important;
+        margin: 2px 0;
+        border-radius: 6px;
+    }
+    
+    .dropdown-menu {
+        position: static !important;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        background-color: rgba(255,255,255,0.1);
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+    }
+    
+    .dropdown-item {
+        color: rgba(255,255,255,0.9);
+        padding: 8px 24px;
+    }
+    
+    .dropdown-item:hover {
+        background-color: rgba(255,255,255,0.1);
+        color: white;
+    }
+    
+    .permission-badge-navbar {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    .navbar-brand i {
+        font-size: 1.1rem;
+    }
+    
+    .navbar-nav .nav-link {
+        font-size: 14px;
+    }
+}
+
+/* 动画效果 */
+.navbar-collapse {
+    transition: all 0.3s ease;
+}
+
+.dropdown-menu {
+    animation: fadeInDown 0.3s ease;
+}
+
+@keyframes fadeInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 活跃状态指示 */
+.nav-item.active > .nav-link {
+    background-color: rgba(255,255,255,0.2) !important;
+    color: white !important;
+}
+
+.nav-item.parent-active > .nav-link {
+    background-color: rgba(255,255,255,0.1) !important;
+    color: rgba(255,255,255,0.95) !important;
+}
+
+/* 外部链接指示 */
+.nav-link.external-link::after {
+    content: '↗';
+    font-size: 10px;
+    margin-left: 4px;
+    opacity: 0.7;
+}
+
+/* 加载状态 */
+.navbar-menu.loading {
+    opacity: 0.7;
+}
+
+.navbar-menu.loading .navbar-nav {
+    pointer-events: none;
+}
+
+/* 无障碍支持 */
+.navbar-nav .nav-link:focus {
+    outline: 2px solid rgba(255,255,255,0.5);
+    outline-offset: 2px;
+}
+
+.dropdown-item:focus {
+    outline: 2px solid #007bff;
+    outline-offset: -2px;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initNavbarMenu();
+});
+
+function initNavbarMenu() {
+    // 标记当前激活的菜单项
+    markActiveNavbarItems();
+    
+    // 处理子菜单
+    handleNavbarSubmenus();
+    
+    // 处理移动端菜单
+    handleMobileNavbar();
+    
+    // 处理外部链接
+    handleExternalLinks();
+}
+
+function markActiveNavbarItems() {
+    const currentPath = window.location.pathname;
+    const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
+    
+    let activeLink = null;
+    let maxMatchLength = 0;
+    
+    // 找到最匹配的菜单项
+    navLinks.forEach(function(link) {
+        const href = link.getAttribute('href');
+        if (href && href !== '#' && currentPath.startsWith(href)) {
+            if (href.length > maxMatchLength) {
+                maxMatchLength = href.length;
+                activeLink = link;
+            }
+        }
+    });
+    
+    // 标记激活状态
+    if (activeLink) {
+        activeLink.classList.add('active');
+        activeLink.closest('.nav-item').classList.add('active');
+        
+        // 标记父级菜单
+        let parentDropdown = activeLink.closest('.dropdown-menu');
+        while (parentDropdown) {
+            const parentToggle = parentDropdown.previousElementSibling;
+            if (parentToggle && parentToggle.classList.contains('dropdown-toggle')) {
+                parentToggle.closest('.nav-item').classList.add('parent-active');
+            }
+            parentDropdown = parentDropdown.closest('.dropdown-menu');
+        }
+    }
+}
+
+function handleNavbarSubmenus() {
+    // 处理多级下拉菜单
+    const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
+    
+    dropdownSubmenus.forEach(function(submenu) {
+        submenu.addEventListener('mouseenter', function() {
+            const submenuDropdown = this.querySelector('.dropdown-menu');
+            if (submenuDropdown) {
+                submenuDropdown.classList.add('show');
+            }
+        });
+        
+        submenu.addEventListener('mouseleave', function() {
+            const submenuDropdown = this.querySelector('.dropdown-menu');
+            if (submenuDropdown) {
+                submenuDropdown.classList.remove('show');
+            }
+        });
+    });
+}
+
+function handleMobileNavbar() {
+    const navbarToggler = document.querySelector('.navbar-toggler');
+    const navbarCollapse = document.querySelector('.navbar-collapse');
+    
+    if (navbarToggler && navbarCollapse) {
+        // 点击菜单项后在移动端自动收起菜单
+        const navLinks = navbarCollapse.querySelectorAll('.nav-link');
+        navLinks.forEach(function(link) {
+            link.addEventListener('click', function() {
+                if (window.innerWidth < 992) {
+                    const bsCollapse = new bootstrap.Collapse(navbarCollapse, {
+                        toggle: false
+                    });
+                    bsCollapse.hide();
+                }
+            });
+        });
+    }
+}
+
+function handleExternalLinks() {
+    const externalLinks = document.querySelectorAll('.nav-link[target="_blank"], .nav-link.external-link');
+    
+    externalLinks.forEach(function(link) {
+        link.classList.add('external-link');
+        
+        // 添加确认对话框
+        link.addEventListener('click', function(e) {
+            if (!confirm('即将跳转到外部网站，是否继续？')) {
+                e.preventDefault();
+            }
+        });
+    });
+}
+
+// 响应式处理
+window.addEventListener('resize', function() {
+    // 窗口大小变化时重新初始化
+    setTimeout(initNavbarMenu, 100);
+});
+</script>
