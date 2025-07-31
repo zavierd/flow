@@ -5,7 +5,7 @@
 
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
-from products.services.import_system.utils.data_cleaner import DataCleaner
+from products.services.data_cleaner_v2 import DataCleanerV2 as DataCleaner
 
 
 class Command(BaseCommand):

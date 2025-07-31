@@ -1,7 +1,7 @@
 /**
  * SPU尺寸模板管理JavaScript
  * 用于增强SPU尺寸模板的用户体验
- * 严格按照django-jazzmin官方文档规范编写
+ * 兼容SimpleUI主题的标准Django Admin功能
  */
 
 (function() {

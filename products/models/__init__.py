@@ -21,8 +21,11 @@ from .import_models import ImportTask, ImportTemplate, ImportError
 from .ai_matching_models import (
     AsyncImportTask, ImportRowData, KnowledgeBase, KnowledgeEntry,
     ReviewQueue, AIAnalysisHistory, CodeMappingRule, LearningFeedback,
-    ModelPerformanceMetrics
+    ModelPerformanceMetrics, DimensionExtractionRule, BrandMappingRule
 )
+
+# 导入产品编码模式识别模型
+from .code_pattern_models import ProductCodePattern, ProductCodeExample
 
 # 确保所有模型都可以从 products.models 直接导入
 __all__ = [
@@ -66,4 +69,10 @@ __all__ = [
     'CodeMappingRule',
     'LearningFeedback',
     'ModelPerformanceMetrics',
+    'DimensionExtractionRule',
+    'BrandMappingRule',
+
+    # 产品编码模式识别相关
+    'ProductCodePattern',
+    'ProductCodeExample',
 ]

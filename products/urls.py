@@ -56,10 +56,14 @@ urlpatterns = [
     path('import/process/', views.import_v3_process, name='import_v3_process'),  # 保持兼容性
     path('import/template/download/', views.download_v3_template, name='download_template'),
     path('import/template/download/', views.download_v3_template, name='download_v3_template'),  # 保持兼容性
+    path('import/process-detail/<str:task_id>/', views.get_import_process_detail, name='import_process_detail'),  # 详细过程API
 
     # 兼容性重定向 - 将旧的导入URL重定向到3.0系统
     path('ai-data/import/', views.ai_data_import_page, name='ai_data_import_page'),
     path('ai-data/import-unified/', views.ai_data_import_unified, name='ai_data_import_unified'),
+
+    # 模板下载API - 前端需要的路由
+    path('download-template/', views.download_template, name='download_template_unified'),
 
 
 
@@ -67,9 +71,17 @@ urlpatterns = [
     path('admin/system-status/', system_status_view, name='system_status'),
     path('admin/system-status-api/', system_status_api, name='system_status_api'),
 
-    # 数据清理工具API
+    # 数据清理工具API (旧版)
     path('admin/data-summary/', views.get_data_summary_api, name='get_data_summary_api'),
     path('admin/clear-data/', views.clear_product_data_api, name='clear_product_data_api'),
+
+    # 升级版数据清理工具V2.0
+    path('admin/tools/data-cleaner-v2/', views.data_cleaner_v2_page, name='data_cleaner_v2_page'),
+    path('admin/tools/data-cleaner-v2/api/', views.clear_data_v2_api, name='clear_data_v2_api'),
+    path('admin/tools/data-cleaner-v2/modules/', views.get_modules_api, name='get_modules_api'),
+    path('admin/tools/data-cleaner-v2/validate/', views.validate_modules_api, name='validate_modules_api'),
+    path('admin/tools/data-cleaner-v2/dependency/', views.get_dependency_info_api, name='get_dependency_info_api'),
+    path('admin/tools/data-cleaner-v2/optimize/', views.optimize_database_api, name='optimize_database_api'),
 
     # 人工审核系统
     path('review/', include([

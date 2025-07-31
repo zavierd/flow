@@ -17,9 +17,8 @@ from products.models import (
     AsyncImportTask, ImportRowData, KnowledgeBase, 
     KnowledgeEntry, CodeMappingRule
 )
-# 暂时注释掉不存在的导入，使用模拟实现
-# from products.services.import_enhanced.enhanced_import_service import EnhancedImportService
-# from products.services.import_system_v3.intelligent_attribute_processor import IntelligentAttributeProcessor
+# 使用V3导入系统
+from products.services.import_system_v3.intelligent_attribute_processor import create_intelligent_processor
 
 logger = logging.getLogger(__name__)
 
@@ -129,8 +128,8 @@ def process_import_row(self, row_id: int, import_config: Dict[str, Any]):
         row_data.status = 'processing'
         row_data.save()
         
-        # 使用模拟的导入服务处理
-        # service = EnhancedImportService(row_data.task)
+        # 使用V3导入系统处理
+        processor = create_intelligent_processor(row_data.task.brand_code if hasattr(row_data.task, 'brand_code') else 'royana')
         
         # 1. 严格匹配
         match_result = strict_match_code(row_data.raw_data)

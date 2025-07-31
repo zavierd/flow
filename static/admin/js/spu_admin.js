@@ -1,5 +1,5 @@
 // SPU Admin JavaScript 功能
-// 严格按照django-jazzmin官方文档规范编写
+// 兼容SimpleUI主题的标准Django Admin功能
 
 (function() {
     'use strict';

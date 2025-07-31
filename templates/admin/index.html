@@ -2,9 +2,6 @@
 {% load menu_tags %}
 
 {% block content %}
-<!-- 在Jazzmin首页顶部添加菜单集成 -->
-{% include "admin/jazzmin_menu_integration.html" %}
-
 <!-- 原始内容 -->
 {{ block.super }}
 {% endblock %}
@@ -13,14 +10,14 @@
 {{ block.super }}
 <!-- 菜单系统额外样式 -->
 <style>
-/* 确保菜单集成在Jazzmin中正确显示 */
-.jazzmin-menu-integration {
+/* SimpleUI 菜单集成样式 */
+.menu-integration {
     margin: 20px 0 !important;
     z-index: 1000;
     position: relative;
 }
 
-/* 调整Jazzmin的内容区域 */
+/* 调整SimpleUI的内容区域 */
 .content-wrapper {
     padding-top: 10px;
 }

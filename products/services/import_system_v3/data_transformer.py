@@ -36,13 +36,13 @@ class DataTransformer:
     
     # 输入字段映射（支持多种格式）
     INPUT_FIELD_MAPPING = {
-        'description': ['Description', 'description', '产品描述', '描述', '产品描述 (Description)'],
-        'code': ['code', 'Code', '产品编码', '编码', '产品编码 (Code)'],
-        'price_1': ['Ⅰ', 'I', '等级Ⅰ', '等级I', '价格1'],
-        'price_2': ['Ⅱ', 'II', '等级Ⅱ', '等级II', '价格2'],
-        'price_3': ['Ⅲ', 'III', '等级Ⅲ', '等级III', '价格3'],
-        'price_4': ['Ⅳ', 'IV', '等级Ⅳ', '等级IV', '价格4'],
-        'price_5': ['Ⅴ', 'V', '等级Ⅴ', '等级V', '价格5'],
+        'description': ['Description', 'description', '产品描述', '描述', '产品描述 (Description)', '产品名称', '名称'],
+        'code': ['code', 'Code', '产品编码', '编码', '产品编码 (Code)', '产品代码', '代码'],
+        'price_1': ['Ⅰ', 'I', '等级Ⅰ', '等级I', '价格1', '价格I'],
+        'price_2': ['Ⅱ', 'II', '等级Ⅱ', '等级II', '价格2', '价格II', '价格Ⅱ'],
+        'price_3': ['Ⅲ', 'III', '等级Ⅲ', '等级III', '价格3', '价格III', '价格Ⅲ'],
+        'price_4': ['Ⅳ', 'IV', '等级Ⅳ', '等级IV', '价格4', '价格IV', '价格Ⅳ'],
+        'price_5': ['Ⅴ', 'V', '等级Ⅴ', '等级V', '价格5', '价格V', '价格Ⅴ'],
         'remarks': ['Remarks', 'remarks', '备注', '说明', '注释', '备注 (Remarks)']
     }
     
@@ -195,14 +195,16 @@ class DataTransformer:
     def normalize_field_names(self, data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """标准化字段名称"""
         normalized_data = []
-        
+
         for row in data:
             normalized_row = {}
-            
+            logger.warning(f"🔍 处理行数据: {row}")
+
             # 映射已知字段
             for standard_field, possible_names in self.INPUT_FIELD_MAPPING.items():
                 for possible_name in possible_names:
                     if possible_name in row:
+                        logger.warning(f"✅ 找到字段映射: {possible_name} -> {standard_field}")
                         if standard_field == 'description':
                             normalized_row['Description'] = row[possible_name]
                         elif standard_field == 'code':
@@ -210,21 +212,22 @@ class DataTransformer:
                         elif standard_field.startswith('price_'):
                             # 价格等级字段
                             level = standard_field.split('_')[1]
-                            normalized_row[f'Ⅰ' if level == '1' else 
+                            normalized_row[f'Ⅰ' if level == '1' else
                                          f'Ⅱ' if level == '2' else
                                          f'Ⅲ' if level == '3' else
                                          f'Ⅳ' if level == '4' else 'Ⅴ'] = row[possible_name]
                         elif standard_field == 'remarks':
                             normalized_row['Remarks'] = row[possible_name]
                         break
-            
+
             # 保留未映射的字段
             for key, value in row.items():
                 if key not in [name for names in self.INPUT_FIELD_MAPPING.values() for name in names]:
                     normalized_row[key] = value
-            
+
+            logger.warning(f"📋 标准化后的行数据: {normalized_row}")
             normalized_data.append(normalized_row)
-        
+
         logger.info(f"字段名称标准化完成，处理{len(normalized_data)}行数据")
         return normalized_data
     
@@ -266,14 +269,21 @@ class DataTransformer:
         
         for i, row in enumerate(data, 1):
             row_errors = []
-            
-            # 检查必填字段
-            if not row.get('Description') and not row.get('description'):
+            logger.warning(f"🔍 验证第{i}行数据: {row}")
+
+            # 检查必填字段 - 支持多种字段名称
+            description_fields = ['Description', 'description', '产品描述', '描述', '产品名称', '名称']
+            has_description = any(row.get(field) for field in description_fields)
+            if not has_description:
                 row_errors.append("缺少产品描述")
-            
-            if not row.get('code') and not row.get('Code'):
+                logger.warning(f"❌ 第{i}行缺少产品描述字段，检查的字段: {description_fields}")
+
+            code_fields = ['code', 'Code', '产品编码', '编码', '产品代码', '代码']
+            has_code = any(row.get(field) for field in code_fields)
+            if not has_code:
                 row_errors.append("缺少产品编码")
-            
+                logger.warning(f"❌ 第{i}行缺少产品编码字段，检查的字段: {code_fields}")
+
             if row_errors:
                 errors.append(f"第{i}行: {', '.join(row_errors)}")
                 logger.warning(f"第{i}行数据验证失败: {', '.join(row_errors)}")

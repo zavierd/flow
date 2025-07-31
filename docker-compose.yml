@@ -46,7 +46,13 @@ services:
     command: >
       sh -c "python manage.py migrate &&
              python manage.py collectstatic --noinput &&
-             gunicorn --bind 0.0.0.0:8000 product_library.wsgi:application"
+             gunicorn --bind 0.0.0.0:8000 --workers 2 --worker-class sync --timeout 600 --max-requests 1000 --max-requests-jitter 100 product_library.wsgi:application"
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
     volumes:
       - .:/app
       - static_volume:/app/staticfiles

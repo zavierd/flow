@@ -158,3 +158,21 @@ dev-debug.log
 
 # 忽略cursor
 *.cursor
+
+# Logs
+logs
+# Dependency directories
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# OS specific
+
+# Task files
+# tasks.json
+# tasks/ 

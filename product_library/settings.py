@@ -49,7 +49,7 @@ DISABLE_CACHE_IN_DEBUG = DEBUG  # 开发环境禁用缓存
 # Application definition
 
 INSTALLED_APPS = [
-    'jazzmin',  # 必须放在django.contrib.admin之前
+    'simpleui',  # 必须放在django.contrib.admin之前
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -80,6 +80,7 @@ MIDDLEWARE = [
     # 菜单权限中间件
     'menus.middleware.MenuContextMiddleware',  # 菜单上下文中间件
     'menus.middleware.MenuCacheMiddleware',    # 菜单缓存中间件
+    'menus.middleware.SimpleUIDynamicMenuMiddleware',  # SimpleUI动态菜单中间件
     # 注意：MenuPermissionMiddleware 暂时注释，避免影响现有功能
     # 'menus.middleware.MenuPermissionMiddleware',  # 菜单权限检查中间件
 ]
@@ -99,7 +100,6 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'products.context_processors.admin_stats',  # 添加统计数据
                 'menus.context_processors.dynamic_menu_context',  # 动态菜单上下文
-                'menus.context_processors.jazzmin_menu_context',  # Jazzmin菜单上下文
             ],
             # 开发环境禁用模板缓存
             'debug': DEBUG,
@@ -261,11 +261,35 @@ LOGGING = {
             'format': '{levelname} {message}',
             'style': '{',
         },
+        'detailed': {
+            'format': '[{asctime}] {levelname} {name} - {message}',
+            'style': '{',
+        },
+        'import_detail': {
+            'format': '[{asctime}] 📋 {name} - {message}',
+            'style': '{',
+        },
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'simple',
+        },
+        'import_console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'import_detail',
+        },
+        'import_file': {
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'import_detail.log'),
+            'formatter': 'detailed',
+            'encoding': 'utf-8',
+        },
+        'data_processing_file': {
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'data_processing.log'),
+            'formatter': 'detailed',
+            'encoding': 'utf-8',
         },
     },
     'root': {
@@ -281,6 +305,36 @@ LOGGING = {
         'product_library': {
             'handlers': ['console'],
             'level': os.getenv('LOG_LEVEL', 'DEBUG'),
+            'propagate': False,
+        },
+        # 导入系统详细日志
+        'products.services.import_system_v3': {
+            'handlers': ['import_console', 'import_file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        # 数据处理详细日志
+        'products.services.import_system_v3.orchestrator_v3': {
+            'handlers': ['import_console', 'data_processing_file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        # AI分析详细日志
+        'products.services.import_system_v3.ai_product_analyzer': {
+            'handlers': ['import_console', 'data_processing_file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        # 属性处理详细日志
+        'products.services.import_system_v3.intelligent_attribute_processor': {
+            'handlers': ['import_console', 'data_processing_file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+        # 数据处理日志记录器
+        'products.services.import_system_v3.data_process_logger': {
+            'handlers': ['import_console', 'data_processing_file'],
+            'level': 'DEBUG',
             'propagate': False,
         },
     },
@@ -299,8 +353,10 @@ AI_FEATURES = {
 }
 
 # DeepSeek API配置
+DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY', '')
+
 DEEPSEEK_CONFIG = {
-    'api_key': os.getenv('DEEPSEEK_API_KEY', ''),
+    'api_key': DEEPSEEK_API_KEY,
     'base_url': 'https://api.deepseek.com/v1',
     'model': 'deepseek-chat',
     'max_tokens': 1000,
@@ -320,149 +376,52 @@ SMART_ATTRIBUTES_CONFIG = {
 }
 
 # =============================================================================
-# Jazzmin UI框架配置 - 最简配置
+# SimpleUI 动态菜单配置
 # =============================================================================
 
-JAZZMIN_SETTINGS = {
-    # 基本站点信息
-    "site_title": "Flow 整木定制产品库",
-    "site_header": "Flow Admin",
-    "site_brand": "Flow",
-    "welcome_sign": "欢迎使用Flow整木定制产品库管理系统",
-    "copyright": "Flow Project © 2024",
+# 导入动态菜单配置函数
+from menus.simpleui_integration import get_dynamic_simpleui_config
 
-    # 搜索配置
-    "search_model": ["products.spu", "menus.menu"],
+# SimpleUI基础配置
+SIMPLEUI_DEFAULT_THEME = 'admin.lte.css'  # 使用Admin LTE主题
+SIMPLEUI_LOGIN_PARTICLES = True           # 启用登录页粒子动画
+SIMPLEUI_ANALYSIS = False                 # 关闭使用分析
+SIMPLEUI_STATIC_OFFLINE = True            # 离线模式，从本地加载资源
 
-    # 基本配置
-    "show_sidebar": True,
-    "navigation_expanded": True,
+# 首页配置
+SIMPLEUI_HOME_TITLE = 'Flow 整木定制产品库管理系统'
+SIMPLEUI_HOME_ICON = 'fas fa-home'
+SIMPLEUI_INDEX = '/admin/'
 
-    # 自定义菜单
-    "custom_links": {
-        "products": [
-            {
-                "name": "产品数据智能导入",
-                "url": "/products/import/",
-                "icon": "fas fa-upload",
-                "permissions": ["products.add_importtask"]
-            },
-            {
-                "name": "数据清理工具",
-                "url": "/admin/tools/data-cleaner/",
-                "icon": "fas fa-broom",
-                "permissions": ["products.delete_sku"]
-            },
-            {
-                "name": "价格计算器",
-                "url": "/admin/tools/pricing-calculator/",
-                "icon": "fas fa-calculator",
-                "permissions": ["products.view_sku"]
-            }
-        ],
-        "menus": [
-            {
-                "name": "菜单系统演示",
-                "url": "/menus/demo/",
-                "icon": "fas fa-eye",
-                "permissions": ["menus.view_menu"]
-            },
-            {
-                "name": "缓存管理",
-                "url": "/admin/menus/cache-status/",
-                "icon": "fas fa-database",
-                "permissions": ["menus.change_menu"]
-            },
-            {
-                "name": "权限检查",
-                "url": "/admin/menus/permission-check/",
-                "icon": "fas fa-shield-alt",
-                "permissions": ["menus.change_menu"]
-            }
-        ]
-    },
+# 首页模块显示配置
+SIMPLEUI_HOME_INFO = True      # 显示服务器信息
+SIMPLEUI_HOME_QUICK = True     # 显示快速操作
+SIMPLEUI_HOME_ACTION = True    # 显示最近动作
 
-    # 自定义菜单结构
-    "usermenu_links": [
-        {"name": "系统状态", "url": "/admin/tools/system-status/", "icon": "fas fa-heartbeat"},
-        {"model": "auth.user"}
-    ],
+# Logo配置
+SIMPLEUI_LOGO = 'https://avatars2.githubusercontent.com/u/13655483?s=60&v=4'
 
-    # 顶部菜单配置 - 移除不需要的链接
-    "topmenu_links": [
-        {"name": "首页", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"name": "菜单演示", "url": "/menus/demo/", "permissions": ["menus.view_menu"], "new_window": True},
-    ],
+# 图标配置
+SIMPLEUI_DEFAULT_ICON = True   # 启用默认图标
+SIMPLEUI_ICON = {
+    '产品管理': 'fas fa-box',
+    'SPU管理': 'fas fa-cube',
+    'SKU管理': 'fas fa-cubes',
+    '分类管理': 'fas fa-sitemap',
+    '品牌管理': 'fas fa-tag',
+    '属性管理': 'fas fa-list',
+    '菜单管理': 'fas fa-bars',
+    '用户管理': 'fas fa-users',
+    '权限管理': 'fas fa-shield-alt',
+    '系统管理': 'fas fa-cogs',
+}
 
-    # 应用图标配置
-    "icons": {
-        "auth": "fas fa-users-cog",
-        "auth.user": "fas fa-user",
-        "auth.Group": "fas fa-users",
-        "products": "fas fa-box",
-        "products.Category": "fas fa-sitemap",
-        "products.Brand": "fas fa-tag",
-        "products.SPU": "fas fa-cube",
-        "products.SKU": "fas fa-cubes",
-        "products.Attribute": "fas fa-list",
-        "products.AttributeValue": "fas fa-list-ul",
-        "products.ImportTask": "fas fa-upload",
-        "products.ImportError": "fas fa-exclamation-triangle",
-        "products.ImportTemplate": "fas fa-file-alt",
-        "menus": "fas fa-bars",
-        "menus.Menu": "fas fa-bars",
-        "menus.MenuPermission": "fas fa-shield-alt",
-    },
-
-    # 表单布局配置 - 修复SKU详情页布局
-    "changeform_format": "horizontal_tabs",
-    "changeform_format_overrides": {
-        "products.sku": "horizontal_tabs",
-        "products.spu": "horizontal_tabs",
-        "auth.user": "collapsible",
-        "menus.menu": "horizontal_tabs",
-        "menus.menupermission": "collapsible",
-    },
-
-    # UI优化配置
-    "show_ui_builder": False,
-    "related_modal_active": False,
-
-    # 自定义HTML - 在页面顶部添加菜单集成
-    "custom_css": None,
-    "custom_js": None,
-
-    # 在admin首页添加自定义内容
-    "show_sidebar": True,
-    "navigation_expanded": True,
-
-    # 自定义欢迎消息，包含菜单系统快速访问
-    "welcome_sign": """
-    <div class="welcome-section" style="margin-bottom: 20px; padding: 15px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 8px; border: 1px solid #dee2e6;">
-        <h4 style="margin-bottom: 15px; color: #333;">
-            <i class="fas fa-home" style="margin-right: 8px; color: #007bff;"></i>
-            欢迎使用Flow整木定制产品库管理系统
-        </h4>
-        <div class="quick-actions" style="display: flex; flex-wrap: wrap; gap: 10px;">
-            <a href="/menus/demo/" target="_blank" class="btn btn-info btn-sm" style="display: flex; align-items: center; gap: 6px;">
-                <i class="fas fa-eye"></i> 菜单系统演示
-            </a>
-            <a href="/admin/menus/menu/" class="btn btn-primary btn-sm" style="display: flex; align-items: center; gap: 6px;">
-                <i class="fas fa-cogs"></i> 菜单管理
-            </a>
-            <a href="/admin/menus/menupermission/" class="btn btn-success btn-sm" style="display: flex; align-items: center; gap: 6px;">
-                <i class="fas fa-shield-alt"></i> 权限管理
-            </a>
-            <a href="/admin/tools/system-status/" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 6px;">
-                <i class="fas fa-heartbeat"></i> 系统状态
-            </a>
-        </div>
-        <div style="margin-top: 10px; font-size: 12px; color: #666;">
-            <i class="fas fa-info-circle"></i>
-            快速访问常用功能，更多工具请查看侧边栏对应应用模块
-        </div>
-    </div>
-    """,
+# 动态菜单配置 - 完全使用动态菜单（已包含所有32个模型）
+# SimpleUI会在运行时调用这个函数来获取动态配置
+SIMPLEUI_CONFIG = {
+    'system_keep': False,  # 不保留系统默认菜单（我们已经有完整的动态菜单）
+    'dynamic': True,       # 启用动态菜单
+    'menus': []            # 初始为空，将在运行时动态填充
 }
 
 # ============================================

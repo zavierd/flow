@@ -410,4 +410,4 @@ class ImportError(BaseModel):
             'field_name': self.field_name,
             'error_message': self.error_message,
             'raw_data_preview': str(self.raw_data)[:100] + '...' if len(str(self.raw_data)) > 100 else str(self.raw_data)
-        } 
+        }

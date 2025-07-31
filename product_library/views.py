@@ -236,4 +236,4 @@ def dynamic_pricing_calculator(request):
         'is_nav_sidebar_enabled': True,
     }
 
-    return render(request, 'admin/dynamic_pricing.html', context)
+    return render(request, 'admin/tools/pricing_calculator_simpleui.html', context)

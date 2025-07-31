@@ -84,6 +84,14 @@ urlpatterns = [
     path('admin/tools/data-cleaner/', product_views.clear_data_tool_view, name='admin_data_cleaner'),
     path('admin/tools/pricing-calculator/', views.dynamic_pricing_calculator, name='admin_pricing_calculator'),
 
+    # 升级版数据清理工具V2.0
+    path('admin/tools/data-cleaner-v2/', product_views.data_cleaner_v2_page, name='admin_data_cleaner_v2'),
+    path('admin/tools/data-cleaner-v2/api/', product_views.clear_data_v2_api, name='admin_clear_data_v2_api'),
+    path('admin/tools/data-cleaner-v2/modules/', product_views.get_modules_api, name='admin_get_modules_api'),
+    path('admin/tools/data-cleaner-v2/validate/', product_views.validate_modules_api, name='admin_validate_modules_api'),
+    path('admin/tools/data-cleaner-v2/dependency/', product_views.get_dependency_info_api, name='admin_get_dependency_info_api'),
+    path('admin/tools/data-cleaner-v2/optimize/', product_views.optimize_database_api, name='admin_optimize_database_api'),
+
     # 菜单管理工具 - 放在admin路径下
     path('admin/menus/cache-status/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect('/menus/cache-status/')),
     path('admin/menus/permission-check/', lambda request: __import__('django.shortcuts', fromlist=['redirect']).redirect('/menus/permission-check/')),
@@ -102,7 +110,7 @@ urlpatterns = [
     path('pricing-calculator/', views.dynamic_pricing_calculator, name='dynamic_pricing_calculator'),
     path('api/sku-search/', views.dynamic_pricing_calculator, name='sku_search'),
 
-    # Django 管理后台 - 使用标准admin + Jazzmin
+    # Django 管理后台 - 使用标准admin + SimpleUI
     path('admin/', admin.site.urls),
 
     # 首页重定向到管理界面

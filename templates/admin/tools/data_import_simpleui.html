@@ -1,0 +1,901 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title|default:"Django site admin" }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+/* 数据导入工具 - SimpleUI适配样式 */
+
+/* 优化Django admin容器布局 */
+#content {
+    max-width: none !important;
+    width: 100% !important;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+#content-main {
+    max-width: none !important;
+    width: 100% !important;
+    margin-right: 0 !important;
+    padding: 0;
+}
+
+.data-import {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.import-header {
+    background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+    color: white;
+    padding: 20px;
+    margin: 0 0 20px 0;
+    text-align: center;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(39, 174, 96, 0.2);
+}
+
+.import-header h1 {
+    color: white;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+}
+
+.import-header p {
+    margin: 8px 0 0 0;
+    opacity: 0.9;
+    font-size: 14px;
+}
+        
+        .features {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .feature {
+            text-align: center;
+            color: white;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .module {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .module h2 {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+            margin: 0;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .module-content {
+            padding: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3d8bfe;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .brand-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            margin: 0;
+        }
+
+        /* 详细过程开关样式 */
+        .detail-toggle {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .toggle-label input[type="checkbox"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+
+        .help-text {
+            color: #6c757d;
+            font-size: 12px;
+            margin-left: 24px;
+        }
+        
+        .brand-option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .brand-option:hover {
+            border-color: #4facfe;
+            background: #f8f9ff;
+        }
+        
+        .brand-option.selected {
+            border-color: #4facfe;
+            background: #4facfe;
+            color: white;
+        }
+        
+        .brand-option input[type="radio"] {
+            display: none;
+        }
+        
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* 详细过程展示样式 */
+        .detail-process-container {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-height: 500px;
+            overflow: hidden;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detail-header h4 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-close:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .detail-content {
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .process-step {
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            border-left: 3px solid #e9ecef;
+            background: #f8f9fa;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .process-step.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+
+        .process-step.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+
+        .process-step.warning {
+            border-left-color: #ffc107;
+            background: #fff3cd;
+        }
+
+        .process-step.info {
+            border-left-color: #17a2b8;
+            background: #d1ecf1;
+        }
+
+        .step-timestamp {
+            color: #6c757d;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+
+        .step-content {
+            color: #333;
+        }
+
+        .step-details {
+            margin-top: 5px;
+            padding-left: 15px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .guide {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .guide h3 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+        
+        .guide ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .guide li {
+            margin: 8px 0;
+        }
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .tools-navigation {
+        margin: -15px -15px 0 -15px;
+        padding: 8px 0;
+    }
+
+    .tools-nav-links {
+        padding: 0 15px;
+        gap: 10px;
+    }
+
+    .tools-nav-links a {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    #content {
+        padding: 15px;
+    }
+
+    .import-header {
+        padding: 15px;
+        margin: 0 0 15px 0;
+    }
+
+    .import-header h1 {
+        font-size: 1.4em;
+    }
+}
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="data-import">
+    <div class="import-header">
+        <h1>🚀 {{ title }}</h1>
+        <p>支持品牌选择和AI智能分析的新一代导入系统</p>
+    </div>
+    <!-- 品牌选择 -->
+    <div class="module">
+        <h2>1. 选择产品品牌</h2>
+        <div class="brand-selector">
+            {% for code, name in supported_brands.items %}
+            <div class="brand-option" onclick="selectBrand('{{ code }}')">
+                <input type="radio" name="brand_code" value="{{ code }}" id="brand_{{ code }}" {% if code == 'royana' %}checked{% endif %}>
+                <label for="brand_{{ code }}">
+                    <strong>{{ name }}</strong>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 数据导入 -->
+    <div class="module">
+        <h2>2. 导入产品数据</h2>
+        <div class="module-content">
+            <form id="importForm">
+                <div class="form-group">
+                    <label for="taskName">任务名称</label>
+                    <input type="text" id="taskName" name="name" class="form-control"
+                           placeholder="请输入导入任务名称" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="csvData">产品数据</label>
+                    <textarea id="csvData" name="csv_data" class="form-control" rows="15"
+                              placeholder="请粘贴产品数据（支持Markdown表格、CSV格式）..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <div class="detail-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="showDetailProcess" checked>
+                            <span class="toggle-text">📋 显示详细导入过程</span>
+                        </label>
+                        <small class="help-text">启用后可以查看每个步骤的详细执行情况</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" id="submitBtn">🚀 开始导入</button>
+                    <button type="button" class="btn btn-danger" id="cancelBtn" onclick="cancelImport()" style="display: none;">❌ 取消导入</button>
+                    <button type="button" class="btn btn-secondary" onclick="downloadTemplate()">📥 下载模板</button>
+                </div>
+            </form>
+
+            <!-- 进度显示 -->
+            <div id="progressContainer" class="progress-container">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div id="progressText">正在处理...</div>
+            </div>
+
+            <!-- 详细过程展示 -->
+            <div id="detailProcessContainer" class="detail-process-container" style="display: none;">
+                <div class="detail-header">
+                    <h4>📋 导入详细过程</h4>
+                    <button type="button" class="btn-close" onclick="toggleDetailProcess(false)">✕</button>
+                </div>
+                <div id="detailProcessContent" class="detail-content">
+                    <!-- 详细步骤将在这里显示 -->
+                </div>
+            </div>
+
+            <!-- 结果显示 -->
+            <div id="resultContainer"></div>
+        </div>
+    </div>
+            
+    <!-- 使用指南 -->
+    <div class="module">
+        <h2>📖 使用指南</h2>
+        <div class="module-content">
+            <div class="guide">
+                <h3>💡 使用指南</h3>
+                <ul>
+                    <li><strong>品牌选择</strong>：选择对应的产品品牌，系统会应用品牌特定的分析规则</li>
+                    <li><strong>数据格式</strong>：支持Markdown表格、CSV格式，可直接从Excel复制粘贴</li>
+                    <li><strong>模板下载</strong>：点击"下载模板"获取标准格式示例</li>
+                    <li><strong>智能分析</strong>：系统会自动识别产品属性、尺寸、价格等信息</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <script>
+        let selectedBrand = 'royana';
+        let detailProcessEnabled = true;
+        let currentTaskId = null;
+        let detailProcessInterval = null;
+
+        function selectBrand(brandCode) {
+            selectedBrand = brandCode;
+
+            // 更新UI
+            document.querySelectorAll('.brand-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+
+            // 更新radio按钮
+            document.getElementById('brand_' + brandCode).checked = true;
+        }
+
+        // 详细过程展示控制
+        function toggleDetailProcess(show) {
+            const container = document.getElementById('detailProcessContainer');
+            const checkbox = document.getElementById('showDetailProcess');
+
+            if (show !== undefined) {
+                detailProcessEnabled = show;
+                checkbox.checked = show;
+            } else {
+                detailProcessEnabled = checkbox.checked;
+            }
+
+            if (detailProcessEnabled && container.style.display !== 'none') {
+                container.style.display = 'block';
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        // 添加详细过程步骤
+        function addProcessStep(message, type = 'info', details = null) {
+            if (!detailProcessEnabled) return;
+
+            const container = document.getElementById('detailProcessContainer');
+            const content = document.getElementById('detailProcessContent');
+
+            // 显示容器
+            container.style.display = 'block';
+
+            // 创建时间戳
+            const timestamp = new Date().toLocaleTimeString();
+
+            // 创建步骤元素
+            const stepDiv = document.createElement('div');
+            stepDiv.className = `process-step ${type}`;
+
+            let stepHtml = `
+                <span class="step-timestamp">[${timestamp}]</span>
+                <span class="step-content">${message}</span>
+            `;
+
+            if (details) {
+                stepHtml += `<div class="step-details">${details}</div>`;
+            }
+
+            stepDiv.innerHTML = stepHtml;
+            content.appendChild(stepDiv);
+
+            // 自动滚动到底部
+            content.scrollTop = content.scrollHeight;
+        }
+
+        // 清空详细过程
+        function clearProcessSteps() {
+            const content = document.getElementById('detailProcessContent');
+            content.innerHTML = '';
+        }
+
+        // 开始实时获取详细过程
+        function startDetailProcessPolling(taskId) {
+            if (!detailProcessEnabled || !taskId) return;
+
+            currentTaskId = taskId;
+
+            // 清除之前的轮询
+            if (detailProcessInterval) {
+                clearInterval(detailProcessInterval);
+            }
+
+            // 开始轮询
+            detailProcessInterval = setInterval(() => {
+                fetchDetailProcess(taskId);
+            }, 1000); // 每秒获取一次
+        }
+
+        // 停止实时获取详细过程
+        function stopDetailProcessPolling() {
+            if (detailProcessInterval) {
+                clearInterval(detailProcessInterval);
+                detailProcessInterval = null;
+            }
+            currentTaskId = null;
+        }
+
+        // 获取详细过程数据
+        async function fetchDetailProcess(taskId) {
+            try {
+                const response = await fetch(`/products/import/process-detail/${taskId}/`);
+                if (!response.ok) return;
+
+                const data = await response.json();
+                if (data.success && data.steps) {
+                    updateDetailProcessDisplay(data.steps);
+                }
+            } catch (error) {
+                console.error('获取详细过程失败:', error);
+            }
+        }
+
+        // 更新详细过程显示
+        function updateDetailProcessDisplay(steps) {
+            const content = document.getElementById('detailProcessContent');
+
+            // 清空现有内容
+            content.innerHTML = '';
+
+            // 添加所有步骤
+            steps.forEach(step => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = `process-step ${step.type}`;
+
+                let stepHtml = `
+                    <span class="step-timestamp">[${new Date(step.timestamp).toLocaleTimeString()}]</span>
+                    <span class="step-content">${step.message}</span>
+                `;
+
+                if (step.details) {
+                    stepHtml += `<div class="step-details">${step.details}</div>`;
+                }
+
+                stepDiv.innerHTML = stepHtml;
+                content.appendChild(stepDiv);
+            });
+
+            // 自动滚动到底部
+            content.scrollTop = content.scrollHeight;
+        }
+        
+        function downloadTemplate() {
+            const params = new URLSearchParams({
+                brand_code: selectedBrand,
+                include_sample: 'true'
+            });
+            
+            window.open(`/products/import/template/download/?${params}`, '_blank');
+        }
+        
+        // 导入状态管理
+        let isImporting = false;
+        let importAbortController = null;
+
+        document.getElementById('importForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // 防止重复提交
+            if (isImporting) {
+                console.log('导入正在进行中，忽略重复提交');
+                return;
+            }
+
+            // 验证必填字段
+            const taskName = document.getElementById('taskName').value.trim();
+            const csvData = document.getElementById('csvData').value.trim();
+
+            if (!taskName) {
+                alert('请输入任务名称');
+                return;
+            }
+
+            if (!csvData) {
+                alert('请输入产品数据');
+                return;
+            }
+
+            if (!selectedBrand) {
+                alert('请选择产品品牌');
+                return;
+            }
+
+            // 检查详细过程展示设置
+            detailProcessEnabled = document.getElementById('showDetailProcess').checked;
+
+            // 清空之前的详细过程
+            clearProcessSteps();
+
+            // 添加开始步骤
+            addProcessStep('🚀 开始导入任务', 'info', `任务名称: ${taskName}<br>品牌: ${selectedBrand}<br>数据行数: ${csvData.split('\n').length}`);
+
+            // 设置导入状态
+            isImporting = true;
+            importAbortController = new AbortController();
+
+            const formData = new FormData(this);
+            formData.append('brand_code', selectedBrand);
+
+            addProcessStep('📝 准备请求数据', 'info', '正在构建请求参数...');
+
+            // 获取UI元素
+            const submitBtn = document.getElementById('submitBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const resultContainer = document.getElementById('resultContainer');
+
+            // 更新UI状态
+            submitBtn.disabled = true;
+            submitBtn.textContent = '导入中...';
+            submitBtn.style.opacity = '0.6';
+            cancelBtn.style.display = 'inline-block';
+
+            progressContainer.style.display = 'block';
+            resultContainer.innerHTML = '';
+
+            // 初始化进度
+            progressFill.style.width = '0%';
+            progressText.textContent = '正在处理数据...';
+
+            addProcessStep('🔄 初始化导入进度', 'info', '设置进度条和UI状态');
+
+            // 模拟进度更新
+            let progress = 0;
+            let lastStepProgress = 0;
+            const progressInterval = setInterval(() => {
+                if (progress < 90 && isImporting) {
+                    progress += Math.random() * 15;
+                    progressFill.style.width = Math.min(progress, 90) + '%';
+                    progressText.textContent = `处理中... ${Math.min(progress, 90).toFixed(1)}%`;
+
+                    // 添加进度更新步骤
+                    if (progress > 20 && lastStepProgress < 20) {
+                        addProcessStep('📊 数据验证中', 'info', '正在验证数据格式和完整性...');
+                        lastStepProgress = 20;
+                    } else if (progress > 40 && lastStepProgress < 40) {
+                        addProcessStep('🔍 AI智能分析', 'info', '正在进行产品属性智能识别...');
+                        lastStepProgress = 40;
+                    } else if (progress > 60 && lastStepProgress < 60) {
+                        addProcessStep('💾 数据处理中', 'info', '正在处理和转换产品数据...');
+                        lastStepProgress = 60;
+                    } else if (progress > 80 && lastStepProgress < 80) {
+                        addProcessStep('🗄️ 数据库操作', 'info', '正在保存数据到数据库...');
+                        lastStepProgress = 80;
+                    }
+                }
+            }, 300);
+
+            try {
+                addProcessStep('🌐 发送请求', 'info', '正在向服务器发送导入请求...');
+
+                const response = await fetch('/products/import/process/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCsrfToken()
+                    },
+                    signal: importAbortController.signal
+                });
+
+                addProcessStep('📡 接收响应', 'info', `服务器响应状态: ${response.status} ${response.statusText}`);
+
+                // 清除进度模拟
+                clearInterval(progressInterval);
+
+                // 完成进度
+                progressFill.style.width = '100%';
+                progressText.textContent = '处理完成！';
+
+                if (!response.ok) {
+                    addProcessStep('❌ 请求失败', 'error', `HTTP错误: ${response.status} ${response.statusText}`);
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+
+                // 如果有任务ID，开始实时获取详细过程
+                if (result.task_id && detailProcessEnabled) {
+                    startDetailProcessPolling(result.task_id);
+                }
+
+                addProcessStep('📋 解析结果', 'info', '正在解析服务器返回的结果数据...');
+
+                // 停止实时获取详细过程
+                setTimeout(() => {
+                    stopDetailProcessPolling();
+                }, 3000); // 3秒后停止，确保获取到最后的步骤
+
+                // 显示结果
+                if (result.success) {
+                    addProcessStep('✅ 导入成功', 'success',
+                        `任务ID: ${result.task_id}<br>` +
+                        `总计: ${result.total_rows || 0} 行<br>` +
+                        `成功: ${result.success_rows || 0} 行<br>` +
+                        `失败: ${result.error_rows || 0} 行`
+                    );
+
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ ${result.message}
+                            <br>任务ID: ${result.task_id}
+                            <br>总计: ${result.total_rows || 0} 行，成功: ${result.success_rows || 0} 行，失败: ${result.error_rows || 0} 行
+                        </div>
+                    `;
+                } else {
+                    addProcessStep('❌ 导入失败', 'error', result.error || '未知错误');
+
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ ${result.error || '导入失败'}
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                // 停止实时获取详细过程
+                stopDetailProcessPolling();
+
+                // 清除进度模拟
+                clearInterval(progressInterval);
+
+                if (error.name === 'AbortError') {
+                    console.log('导入已取消');
+                    addProcessStep('⚠️ 导入已取消', 'warning', '用户主动取消了导入操作');
+
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-warning">
+                            ⚠️ 导入已取消
+                        </div>
+                    `;
+                } else {
+                    console.error('导入错误:', error);
+                    addProcessStep('💥 系统错误', 'error',
+                        `错误类型: ${error.name || '未知'}<br>` +
+                        `错误信息: ${error.message || error.toString() || '未知错误'}`
+                    );
+
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ 导入失败: ${error.message || error.toString() || '未知错误'}
+                        </div>
+                    `;
+                }
+            } finally {
+                // 恢复UI状态
+                isImporting = false;
+                importAbortController = null;
+
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 开始导入';
+                submitBtn.style.opacity = '1';
+                cancelBtn.style.display = 'none';
+
+                // 延迟隐藏进度条，让用户看到完成状态
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                }, 2000);
+            }
+        });
+        
+        function cancelImport() {
+            if (isImporting && importAbortController) {
+                if (confirm('确定要取消当前导入操作吗？')) {
+                    // 停止实时获取详细过程
+                    stopDetailProcessPolling();
+
+                    importAbortController.abort();
+                    console.log('用户取消了导入操作');
+                }
+            }
+        }
+
+        function getCsrfToken() {
+            return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        }
+        
+        // 键盘快捷键支持
+        document.addEventListener('keydown', function(e) {
+            // ESC键取消导入
+            if (e.key === 'Escape' && isImporting) {
+                cancelImport();
+            }
+        });
+
+        // 自动生成任务名称
+        document.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const timestamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+            document.getElementById('taskName').value = `产品导入3.0_${timestamp}`;
+
+            // 监听详细过程开关
+            document.getElementById('showDetailProcess').addEventListener('change', function() {
+                detailProcessEnabled = this.checked;
+                if (!detailProcessEnabled) {
+                    document.getElementById('detailProcessContainer').style.display = 'none';
+                }
+            });
+        });
+    </script>
+{% endblock %}

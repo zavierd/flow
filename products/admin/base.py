@@ -122,5 +122,5 @@ class BaseModelAdmin(admin.ModelAdmin):
         return request.user.is_authenticated and super().has_view_permission(request, obj)
 
 
-# 按照 Jazzmin 官方文档，不使用自定义 AdminSite
-# 所有站点配置通过 JAZZMIN_SETTINGS 和标准 admin.site 配置
+# 按照 SimpleUI 官方文档，不使用自定义 AdminSite
+# 所有站点配置通过 SIMPLEUI_SETTINGS 和标准 admin.site 配置

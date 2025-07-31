@@ -111,15 +111,15 @@ def import_v3_page(request):
     context = {
         'title': '产品数据智能导入',
         'description': '支持品牌选择和AI智能分析的产品数据导入系统',
-        'brands': [
-            {'code': 'royana', 'name': '罗亚纳整木定制'},
-            {'code': 'novo', 'name': 'NOVO系列'},
-            {'code': 'talos', 'name': 'TALOS系列'},
-            {'code': 'luna', 'name': 'LUNA系列'},
-            {'code': 'hera', 'name': 'HERA系列'},
-        ]
+        'supported_brands': {
+            'royana': '罗亚纳整木定制',
+            'novo': 'NOVO系列',
+            'talos': 'TALOS系列',
+            'luna': 'LUNA系列',
+            'hera': 'HERA系列',
+        }
     }
-    return render(request, 'import/import_v3_page.html', context)
+    return render(request, 'admin/tools/data_import_simpleui.html', context)
 
 
 @csrf_exempt
@@ -212,4 +212,50 @@ def download_v3_template(request):
         return JsonResponse({
             'success': False,
             'error': f'模板生成失败: {str(e)}'
+        }, status=500)
+
+
+@require_GET
+def get_import_process_detail(request, task_id):
+    """获取导入过程详细信息"""
+    try:
+        # 检查用户权限
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': '请先登录'}, status=401)
+
+        # 获取详细过程收集器
+        from products.services.import_system_v3.detail_process_collector import get_collector
+
+        try:
+            collector = get_collector(task_id)
+
+            # 获取最新步骤
+            latest_count = int(request.GET.get('latest', 10))
+            steps = collector.get_latest_steps(latest_count)
+            summary = collector.get_summary()
+
+            return JsonResponse({
+                'success': True,
+                'task_id': task_id,
+                'steps': steps,
+                'summary': summary,
+                'total_steps': len(collector.get_all_steps())
+            })
+
+        except KeyError:
+            # 收集器不存在，可能任务还没开始或已完成
+            return JsonResponse({
+                'success': True,
+                'task_id': task_id,
+                'steps': [],
+                'summary': {'task_id': task_id, 'total_steps': 0},
+                'total_steps': 0,
+                'message': '任务详细信息不可用'
+            })
+
+    except Exception as e:
+        logger.error(f"获取导入过程详细信息失败: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'error': f'获取详细信息失败: {str(e)}'
         }, status=500)

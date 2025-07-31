@@ -22,13 +22,20 @@ from .ajax_views import (
 # 导入3.0智能导入系统和AI数据导入
 from .import_views import (
     import_v3_page, import_v3_process, download_v3_template,
-    ai_data_import_page, ai_data_import_unified, import_ai_data
+    ai_data_import_page, ai_data_import_unified, import_ai_data,
+    get_import_process_detail
 )
 
 # 导入工具视图
 from .tool_views import (
     clear_product_data_api, get_data_summary_api, clear_data_tool_view,
     calculate_dynamic_price, get_sku_dimensions, get_sku_info
+)
+
+# 导入升级版数据清理工具视图
+from .data_cleaner_v2_views import (
+    data_cleaner_v2_page, clear_data_v2_api, get_modules_api,
+    validate_modules_api, get_dependency_info_api, optimize_database_api
 )
 
 # 导入模板和其他视图
@@ -64,10 +71,15 @@ __all__ = [
     # 3.0智能导入系统（唯一的导入方式）
     'import_v3_page', 'import_v3_process', 'download_v3_template',
     'ai_data_import_page', 'ai_data_import_unified',  # 兼容性重定向
+    'get_import_process_detail',  # 详细过程API
     
     # Tool Views
     'clear_product_data_api', 'get_data_summary_api', 'clear_data_tool_view',
     'calculate_dynamic_price', 'get_sku_dimensions', 'get_sku_info',
+
+    # 升级版数据清理工具V2.0
+    'data_cleaner_v2_page', 'clear_data_v2_api', 'get_modules_api',
+    'validate_modules_api', 'get_dependency_info_api', 'optimize_database_api',
     
     # Template Views
     'download_template', 'list_templates', 'download_ai_template',

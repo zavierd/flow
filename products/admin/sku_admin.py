@@ -217,15 +217,7 @@ class SKUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     # 完整的内联编辑器 - 包含所有功能模块
     inlines = [SKUAttributeValueInline, ProductImageInline, ProductsDimensionInline, SKUPricingRuleInline]
 
-    # 移除jazzmin特定配置，使用标准Django Admin
-    # jazzmin_section_order = ("基本信息", "价格信息", "库存管理", "产品描述", "状态设置", "SKU属性值", "产品图片", "产品尺寸", "SKU专属加价规则")
-    # jazzmin_form_tabs = [
-    #     ("基本信息", ["name", "code", "spu", "brand"]),
-    #     ("价格信息", ["price", "cost_price", "market_price"]),
-    #     ("库存管理", ["stock_quantity", "min_stock"]),
-    #     ("产品描述", ["description", "remarks", "selling_points"]),
-    #     ("状态设置", ["status", "is_featured", "launch_date", "tags"])
-    # ]
+    # 使用标准Django Admin配置，兼容SimpleUI主题
 
     actions = [
         'sync_from_spu_action',

@@ -1,0 +1,875 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .data-cleaner-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .module-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 15px;
+        margin: 20px 0;
+    }
+    
+    .module-card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 15px;
+        background: #f9f9f9;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .module-card:hover {
+        border-color: #007cba;
+        background: #f0f8ff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .module-card.selected {
+        border-color: #007cba;
+        background: #e6f3ff;
+        box-shadow: 0 2px 4px rgba(0,123,186,0.2);
+    }
+    
+    .module-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .module-icon {
+        font-size: 24px;
+        margin-right: 10px;
+    }
+    
+    .module-name {
+        font-weight: bold;
+        font-size: 16px;
+        color: #333;
+    }
+    
+    .module-description {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    
+    .module-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        color: #888;
+    }
+    
+    .record-count {
+        font-weight: bold;
+        color: #007cba;
+    }
+    
+    .action-buttons {
+        margin: 20px 0;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary {
+        background: #007cba;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background: #005a87;
+    }
+    
+    .btn-warning {
+        background: #f0ad4e;
+        color: white;
+    }
+    
+    .btn-warning:hover {
+        background: #ec971f;
+    }
+    
+    .btn-danger {
+        background: #d9534f;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #c9302c;
+    }
+    
+    .btn-success {
+        background: #5cb85c;
+        color: white;
+    }
+    
+    .btn-success:hover {
+        background: #449d44;
+    }
+    
+    .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    
+    .summary-section {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+    
+    .summary-header {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        color: #333;
+    }
+    
+    .total-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    
+    .total-records {
+        font-size: 24px;
+        font-weight: bold;
+        color: #007cba;
+    }
+    
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+    }
+    
+    .loading::after {
+        content: '';
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007cba;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 10px;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .alert {
+        padding: 15px;
+        margin: 15px 0;
+        border: 1px solid transparent;
+        border-radius: 4px;
+    }
+    
+    .alert-success {
+        color: #3c763d;
+        background-color: #dff0d8;
+        border-color: #d6e9c6;
+    }
+    
+    .alert-warning {
+        color: #8a6d3b;
+        background-color: #fcf8e3;
+        border-color: #faebcc;
+    }
+    
+    .alert-danger {
+        color: #a94442;
+        background-color: #f2dede;
+        border-color: #ebccd1;
+    }
+    
+    .alert-info {
+        color: #31708f;
+        background-color: #d9edf7;
+        border-color: #bce8f1;
+    }
+    
+    .preview-section {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+        display: none;
+    }
+    
+    .preview-section.show {
+        display: block;
+    }
+    
+    .dependency-warnings {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 5px;
+        padding: 15px;
+        margin: 15px 0;
+    }
+    
+    .dependency-warnings h4 {
+        color: #856404;
+        margin-bottom: 10px;
+    }
+    
+    .dependency-warnings ul {
+        margin: 0;
+        padding-left: 20px;
+    }
+    
+    .dependency-warnings li {
+        color: #856404;
+        margin-bottom: 5px;
+    }
+    
+    .select-all-controls {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .selected-count {
+        font-weight: bold;
+        color: #007cba;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="data-cleaner-container">
+    <h1>🗑️ 升级版产品数据清理工具 V2.0</h1>
+    <p class="description">支持模块化清理、RAG数据清理、AI匹配系统数据清理，配合测试新的导入功能</p>
+    
+    <!-- 数据摘要区域 -->
+    <div class="summary-section">
+        <div class="summary-header">📊 数据库状态概览</div>
+        <div id="summary-content" class="loading">正在加载数据摘要...</div>
+    </div>
+    
+    <!-- 模块选择控制 -->
+    <div class="select-all-controls">
+        <div class="checkbox-group">
+            <label>
+                <input type="checkbox" id="select-all-checkbox"> 全选所有模块
+            </label>
+            <span class="selected-count" id="selected-count">已选择: 0 个模块</span>
+        </div>
+        <div>
+            <button class="btn btn-primary" onclick="selectByCategory('core')">选择核心数据</button>
+            <button class="btn btn-primary" onclick="selectByCategory('ai')">选择AI系统</button>
+            <button class="btn btn-primary" onclick="selectByCategory('import')">选择导入系统</button>
+        </div>
+    </div>
+    
+    <!-- 模块网格 -->
+    <div id="modules-grid" class="module-grid">
+        <div class="loading">正在加载模块信息...</div>
+    </div>
+    
+    <!-- 操作按钮 -->
+    <div class="action-buttons">
+        <button class="btn btn-primary" onclick="previewClear()" id="preview-btn" disabled>
+            🔍 预览删除操作
+        </button>
+        <button class="btn btn-warning" onclick="clearSelected()" id="clear-btn" disabled>
+            🗑️ 清理选中模块
+        </button>
+        <button class="btn btn-danger" onclick="clearAll()" id="clear-all-btn">
+            💥 清空所有数据
+        </button>
+        <button class="btn btn-success" onclick="optimizeDatabase()" id="optimize-btn">
+            🔧 优化数据库
+        </button>
+        <button class="btn btn-primary" onclick="refreshData()">
+            🔄 刷新数据
+        </button>
+    </div>
+    
+    <!-- 预览区域 -->
+    <div id="preview-section" class="preview-section">
+        <div class="summary-header">🔍 删除预览</div>
+        <div id="preview-content"></div>
+    </div>
+    
+    <!-- 消息区域 -->
+    <div id="message-area"></div>
+</div>
+
+<script>
+let selectedModules = new Set();
+let allModules = [];
+let currentSummary = null;
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    loadSummary();
+    loadModules();
+});
+
+// 加载数据摘要
+function loadSummary() {
+    fetch('/admin/tools/data-cleaner-v2/api/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: 'action=summary'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentSummary = data.data;
+            displaySummary(data.data);
+        } else {
+            showMessage('获取数据摘要失败: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showMessage('网络错误: ' + error.message, 'danger');
+    });
+}
+
+// 显示数据摘要
+function displaySummary(summary) {
+    const summaryContent = document.getElementById('summary-content');
+
+    if (summary.total_records === 0) {
+        summaryContent.innerHTML = '<div class="alert alert-success">✅ 数据库是空的，无数据需要清理</div>';
+        return;
+    }
+
+    let html = `
+        <div class="total-stats">
+            <div>
+                <div class="total-records">${summary.total_records.toLocaleString()}</div>
+                <div>总记录数</div>
+            </div>
+            <div>
+                <div style="font-size: 14px; color: #666;">
+                    最后更新: ${new Date(summary.last_updated).toLocaleString()}
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 按优先级排序显示模块统计
+    const sortedModules = Object.entries(summary.modules)
+        .sort((a, b) => a[1].priority - b[1].priority)
+        .filter(([key, data]) => data.record_count > 0);
+
+    if (sortedModules.length > 0) {
+        html += '<div class="module-stats-list">';
+        sortedModules.forEach(([moduleKey, moduleData]) => {
+            html += `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
+                    <div>
+                        <span style="font-size: 16px; margin-right: 8px;">${moduleData.icon}</span>
+                        <strong>${moduleData.name}</strong>
+                    </div>
+                    <div class="record-count">${moduleData.record_count.toLocaleString()} 条</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+    }
+
+    summaryContent.innerHTML = html;
+}
+
+// 加载模块列表
+function loadModules() {
+    fetch('/admin/tools/data-cleaner-v2/modules/', {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            allModules = data.data.modules;
+            displayModules(data.data.modules);
+        } else {
+            showMessage('获取模块列表失败: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showMessage('网络错误: ' + error.message, 'danger');
+    });
+}
+
+// 显示模块网格
+function displayModules(modules) {
+    const modulesGrid = document.getElementById('modules-grid');
+
+    let html = '';
+    modules.forEach(module => {
+        const recordCount = currentSummary && currentSummary.modules[module.key]
+            ? currentSummary.modules[module.key].record_count
+            : 0;
+
+        html += `
+            <div class="module-card" data-module="${module.key}" onclick="toggleModule('${module.key}')">
+                <div class="module-header">
+                    <div class="module-icon">${module.icon}</div>
+                    <div class="module-name">${module.name}</div>
+                </div>
+                <div class="module-description">${module.description}</div>
+                <div class="module-stats">
+                    <span>优先级: ${module.priority}</span>
+                    <span class="record-count">${recordCount.toLocaleString()} 条记录</span>
+                </div>
+            </div>
+        `;
+    });
+
+    modulesGrid.innerHTML = html;
+}
+
+// 切换模块选择状态
+function toggleModule(moduleKey) {
+    const moduleCard = document.querySelector(`[data-module="${moduleKey}"]`);
+
+    if (selectedModules.has(moduleKey)) {
+        selectedModules.delete(moduleKey);
+        moduleCard.classList.remove('selected');
+    } else {
+        selectedModules.add(moduleKey);
+        moduleCard.classList.add('selected');
+    }
+
+    updateSelectedCount();
+    updateButtonStates();
+}
+
+// 更新选中计数
+function updateSelectedCount() {
+    const selectedCount = document.getElementById('selected-count');
+    selectedCount.textContent = `已选择: ${selectedModules.size} 个模块`;
+
+    // 更新全选复选框状态
+    const selectAllCheckbox = document.getElementById('select-all-checkbox');
+    if (selectedModules.size === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (selectedModules.size === allModules.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+        selectAllCheckbox.checked = false;
+    }
+}
+
+// 更新按钮状态
+function updateButtonStates() {
+    const previewBtn = document.getElementById('preview-btn');
+    const clearBtn = document.getElementById('clear-btn');
+
+    const hasSelection = selectedModules.size > 0;
+    previewBtn.disabled = !hasSelection;
+    clearBtn.disabled = !hasSelection;
+}
+
+// 全选/取消全选
+document.getElementById('select-all-checkbox').addEventListener('change', function() {
+    if (this.checked) {
+        // 全选
+        selectedModules.clear();
+        allModules.forEach(module => selectedModules.add(module.key));
+        document.querySelectorAll('.module-card').forEach(card => {
+            card.classList.add('selected');
+        });
+    } else {
+        // 取消全选
+        selectedModules.clear();
+        document.querySelectorAll('.module-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+    }
+
+    updateSelectedCount();
+    updateButtonStates();
+});
+
+// 按分类选择
+function selectByCategory(category) {
+    selectedModules.clear();
+    document.querySelectorAll('.module-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+
+    let modulesToSelect = [];
+
+    if (category === 'core') {
+        modulesToSelect = ['products', 'attributes', 'categories', 'brands'];
+    } else if (category === 'ai') {
+        modulesToSelect = ['ai_import', 'ai_review', 'rag_knowledge', 'ai_analysis', 'ai_rules'];
+    } else if (category === 'import') {
+        modulesToSelect = ['import_system', 'ai_import'];
+    }
+
+    modulesToSelect.forEach(moduleKey => {
+        const moduleCard = document.querySelector(`[data-module="${moduleKey}"]`);
+        if (moduleCard) {
+            selectedModules.add(moduleKey);
+            moduleCard.classList.add('selected');
+        }
+    });
+
+    updateSelectedCount();
+    updateButtonStates();
+}
+
+// 预览删除操作
+function previewClear() {
+    if (selectedModules.size === 0) {
+        showMessage('请先选择要预览的模块', 'warning');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('action', 'preview');
+    selectedModules.forEach(module => formData.append('modules', module));
+
+    fetch('/admin/tools/data-cleaner-v2/api/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            displayPreview(data.data);
+        } else {
+            showMessage('预览失败: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        showMessage('网络错误: ' + error.message, 'danger');
+    });
+}
+
+// 显示预览信息
+function displayPreview(previewData) {
+    const previewSection = document.getElementById('preview-section');
+    const previewContent = document.getElementById('preview-content');
+
+    const preview = previewData.preview;
+    const dependencyInfo = previewData.dependency_info;
+
+    let html = '';
+
+    if (preview.total_records === 0) {
+        html = '<div class="alert alert-success">✅ 选中的模块无数据需要清理</div>';
+    } else {
+        html += `
+            <div class="total-stats">
+                <div>
+                    <div class="total-records">${preview.total_records.toLocaleString()}</div>
+                    <div>将要删除的记录数</div>
+                </div>
+                <div>
+                    <div style="font-size: 14px; color: #666;">
+                        预估时间: ${preview.estimated_time} 秒
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // 显示各模块详情
+        html += '<div class="module-stats-list">';
+        Object.entries(preview.modules).forEach(([moduleKey, moduleData]) => {
+            html += `
+                <div style="padding: 10px 0; border-bottom: 1px solid #eee;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <div>
+                            <span style="font-size: 16px; margin-right: 8px;">${moduleData.icon}</span>
+                            <strong>${moduleData.name}</strong>
+                        </div>
+                        <div class="record-count">${moduleData.record_count.toLocaleString()} 条</div>
+                    </div>
+            `;
+
+            // 显示模型详情
+            Object.entries(moduleData.models).forEach(([modelName, count]) => {
+                if (count > 0) {
+                    html += `<div style="margin-left: 30px; font-size: 12px; color: #666;">└─ ${modelName}: ${count.toLocaleString()} 条</div>`;
+                }
+            });
+
+            html += '</div>';
+        });
+        html += '</div>';
+
+        // 显示依赖警告
+        if (dependencyInfo.warnings && dependencyInfo.warnings.length > 0) {
+            html += `
+                <div class="dependency-warnings">
+                    <h4>⚠️ 重要提醒</h4>
+                    <ul>
+                        ${dependencyInfo.warnings.map(warning => `<li>${warning}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        html += '<div class="alert alert-warning">⚠️ 这是预览模式，不会执行实际删除操作</div>';
+    }
+
+    previewContent.innerHTML = html;
+    previewSection.classList.add('show');
+
+    // 滚动到预览区域
+    previewSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+// 清理选中模块
+function clearSelected() {
+    if (selectedModules.size === 0) {
+        showMessage('请先选择要清理的模块', 'warning');
+        return;
+    }
+
+    const moduleNames = Array.from(selectedModules).map(key => {
+        const module = allModules.find(m => m.key === key);
+        return module ? module.name : key;
+    }).join('、');
+
+    if (!confirm(`确定要清理以下模块的数据吗？\n\n${moduleNames}\n\n此操作不可撤销！`)) {
+        return;
+    }
+
+    executeClearing(false);
+}
+
+// 清空所有数据
+function clearAll() {
+    if (!confirm('确定要清空所有产品数据吗？\n\n此操作将删除所有产品、属性、分类、品牌、导入记录、AI分析数据等！\n\n此操作不可撤销！')) {
+        return;
+    }
+
+    if (!confirm('最后确认：您真的要删除所有数据吗？\n\n请再次确认您了解此操作的后果！')) {
+        return;
+    }
+
+    executeClearing(true);
+}
+
+// 执行清理操作
+function executeClearing(clearAll) {
+    const formData = new FormData();
+    formData.append('action', 'clear');
+    formData.append('clear_all', clearAll ? 'true' : 'false');
+    formData.append('optimize', 'true'); // 默认执行优化
+
+    if (!clearAll) {
+        selectedModules.forEach(module => formData.append('modules', module));
+    }
+
+    // 显示加载状态
+    showMessage('正在执行清理操作，请稍候...', 'info');
+    disableAllButtons(true);
+
+    fetch('/admin/tools/data-cleaner-v2/api/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        disableAllButtons(false);
+
+        if (data.success) {
+            const result = data.data.clear_result;
+            const optimization = data.data.optimization_result;
+
+            let message = `✅ 清理完成！\n\n`;
+            message += `🎯 总计删除: ${result.total_deleted.toLocaleString()} 条记录\n`;
+
+            if (optimization && optimization.success) {
+                const opt = optimization.optimization_results;
+                message += `🔧 数据库优化完成:\n`;
+                message += `  • 重置序列: ${opt.sequences_reset || 0} 个\n`;
+                message += `  • 缓存清理: ${opt.cache_cleared ? '完成' : '跳过'}\n`;
+                message += `  • 统计更新: ${opt.statistics_updated ? '完成' : '跳过'}`;
+            }
+
+            showMessage(message, 'success');
+
+            // 刷新数据
+            setTimeout(() => {
+                refreshData();
+            }, 1000);
+
+        } else {
+            showMessage('清理失败: ' + data.data.clear_result.error, 'danger');
+        }
+    })
+    .catch(error => {
+        disableAllButtons(false);
+        showMessage('网络错误: ' + error.message, 'danger');
+    });
+}
+
+// 优化数据库
+function optimizeDatabase() {
+    if (!confirm('确定要执行数据库优化吗？\n\n这将重置序列、清理缓存并更新统计信息。')) {
+        return;
+    }
+
+    showMessage('正在执行数据库优化，请稍候...', 'info');
+    disableAllButtons(true);
+
+    fetch('/admin/tools/data-cleaner-v2/optimize/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        disableAllButtons(false);
+
+        if (data.success) {
+            const results = data.data.optimization_results;
+            let message = '✅ 数据库优化完成！\n\n';
+            message += `• 重置序列: ${results.sequences_reset || 0} 个\n`;
+            message += `• 缓存清理: ${results.cache_cleared ? '完成' : '跳过'}\n`;
+            message += `• 统计更新: ${results.statistics_updated ? '完成' : '跳过'}`;
+
+            showMessage(message, 'success');
+        } else {
+            showMessage('优化失败: ' + data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        disableAllButtons(false);
+        showMessage('网络错误: ' + error.message, 'danger');
+    });
+}
+
+// 刷新数据
+function refreshData() {
+    selectedModules.clear();
+    document.querySelectorAll('.module-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+
+    document.getElementById('preview-section').classList.remove('show');
+
+    loadSummary();
+    loadModules();
+
+    updateSelectedCount();
+    updateButtonStates();
+
+    showMessage('数据已刷新', 'success');
+}
+
+// 禁用/启用所有按钮
+function disableAllButtons(disabled) {
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => {
+        btn.disabled = disabled;
+    });
+}
+
+// 显示消息
+function showMessage(message, type) {
+    const messageArea = document.getElementById('message-area');
+    const alertClass = `alert-${type}`;
+
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert ${alertClass}`;
+    alertDiv.style.whiteSpace = 'pre-line';
+    alertDiv.textContent = message;
+
+    // 添加关闭按钮
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '×';
+    closeBtn.style.cssText = 'float: right; background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 10px;';
+    closeBtn.onclick = () => alertDiv.remove();
+    alertDiv.appendChild(closeBtn);
+
+    messageArea.appendChild(alertDiv);
+
+    // 滚动到消息区域
+    alertDiv.scrollIntoView({ behavior: 'smooth' });
+
+    // 自动移除成功和信息消息
+    if (type === 'success' || type === 'info') {
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+}
+
+// 获取CSRF Token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+{% endblock %}

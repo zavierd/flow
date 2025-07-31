@@ -19,7 +19,7 @@ from products.models import SKU, SPU, ProductsPricingRule, ProductsDimension
 def clear_product_data_api(request):
     """清空产品数据API"""
     try:
-        from products.services.import_system.utils.data_cleaner import DataCleaner
+        from products.services.data_cleaner_v2 import DataCleanerV2 as DataCleaner
 
         # 获取参数
         action = request.POST.get('action', 'summary')  # summary, dry_run, confirm
@@ -96,7 +96,7 @@ def clear_product_data_api(request):
 def get_data_summary_api(request):
     """获取数据摘要API"""
     try:
-        from products.services.import_system.utils.data_cleaner import DataCleaner
+        from products.services.data_cleaner_v2 import DataCleanerV2 as DataCleaner
         
         cleaner = DataCleaner()
         summary = cleaner.get_data_summary()
@@ -130,7 +130,7 @@ def clear_data_tool_view(request):
         'is_popup': False,
         'is_nav_sidebar_enabled': True,
     }
-    return render(request, 'admin/clear_data_tool.html', context)
+    return render(request, 'admin/tools/data_cleaner_simpleui.html', context)
 
 
 @require_POST

@@ -1065,3 +1065,270 @@ class ModelPerformanceMetrics(BaseModel):
     def overall_score(self):
         """计算综合评分"""
         return (self.accuracy + self.precision + self.recall + self.f1_score) / 4
+
+
+class DimensionExtractionRule(BaseModel):
+    """尺寸提取规则模型 - 存储从人工审核中学习到的尺寸提取规则"""
+
+    RULE_TYPE_CHOICES = [
+        ('code_pattern', '编码模式'),
+        ('description_pattern', '描述模式'),
+        ('hybrid_pattern', '混合模式'),
+    ]
+
+    DIMENSION_TYPE_CHOICES = [
+        ('width', '宽度'),
+        ('height', '高度'),
+        ('depth', '深度'),
+        ('all', '全部尺寸'),
+    ]
+
+    rule_name = models.CharField(
+        max_length=100,
+        verbose_name="规则名称",
+        help_text="规则的描述性名称"
+    )
+
+    rule_type = models.CharField(
+        max_length=20,
+        choices=RULE_TYPE_CHOICES,
+        default='code_pattern',
+        verbose_name="规则类型"
+    )
+
+    dimension_type = models.CharField(
+        max_length=10,
+        choices=DIMENSION_TYPE_CHOICES,
+        default='all',
+        verbose_name="尺寸类型"
+    )
+
+    pattern = models.TextField(
+        verbose_name="提取模式",
+        help_text="正则表达式或其他模式定义"
+    )
+
+    brand = models.CharField(
+        max_length=50,
+        default='royana',
+        verbose_name="适用品牌"
+    )
+
+    product_code_example = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name="产品编码示例"
+    )
+
+    extracted_dimensions = models.JSONField(
+        default=dict,
+        verbose_name="提取的尺寸",
+        help_text="示例: {'width': 300, 'height': 720, 'depth': 350}"
+    )
+
+    confidence = models.FloatField(
+        default=0.0,
+        verbose_name="置信度",
+        help_text="规则的可信度 (0.0-1.0)"
+    )
+
+    usage_count = models.PositiveIntegerField(
+        default=0,
+        verbose_name="使用次数"
+    )
+
+    success_count = models.PositiveIntegerField(
+        default=0,
+        verbose_name="成功次数"
+    )
+
+    success_rate = models.FloatField(
+        default=0.0,
+        verbose_name="成功率"
+    )
+
+    source = models.CharField(
+        max_length=20,
+        default='learned',
+        verbose_name="规则来源",
+        help_text="learned: 从审核中学习, manual: 手动添加"
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        verbose_name="元数据",
+        help_text="包含学习来源、创建时间等信息"
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="是否启用"
+    )
+
+    class Meta:
+        db_table = 'products_dimension_extraction_rule'
+        verbose_name = "尺寸提取规则"
+        verbose_name_plural = "尺寸提取规则"
+        indexes = [
+            models.Index(fields=['brand', 'rule_type']),
+            models.Index(fields=['confidence', 'success_rate']),
+            models.Index(fields=['is_active', 'created_at']),
+        ]
+        unique_together = [
+            ('rule_name', 'brand', 'rule_type')
+        ]
+
+    def __str__(self):
+        return f"{self.rule_name} ({self.brand}) - 置信度: {self.confidence:.2f}"
+
+    def increment_usage(self, success: bool = True):
+        """增加使用统计"""
+        self.usage_count += 1
+        if success:
+            self.success_count += 1
+
+        # 重新计算成功率
+        self.success_rate = self.success_count / self.usage_count if self.usage_count > 0 else 0.0
+        self.save()
+
+    def update_confidence(self, new_confidence: float):
+        """更新置信度（加权平均）"""
+        if self.usage_count > 0:
+            # 使用加权平均更新置信度
+            weight_old = self.usage_count
+            weight_new = 1
+            total_weight = weight_old + weight_new
+
+            self.confidence = (self.confidence * weight_old + new_confidence * weight_new) / total_weight
+        else:
+            self.confidence = new_confidence
+
+        self.save()
+
+
+class BrandMappingRule(BaseModel):
+    """品牌映射规则模型 - 存储从人工审核中学习到的品牌映射规则"""
+
+    MAPPING_TYPE_CHOICES = [
+        ('series_code', '系列代码映射'),
+        ('cabinet_type', '柜体类型映射'),
+        ('brand_recognition', '品牌识别映射'),
+        ('category_mapping', '分类映射'),
+    ]
+
+    rule_name = models.CharField(
+        max_length=100,
+        verbose_name="规则名称",
+        help_text="规则的描述性名称"
+    )
+
+    mapping_type = models.CharField(
+        max_length=20,
+        choices=MAPPING_TYPE_CHOICES,
+        default='series_code',
+        verbose_name="映射类型"
+    )
+
+    brand = models.CharField(
+        max_length=50,
+        default='royana',
+        verbose_name="适用品牌"
+    )
+
+    source_code = models.CharField(
+        max_length=100,
+        verbose_name="源代码",
+        help_text="原始编码或标识"
+    )
+
+    target_value = models.CharField(
+        max_length=100,
+        verbose_name="目标值",
+        help_text="映射后的值"
+    )
+
+    mapping_context = models.JSONField(
+        default=dict,
+        verbose_name="映射上下文",
+        help_text="包含额外的映射信息和规则"
+    )
+
+    confidence = models.FloatField(
+        default=0.0,
+        verbose_name="置信度",
+        help_text="映射规则的可信度 (0.0-1.0)"
+    )
+
+    usage_count = models.PositiveIntegerField(
+        default=0,
+        verbose_name="使用次数"
+    )
+
+    success_count = models.PositiveIntegerField(
+        default=0,
+        verbose_name="成功次数"
+    )
+
+    success_rate = models.FloatField(
+        default=0.0,
+        verbose_name="成功率"
+    )
+
+    source = models.CharField(
+        max_length=20,
+        default='learned',
+        verbose_name="规则来源",
+        help_text="learned: 从审核中学习, manual: 手动添加"
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        verbose_name="元数据",
+        help_text="包含学习来源、创建时间等信息"
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="是否启用"
+    )
+
+    class Meta:
+        db_table = 'products_brand_mapping_rule'
+        verbose_name = "品牌映射规则"
+        verbose_name_plural = "品牌映射规则"
+        indexes = [
+            models.Index(fields=['brand', 'mapping_type']),
+            models.Index(fields=['source_code', 'brand']),
+            models.Index(fields=['confidence', 'success_rate']),
+            models.Index(fields=['is_active', 'created_at']),
+        ]
+        unique_together = [
+            ('source_code', 'brand', 'mapping_type')
+        ]
+
+    def __str__(self):
+        return f"{self.source_code} → {self.target_value} ({self.brand})"
+
+    def increment_usage(self, success: bool = True):
+        """增加使用统计"""
+        self.usage_count += 1
+        if success:
+            self.success_count += 1
+
+        # 重新计算成功率
+        self.success_rate = self.success_count / self.usage_count if self.usage_count > 0 else 0.0
+        self.save()
+
+    def update_confidence(self, new_confidence: float):
+        """更新置信度（加权平均）"""
+        if self.usage_count > 0:
+            # 使用加权平均更新置信度
+            weight_old = self.usage_count
+            weight_new = 1
+            total_weight = weight_old + weight_new
+
+            self.confidence = (self.confidence * weight_old + new_confidence * weight_new) / total_weight
+        else:
+            self.confidence = new_confidence
+
+        self.save()

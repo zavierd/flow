@@ -1,0 +1,222 @@
+/* 
+ * 动态菜单集成样式
+ * 优化Jazzmin中动态菜单的显示效果
+ */
+
+/* 动态菜单应用样式 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app {
+    border-left: 3px solid #007bff;
+    margin-bottom: 2px;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app > .nav-link {
+    background: linear-gradient(90deg, rgba(0, 123, 255, 0.1) 0%, transparent 100%);
+    border-radius: 0 20px 20px 0;
+    margin-right: 10px;
+    transition: all 0.3s ease;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app > .nav-link:hover {
+    background: linear-gradient(90deg, rgba(0, 123, 255, 0.2) 0%, rgba(0, 123, 255, 0.05) 100%);
+    transform: translateX(5px);
+}
+
+/* 动态菜单图标样式 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-icon {
+    color: #007bff;
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+}
+
+/* 动态菜单文本样式 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-link p {
+    font-weight: 500;
+    color: #333;
+}
+
+/* 动态菜单子项样式 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview {
+    background: rgba(248, 249, 250, 0.5);
+    border-radius: 0 15px 15px 0;
+    margin-right: 15px;
+    padding: 5px 0;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item {
+    border-left: 2px solid #e9ecef;
+    margin-left: 20px;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item .nav-link {
+    padding-left: 35px;
+    font-size: 14px;
+    color: #666;
+    transition: all 0.3s ease;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item .nav-link:hover {
+    color: #007bff;
+    background: rgba(0, 123, 255, 0.1);
+    border-radius: 0 10px 10px 0;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item .nav-link .nav-icon {
+    color: #999;
+    font-size: 12px;
+}
+
+/* 动态菜单分隔线 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-separator {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, #dee2e6 20%, #dee2e6 80%, transparent 100%);
+    margin: 10px 20px;
+    border: none;
+}
+
+/* 动态菜单加载状态 */
+.dynamic-menu-loading {
+    text-align: center;
+    padding: 20px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+.dynamic-menu-loading .spinner-border {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 10px;
+}
+
+/* 动态菜单错误状态 */
+.dynamic-menu-error {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 10px 15px;
+    margin: 10px 20px;
+    border-radius: 5px;
+    border-left: 4px solid #dc3545;
+    font-size: 12px;
+}
+
+/* 动态菜单空状态 */
+.dynamic-menu-empty {
+    text-align: center;
+    padding: 15px;
+    color: #6c757d;
+    font-style: italic;
+    font-size: 13px;
+}
+
+/* 动态菜单标识 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 20px;
+    background: linear-gradient(180deg, #007bff 0%, #0056b3 100%);
+    border-radius: 0 2px 2px 0;
+    opacity: 0.8;
+}
+
+/* 动态菜单激活状态 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app.menu-open > .nav-link,
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-link.active {
+    background: linear-gradient(90deg, rgba(0, 123, 255, 0.15) 0%, rgba(0, 123, 255, 0.05) 100%);
+    color: #007bff;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app.menu-open > .nav-link .nav-icon,
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-link.active .nav-icon {
+    color: #007bff;
+}
+
+/* 动态菜单展开箭头 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app > .nav-link .right {
+    transition: transform 0.3s ease;
+}
+
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app.menu-open > .nav-link .right {
+    transform: rotate(90deg);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app {
+        border-left-width: 2px;
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app > .nav-link {
+        padding: 8px 12px;
+        margin-right: 5px;
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview {
+        margin-right: 5px;
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item .nav-link {
+        padding-left: 25px;
+        font-size: 13px;
+    }
+}
+
+/* 深色主题支持 */
+@media (prefers-color-scheme: dark) {
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app > .nav-link {
+        background: linear-gradient(90deg, rgba(0, 123, 255, 0.2) 0%, transparent 100%);
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-link p {
+        color: #f8f9fa;
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview {
+        background: rgba(52, 58, 64, 0.5);
+    }
+    
+    .main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-treeview .nav-item .nav-link {
+        color: #adb5bd;
+    }
+}
+
+/* 动画效果 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app {
+    animation: slideInLeft 0.3s ease;
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* 菜单项计数器 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .menu-counter {
+    background: #007bff;
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-left: auto;
+    min-width: 18px;
+    text-align: center;
+}
+
+/* 外部链接标识 */
+.main-sidebar .nav-sidebar .nav-item.dynamic-menu-app .nav-link.external-link::after {
+    content: '\f35d';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    font-size: 10px;
+    margin-left: 5px;
+    opacity: 0.7;
+}

@@ -472,5 +472,163 @@ class EnhancedDimensionExtractor:
 
         return attributes
 
+    def check_dimension_completeness(self, dimensions: Dict[str, int], code: str = "", brand_code: str = 'royana') -> Dict[str, Any]:
+        """
+        检查尺寸完整性
+
+        Args:
+            dimensions: 提取的尺寸信息 {'width': int, 'height': int, 'depth': int}
+            code: 产品编码
+            brand_code: 品牌代码
+
+        Returns:
+            完整性检查结果
+        """
+        logger.debug(f"检查尺寸完整性 - 尺寸: {dimensions}, 编码: {code}")
+
+        result = {
+            'is_complete': False,
+            'missing_dimensions': [],
+            'zero_dimensions': [],
+            'expected_dimensions': {},
+            'completeness_score': 0.0,
+            'requires_ai_analysis': False,
+            'analysis_reason': '',
+            'context_info': {}
+        }
+
+        # 1. 基础完整性检查
+        for dim_name, value in dimensions.items():
+            if value is None or value == 0:
+                result['zero_dimensions'].append(dim_name)
+                result['missing_dimensions'].append(dim_name)
+
+        # 2. 对于ROYANA NOVO系列，从编码中提取预期尺寸
+        if code and brand_code.lower() == 'royana':
+            expected_dims = self._extract_expected_dimensions_from_code(code)
+            result['expected_dimensions'] = expected_dims
+            result['context_info']['brand'] = 'ROYANA'
+            result['context_info']['series'] = self._detect_series_from_code(code)
+
+        # 3. 计算完整性评分
+        total_dims = len(dimensions)
+        complete_dims = total_dims - len(result['zero_dimensions'])
+        result['completeness_score'] = complete_dims / total_dims if total_dims > 0 else 0.0
+
+        # 4. 判断是否完整
+        result['is_complete'] = len(result['zero_dimensions']) == 0
+
+        # 5. 判断是否需要AI分析
+        if not result['is_complete']:
+            result['requires_ai_analysis'] = True
+            result['analysis_reason'] = f"尺寸不完整：缺少 {', '.join(result['zero_dimensions'])}"
+        elif result['expected_dimensions'] and self._dimensions_mismatch(dimensions, result['expected_dimensions']):
+            result['requires_ai_analysis'] = True
+            result['analysis_reason'] = "提取的尺寸与编码预期不符"
+
+        logger.debug(f"完整性检查结果: 完整={result['is_complete']}, 需要AI分析={result['requires_ai_analysis']}")
+        return result
+
+    def _extract_expected_dimensions_from_code(self, code: str) -> Dict[str, int]:
+        """
+        从ROYANA产品编码中提取预期尺寸
+
+        Args:
+            code: 产品编码，如 N-U30-7256-L/R
+
+        Returns:
+            预期的尺寸信息
+        """
+        expected = {'width': 0, 'height': 0, 'depth': 0}
+
+        if not code:
+            return expected
+
+        # ROYANA NOVO系列编码模式：N-U30-7256-L/R
+        # N = 系列标识, U = 柜体类型, 30 = 宽度, 7256 = 高度+深度组合
+        royana_pattern = r'([NTLHG])-([A-Z]+)(\d{2,3})-(\d{4,5})-?([LR/]*)'
+        match = re.match(royana_pattern, code, re.IGNORECASE)
+
+        if match:
+            series_code, cabinet_type, width_str, height_depth_code, door_direction = match.groups()
+
+            # 提取宽度
+            try:
+                expected['width'] = int(width_str)
+            except ValueError:
+                pass
+
+            # 从高度深度代码中提取信息
+            # 7256 可能表示 高度72cm + 深度56cm
+            if len(height_depth_code) == 4:
+                try:
+                    height_part = int(height_depth_code[:2])
+                    depth_part = int(height_depth_code[2:])
+
+                    # 根据柜体类型调整高度
+                    if cabinet_type.upper().startswith('U'):  # 地柜
+                        expected['height'] = height_part if height_part > 30 else height_part + 70
+                        expected['depth'] = depth_part if depth_part > 20 else depth_part + 50
+                    elif cabinet_type.upper().startswith('W'):  # 吊柜
+                        expected['height'] = height_part if height_part > 30 else height_part + 60
+                        expected['depth'] = depth_part if depth_part > 20 else depth_part + 30
+                    else:
+                        expected['height'] = height_part
+                        expected['depth'] = depth_part
+
+                except ValueError:
+                    pass
+
+        return expected
+
+    def _detect_series_from_code(self, code: str) -> str:
+        """从编码中检测产品系列"""
+        if not code:
+            return "未知"
+
+        # ROYANA系列检测
+        if code.upper().startswith('N-'):
+            return "NOVO"
+        elif code.upper().startswith('T-'):
+            return "TOSCANA"
+        elif code.upper().startswith('L-'):
+            return "LUNA"
+        elif code.upper().startswith('H-'):
+            return "HERITAGE"
+        elif code.upper().startswith('G-'):
+            return "GALAXY"
+        else:
+            return "标准系列"
+
+    def _dimensions_mismatch(self, actual: Dict[str, int], expected: Dict[str, int], tolerance: int = 5) -> bool:
+        """
+        检查实际尺寸与预期尺寸是否不匹配
+
+        Args:
+            actual: 实际提取的尺寸
+            expected: 从编码预期的尺寸
+            tolerance: 容差范围（厘米）
+
+        Returns:
+            是否不匹配
+        """
+        for dim_name in ['width', 'height', 'depth']:
+            actual_val = actual.get(dim_name, 0)
+            expected_val = expected.get(dim_name, 0)
+
+            # 如果预期值为0，跳过检查
+            if expected_val == 0:
+                continue
+
+            # 如果实际值为0，认为不匹配
+            if actual_val == 0:
+                return True
+
+            # 检查是否在容差范围内
+            if abs(actual_val - expected_val) > tolerance:
+                return True
+
+        return False
+
 # 全局实例
 enhanced_extractor = EnhancedDimensionExtractor()

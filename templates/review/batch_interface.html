@@ -1,0 +1,819 @@
+{% extends "review/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.batch-controls {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.selection-info {
+    background: #e7f3ff;
+    border: 1px solid #b3d9ff;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.selection-count {
+    font-weight: bold;
+    color: #0066cc;
+}
+
+.quick-templates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.template-card {
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.template-card:hover {
+    border-color: #007bff;
+    box-shadow: 0 2px 8px rgba(0,123,255,0.15);
+}
+
+.template-card.selected {
+    border-color: #007bff;
+    background: #e7f3ff;
+}
+
+.template-title {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.template-description {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.template-decision {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.decision-approve { background: #d4edda; color: #155724; }
+.decision-reject { background: #f8d7da; color: #721c24; }
+.decision-modify { background: #fff3cd; color: #856404; }
+.decision-need_expert { background: #e2e3e5; color: #383d41; }
+
+.batch-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.batch-btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.batch-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.batch-btn.primary {
+    background: #007bff;
+    color: white;
+}
+
+.batch-btn.primary:hover:not(:disabled) {
+    background: #0056b3;
+}
+
+.batch-btn.success {
+    background: #28a745;
+    color: white;
+}
+
+.batch-btn.success:hover:not(:disabled) {
+    background: #1e7e34;
+}
+
+.batch-btn.warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+.batch-btn.warning:hover:not(:disabled) {
+    background: #e0a800;
+}
+
+.review-table {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.review-table table {
+    width: 100%;
+    margin: 0;
+}
+
+.review-table th {
+    background: #f8f9fa;
+    padding: 15px;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.review-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #dee2e6;
+    vertical-align: middle;
+}
+
+.review-row {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.review-row:hover {
+    background: #f8f9fa;
+}
+
+.review-row.selected {
+    background: #e7f3ff;
+}
+
+.review-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.confidence-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.confidence-high { background: #d4edda; color: #155724; }
+.confidence-medium { background: #fff3cd; color: #856404; }
+.confidence-low { background: #f8d7da; color: #721c24; }
+
+.priority-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.priority-urgent { background: #dc3545; color: white; }
+.priority-high { background: #fd7e14; color: white; }
+.priority-normal { background: #6c757d; color: white; }
+.priority-low { background: #28a745; color: white; }
+
+.smart-suggestions {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 15px;
+    margin-top: 15px;
+    display: none;
+}
+
+.suggestion-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    background: white;
+}
+
+.suggestion-info {
+    flex: 1;
+}
+
+.suggestion-title {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.suggestion-description {
+    font-size: 14px;
+    color: #666;
+}
+
+.suggestion-action {
+    margin-left: 15px;
+}
+
+.filters {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    align-items: center;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-group label {
+    font-weight: 500;
+    margin: 0;
+}
+
+.filter-group select {
+    padding: 6px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+}
+
+.stats-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: white;
+    padding: 15px;
+    border-radius: 6px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #007bff;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pagination-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+</style>
+{% endblock %}
+
+{% block review_content %}
+<!-- 页面头部 -->
+<div class="review-header">
+    <h1><i class="fas fa-tasks"></i> {{ page_title }}</h1>
+    <div class="subtitle">批量审核决策和智能处理工具</div>
+</div>
+
+<!-- 统计摘要 -->
+<div class="stats-summary">
+    <div class="stat-card">
+        <div class="stat-value">{{ total_pending }}</div>
+        <div class="stat-label">待审核任务</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="selected-count">0</div>
+        <div class="stat-label">已选择</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="high-confidence-count">-</div>
+        <div class="stat-label">高置信度</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="low-confidence-count">-</div>
+        <div class="stat-label">低置信度</div>
+    </div>
+</div>
+
+<!-- 过滤器 -->
+<div class="filters">
+    <div class="filter-group">
+        <label>优先级:</label>
+        <select id="priority-filter" onchange="applyFilters()">
+            <option value="">全部</option>
+            <option value="urgent" {% if priority_filter == 'urgent' %}selected{% endif %}>紧急</option>
+            <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>高</option>
+            <option value="normal" {% if priority_filter == 'normal' %}selected{% endif %}>普通</option>
+            <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>低</option>
+        </select>
+    </div>
+    
+    <div class="filter-group">
+        <label>置信度:</label>
+        <select id="confidence-filter" onchange="applyFilters()">
+            <option value="">全部</option>
+            <option value="high" {% if confidence_filter == 'high' %}selected{% endif %}>高 (≥90%)</option>
+            <option value="medium" {% if confidence_filter == 'medium' %}selected{% endif %}>中 (60-90%)</option>
+            <option value="low" {% if confidence_filter == 'low' %}selected{% endif %}>低 (<60%)</option>
+        </select>
+    </div>
+    
+    <div class="filter-group">
+        <button type="button" class="btn btn-outline-primary" onclick="selectAll()">
+            <i class="fas fa-check-square"></i> 全选
+        </button>
+        <button type="button" class="btn btn-outline-secondary" onclick="clearSelection()">
+            <i class="fas fa-square"></i> 清除
+        </button>
+    </div>
+    
+    <div class="filter-group">
+        <button type="button" class="btn btn-info" onclick="getSmartSuggestions()">
+            <i class="fas fa-lightbulb"></i> 智能建议
+        </button>
+    </div>
+</div>
+
+<!-- 选择信息 -->
+<div class="selection-info" id="selection-info">
+    <div class="selection-count" id="selection-text">已选择 0 个任务</div>
+    <div style="margin-top: 10px;">
+        <button type="button" class="btn btn-sm btn-primary" onclick="showBatchControls()">
+            <i class="fas fa-cogs"></i> 批量操作
+        </button>
+        <button type="button" class="btn btn-sm btn-success" onclick="smartBatchProcess()">
+            <i class="fas fa-brain"></i> 智能处理
+        </button>
+    </div>
+</div>
+
+<!-- 智能建议 -->
+<div class="smart-suggestions" id="smart-suggestions">
+    <h4><i class="fas fa-lightbulb"></i> 智能建议</h4>
+    <div id="suggestions-content">
+        <!-- 建议内容将通过JavaScript动态加载 -->
+    </div>
+</div>
+
+<!-- 批量控制面板 -->
+<div class="batch-controls" id="batch-controls" style="display: none;">
+    <h3><i class="fas fa-cogs"></i> 批量操作</h3>
+    
+    <!-- 快速模板 -->
+    <div style="margin-bottom: 20px;">
+        <h4>快速模板</h4>
+        <div class="quick-templates" id="quick-templates">
+            {% for key, template in quick_templates.items %}
+            <div class="template-card" data-template="{{ key }}" onclick="selectTemplate('{{ key }}')">
+                <div class="template-title">{{ template.name }}</div>
+                <div class="template-description">{{ template.description }}</div>
+                <span class="template-decision decision-{{ template.decision }}">
+                    {{ template.decision|upper }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- 批量决策表单 -->
+    <form method="post" action="{% url 'products:review:execute_batch_decision' %}" id="batch-form">
+        {% csrf_token %}
+        <input type="hidden" name="review_ids" id="batch-review-ids">
+        <input type="hidden" name="apply_template" id="selected-template">
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="batch-decision">审核决策</label>
+                    <select name="decision" id="batch-decision" class="form-control" required>
+                        <option value="">请选择...</option>
+                        <option value="approve">批准</option>
+                        <option value="reject">拒绝</option>
+                        <option value="modify">修改</option>
+                        <option value="need_expert">需要专家</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="batch-confidence">置信度评级</label>
+                    <select name="confidence_rating" id="batch-confidence" class="form-control">
+                        <option value="">请选择...</option>
+                        <option value="5">非常确信</option>
+                        <option value="4">比较确信</option>
+                        <option value="3">一般确信</option>
+                        <option value="2">不太确信</option>
+                        <option value="1">不确信</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="batch-feedback">批量反馈</label>
+            <textarea name="feedback" id="batch-feedback" class="form-control" rows="3" 
+                      placeholder="请提供批量审核的反馈信息..."></textarea>
+        </div>
+        
+        <div class="batch-actions">
+            <button type="submit" class="batch-btn primary" id="execute-batch" disabled>
+                <i class="fas fa-play"></i> 执行批量决策
+            </button>
+            <button type="button" class="batch-btn warning" onclick="smartBatchProcess()">
+                <i class="fas fa-brain"></i> 智能批量处理
+            </button>
+            <button type="button" class="batch-btn" onclick="hideBatchControls()">
+                <i class="fas fa-times"></i> 取消
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- 审核任务列表 -->
+<div class="review-table">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th width="40">
+                    <input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll()">
+                </th>
+                <th>任务信息</th>
+                <th>产品信息</th>
+                <th>AI分析</th>
+                <th>优先级</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for review in pending_reviews %}
+            <tr class="review-row" data-review-id="{{ review.id }}">
+                <td>
+                    <input type="checkbox" class="review-checkbox" value="{{ review.id }}" 
+                           onchange="updateSelection()">
+                </td>
+                <td>
+                    <div><strong>{{ review.row_data.task.name }}</strong></div>
+                    <div class="text-muted">第{{ review.row_data.row_number }}行</div>
+                </td>
+                <td>
+                    <div>{{ review.row_data.raw_data.产品编码|default:review.row_data.raw_data.code|default:'-' }}</div>
+                    <div class="text-muted">{{ review.row_data.raw_data.产品描述|default:'-'|truncatechars:30 }}</div>
+                </td>
+                <td>
+                    {% with confidence=review.ai_summary.confidence|default:0 %}
+                    <span class="confidence-badge {% if confidence >= 0.9 %}confidence-high{% elif confidence >= 0.6 %}confidence-medium{% else %}confidence-low{% endif %}">
+                        {{ confidence|floatformat:0 }}%
+                    </span>
+                    {% endwith %}
+                    <div class="text-muted">{{ review.suggested_action|default:'-' }}</div>
+                </td>
+                <td>
+                    <span class="priority-badge priority-{{ review.priority }}">
+                        {{ review.get_priority_display }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if review.queue_status == 'pending' %}warning{% elif review.queue_status == 'assigned' %}info{% else %}secondary{% endif %}">
+                        {{ review.get_queue_status_display }}
+                    </span>
+                </td>
+                <td>
+                    <div>{{ review.created_at|date:"m-d H:i" }}</div>
+                    <div class="text-muted">{{ review.created_at|timesince }}前</div>
+                </td>
+                <td>
+                    <a href="{% url 'products:review:enhanced_detail' review.id %}" 
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye"></i> 查看
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i> 暂无待审核任务
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- 分页 -->
+{% if page_obj.has_other_pages %}
+<div class="pagination-wrapper">
+    <nav aria-label="审核任务分页">
+        <ul class="pagination">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一页</a>
+                </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">下一页</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedReviews = new Set();
+let currentSuggestions = null;
+
+// 更新选择状态
+function updateSelection() {
+    selectedReviews.clear();
+    
+    document.querySelectorAll('.review-checkbox:checked').forEach(checkbox => {
+        selectedReviews.add(parseInt(checkbox.value));
+    });
+    
+    updateSelectionDisplay();
+}
+
+// 更新选择显示
+function updateSelectionDisplay() {
+    const count = selectedReviews.size;
+    const selectionInfo = document.getElementById('selection-info');
+    const selectionText = document.getElementById('selection-text');
+    const selectedCountStat = document.getElementById('selected-count');
+    
+    selectedCountStat.textContent = count;
+    selectionText.textContent = `已选择 ${count} 个任务`;
+    
+    if (count > 0) {
+        selectionInfo.style.display = 'block';
+        updateBatchFormState();
+    } else {
+        selectionInfo.style.display = 'none';
+        hideBatchControls();
+    }
+}
+
+// 全选/取消全选
+function toggleSelectAll() {
+    const selectAllCheckbox = document.getElementById('select-all-checkbox');
+    const checkboxes = document.querySelectorAll('.review-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+    
+    updateSelection();
+}
+
+// 全选
+function selectAll() {
+    document.getElementById('select-all-checkbox').checked = true;
+    toggleSelectAll();
+}
+
+// 清除选择
+function clearSelection() {
+    document.getElementById('select-all-checkbox').checked = false;
+    toggleSelectAll();
+}
+
+// 显示批量控制面板
+function showBatchControls() {
+    if (selectedReviews.size === 0) {
+        alert('请先选择要处理的任务');
+        return;
+    }
+    
+    document.getElementById('batch-controls').style.display = 'block';
+    updateBatchFormState();
+}
+
+// 隐藏批量控制面板
+function hideBatchControls() {
+    document.getElementById('batch-controls').style.display = 'none';
+}
+
+// 选择模板
+function selectTemplate(templateKey) {
+    // 清除之前的选择
+    document.querySelectorAll('.template-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // 选择当前模板
+    document.querySelector(`[data-template="${templateKey}"]`).classList.add('selected');
+    document.getElementById('selected-template').value = templateKey;
+    
+    // 根据模板更新表单
+    updateFormFromTemplate(templateKey);
+}
+
+// 根据模板更新表单
+function updateFormFromTemplate(templateKey) {
+    const templates = {{ quick_templates|safe }};
+    const template = templates[templateKey];
+    
+    if (template) {
+        document.getElementById('batch-decision').value = template.decision;
+        document.getElementById('batch-feedback').value = template.default_feedback;
+        updateBatchFormState();
+    }
+}
+
+// 更新批量表单状态
+function updateBatchFormState() {
+    const reviewIds = Array.from(selectedReviews).join(',');
+    const decision = document.getElementById('batch-decision').value;
+    const executeBtn = document.getElementById('execute-batch');
+    
+    document.getElementById('batch-review-ids').value = reviewIds;
+    executeBtn.disabled = !decision || selectedReviews.size === 0;
+}
+
+// 智能批量处理
+function smartBatchProcess() {
+    if (selectedReviews.size === 0) {
+        alert('请先选择要处理的任务');
+        return;
+    }
+    
+    const reviewIds = Array.from(selectedReviews).join(',');
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "products:review:smart_batch_processing" %}';
+    
+    // 添加CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    form.innerHTML = `
+        <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+        <input type="hidden" name="review_ids" value="${reviewIds}">
+        <input type="hidden" name="auto_approve_threshold" value="0.9">
+        <input type="hidden" name="auto_expert_threshold" value="0.6">
+    `;
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// 获取智能建议
+function getSmartSuggestions() {
+    if (selectedReviews.size === 0) {
+        alert('请先选择要分析的任务');
+        return;
+    }
+    
+    const reviewIds = Array.from(selectedReviews).join(',');
+    
+    fetch(`{% url "products:review:api_batch_suggestions" %}?review_ids=${reviewIds}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displaySuggestions(data);
+            } else {
+                alert('获取建议失败: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('获取建议失败:', error);
+            alert('获取建议失败');
+        });
+}
+
+// 显示建议
+function displaySuggestions(data) {
+    const suggestionsDiv = document.getElementById('smart-suggestions');
+    const contentDiv = document.getElementById('suggestions-content');
+    
+    let html = '';
+    
+    // 显示分析结果
+    const analysis = data.analysis;
+    html += `
+        <div class="alert alert-info">
+            <strong>分析结果:</strong> 
+            总计 ${analysis.total_count} 个任务，
+            平均置信度 ${(analysis.avg_confidence * 100).toFixed(1)}%，
+            高置信度 ${analysis.high_confidence_count} 个，
+            低置信度 ${analysis.low_confidence_count} 个
+        </div>
+    `;
+    
+    // 显示建议
+    if (data.suggestions && data.suggestions.length > 0) {
+        data.suggestions.forEach(suggestion => {
+            html += `
+                <div class="suggestion-item">
+                    <div class="suggestion-info">
+                        <div class="suggestion-title">${suggestion.title}</div>
+                        <div class="suggestion-description">${suggestion.description}</div>
+                    </div>
+                    <div class="suggestion-action">
+                        <button type="button" class="btn btn-sm btn-primary" 
+                                onclick="applySuggestion('${suggestion.type}', '${suggestion.template || ''}')">
+                            应用建议
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+    
+    contentDiv.innerHTML = html;
+    suggestionsDiv.style.display = 'block';
+    
+    // 更新统计
+    document.getElementById('high-confidence-count').textContent = analysis.high_confidence_count;
+    document.getElementById('low-confidence-count').textContent = analysis.low_confidence_count;
+}
+
+// 应用建议
+function applySuggestion(type, template) {
+    if (type === 'smart_batch') {
+        smartBatchProcess();
+    } else if (template) {
+        selectTemplate(template);
+        showBatchControls();
+    }
+}
+
+// 应用过滤器
+function applyFilters() {
+    const priority = document.getElementById('priority-filter').value;
+    const confidence = document.getElementById('confidence-filter').value;
+    
+    const url = new URL(window.location);
+    if (priority) {
+        url.searchParams.set('priority', priority);
+    } else {
+        url.searchParams.delete('priority');
+    }
+    
+    if (confidence) {
+        url.searchParams.set('confidence', confidence);
+    } else {
+        url.searchParams.delete('confidence');
+    }
+    
+    window.location.href = url.toString();
+}
+
+// 页面加载完成后的初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 监听决策选择变化
+    document.getElementById('batch-decision').addEventListener('change', updateBatchFormState);
+    
+    // 监听行点击
+    document.querySelectorAll('.review-row').forEach(row => {
+        row.addEventListener('click', function(e) {
+            if (e.target.type !== 'checkbox' && e.target.tagName !== 'A' && e.target.tagName !== 'BUTTON') {
+                const checkbox = this.querySelector('.review-checkbox');
+                checkbox.checked = !checkbox.checked;
+                updateSelection();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

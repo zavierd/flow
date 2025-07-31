@@ -217,16 +217,7 @@ class SPUAdmin(BaseModelAdmin, BulkActionMixin, DisplayMixin):
     inlines = [SPUAttributeInline, SPUDimensionTemplateInline, ProductsPricingRuleInline]
     actions = ['duplicate_spu', 'copy_attributes', 'activate_spu', 'deactivate_spu', 'create_standard_skus']
     
-    # 按照django-jazzmin文档要求的section ordering
-    jazzmin_section_order = ("基本信息", "可配置属性", "详细信息", "状态", "配置说明")
-
-    # 按照django-jazzmin v3.0.1要求的表单模板配置
-    jazzmin_form_tabs = [
-        ("基本信息", ["name", "code", "category", "brand"]),
-        ("可配置属性", ["configurable_attributes"]),
-        ("详细信息", ["specifications", "usage_scenario"]),
-        ("状态", ["is_active", "created_by"])
-    ]
+    # 使用标准Django Admin配置，兼容SimpleUI主题
 
     class Media:
         css = {

@@ -27,9 +27,15 @@ def menu_post_save_handler(sender, instance, created, **kwargs):
             # 对于更新操作，清除所有菜单缓存以确保一致性
             MenuCacheManager.clear_all_menu_cache()
 
+        # 清除SimpleUI菜单缓存
+        _clear_simpleui_menu_cache()
+
+        # 更新SimpleUI动态配置
+        _update_simpleui_dynamic_config()
+
         if getattr(settings, 'DEBUG', False):
             action = "创建" if created else "更新"
-            print(f"菜单 '{instance.name}' 已{action}，缓存已清除")
+            print(f"菜单 '{instance.name}' 已{action}，缓存已清除，SimpleUI配置已更新")
 
     except Exception as e:
         if getattr(settings, 'DEBUG', False):
@@ -46,8 +52,14 @@ def menu_post_delete_handler(sender, instance, **kwargs):
         # 菜单删除后清除所有相关缓存
         MenuCacheManager.clear_all_menu_cache()
 
+        # 清除SimpleUI菜单缓存
+        _clear_simpleui_menu_cache()
+
+        # 更新SimpleUI动态配置
+        _update_simpleui_dynamic_config()
+
         if getattr(settings, 'DEBUG', False):
-            print(f"菜单 '{instance.name}' 已删除，所有缓存已清除")
+            print(f"菜单 '{instance.name}' 已删除，所有缓存已清除，Jazzmin配置已更新")
 
     except Exception as e:
         if getattr(settings, 'DEBUG', False):
@@ -178,3 +190,39 @@ def menu_groups_changed_handler(sender, instance, action, pk_set, **kwargs):
     except Exception as e:
         if getattr(settings, 'DEBUG', False):
             print(f"Error in menu groups m2m_changed signal: {e}")
+
+
+def _clear_simpleui_menu_cache():
+    """清除SimpleUI菜单缓存"""
+    try:
+        from .simpleui_integration import clear_simpleui_cache
+        clear_simpleui_cache()
+        if getattr(settings, 'DEBUG', False):
+            print("SimpleUI菜单缓存已清除")
+    except ImportError:
+        # 如果导入失败，直接清除相关缓存键
+        from django.core.cache import cache
+        try:
+            cache_keys = cache.keys('simpleui_config_*')
+            if cache_keys:
+                cache.delete_many(cache_keys)
+                if getattr(settings, 'DEBUG', False):
+                    print(f"已清除 {len(cache_keys)} 个SimpleUI菜单缓存键")
+        except Exception as e:
+            if getattr(settings, 'DEBUG', False):
+                print(f"清除SimpleUI菜单缓存失败: {e}")
+
+
+def _update_simpleui_dynamic_config():
+    """更新SimpleUI动态配置"""
+    try:
+        from .simpleui_integration import simpleui_manager
+        simpleui_manager.refresh_config()
+        if getattr(settings, 'DEBUG', False):
+            print("SimpleUI动态配置已更新")
+    except ImportError as e:
+        if getattr(settings, 'DEBUG', False):
+            print(f"更新SimpleUI动态配置失败 - 导入错误: {e}")
+    except Exception as e:
+        if getattr(settings, 'DEBUG', False):
+            print(f"更新SimpleUI动态配置失败: {e}")

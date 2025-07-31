@@ -16,6 +16,9 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import Menu, MenuPermission, MenuPermissionManager
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class MenuPermissionMiddleware(MiddlewareMixin):
@@ -419,3 +422,45 @@ class MenuCacheMiddleware(MiddlewareMixin):
             cache.delete(cache_key)
         except Exception:
             pass
+
+
+class SimpleUIDynamicMenuMiddleware(MiddlewareMixin):
+    """
+    SimpleUI动态菜单中间件
+    在每次admin请求时动态更新菜单配置
+    """
+
+    def process_request(self, request):
+        """
+        处理请求，动态更新SimpleUI菜单配置
+        """
+        # 只处理admin页面的请求
+        if not request.path.startswith('/admin/'):
+            return None
+
+        # 只为已认证用户处理
+        if not hasattr(request, 'user') or not request.user.is_authenticated:
+            return None
+
+        try:
+            # 导入动态配置函数
+            from .simpleui_integration import get_dynamic_simpleui_config
+
+            # 获取动态配置
+            dynamic_config = get_dynamic_simpleui_config(request)
+
+            # 更新SimpleUI配置
+            if hasattr(settings, 'SIMPLEUI_CONFIG'):
+                # 保留现有配置，只更新菜单部分
+                settings.SIMPLEUI_CONFIG['menus'] = dynamic_config.get('menus', [])
+                settings.SIMPLEUI_CONFIG['system_keep'] = dynamic_config.get('system_keep', False)
+                settings.SIMPLEUI_CONFIG['dynamic'] = dynamic_config.get('dynamic', True)
+            else:
+                settings.SIMPLEUI_CONFIG = dynamic_config
+
+            logger.debug(f"已为用户 {request.user.username} 更新SimpleUI动态菜单配置")
+
+        except Exception as e:
+            logger.error(f"更新SimpleUI动态菜单配置失败: {e}")
+
+        return None

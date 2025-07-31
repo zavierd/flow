@@ -771,19 +771,17 @@
             if (templateType === 'ai_data') {
                 // AI数据格式模板
                 const params = new URLSearchParams({
-                    include_sample: includeSample ? 'true' : 'false'
+                    type: 'ai_data'
                 });
-                url = `/products/ai-data/template/download/?${params.toString()}`;
+                url = `/products/download-template/?${params.toString()}`;
                 const sampleSuffix = includeSample ? '_含示例数据' : '';
                 filename = `AI数据格式导入模板${sampleSuffix}.csv`;
             } else {
                 // Royana传统格式模板
                 const params = new URLSearchParams({
-                    template_type: 'royana_import',
-                    format: 'csv',
-                    include_sample: includeSample ? 'true' : 'false'
+                    type: 'royana'
                 });
-                url = `/products/royana/template/download/?${params.toString()}`;
+                url = `/products/download-template/?${params.toString()}`;
                 const sampleSuffix = includeSample ? '_含示例数据' : '';
                 filename = `Royana整木定制产品导入模板${sampleSuffix}.csv`;
             }
