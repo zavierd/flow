@@ -43,6 +43,55 @@
     border-left: 4px solid #3498db;
 }
 
+.data-section {
+    margin-bottom: 25px;
+}
+
+.data-section h4 {
+    margin-bottom: 15px;
+    color: #2c3e50;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.price-value {
+    color: #e74c3c;
+    font-weight: 600;
+}
+
+.dimension-value {
+    color: #3498db;
+    font-weight: 600;
+}
+
+.dimension-check-section {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+.dimension-info p {
+    margin-bottom: 8px;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-success {
+    background-color: #2ecc71;
+    color: white;
+}
+
+.badge-warning {
+    background-color: #f39c12;
+    color: white;
+}
+
 .data-label {
     font-weight: 600;
     color: #2c3e50;
@@ -305,14 +354,14 @@
     <!-- AI分析结果 -->
     <div class="review-panel">
         <h3><i class="fas fa-robot"></i> AI分析结果</h3>
-        
-        <!-- AI置信度和建议映射 -->
+
+        <!-- AI置信度和分析状态 -->
         <div class="ai-analysis-panel">
             <div class="ai-analysis-header">
-                <h4><i class="fas fa-brain"></i> AI分析</h4>
+                <h4><i class="fas fa-brain"></i> AI分析状态</h4>
                 <div class="confidence-display">
                     <div class="confidence-circle">
-                        {{ row_data.ai_confidence|floatformat:0 }}%
+                        {{ ai_analysis.confidence_score|default:0|floatformat:0 }}%
                     </div>
                     <div>
                         <div>置信度</div>
@@ -320,18 +369,96 @@
                     </div>
                 </div>
             </div>
-            
-            {% if ai_analysis.suggested_mapping %}
-            <div class="data-grid">
-                {% for key, value in ai_analysis.suggested_mapping.items %}
-                <div class="data-item" style="background: rgba(255,255,255,0.1); border-left-color: rgba(255,255,255,0.3);">
-                    <div class="data-label" style="color: white;">{{ key }}</div>
-                    <div class="data-value" style="color: white;">{{ value }}</div>
+
+            <!-- 显示AI解析的标准化数据 -->
+            {% if ai_analysis.analyzed_data %}
+            <div class="data-section">
+                <h4><i class="fas fa-cogs"></i> AI解析数据</h4>
+                <div class="data-grid">
+                    {% for key, value in ai_analysis.analyzed_data.items %}
+                    <div class="data-item" style="background: rgba(52, 152, 219, 0.1); border-left-color: #3498db;">
+                        <div class="data-label">{{ key }}</div>
+                        <div class="data-value">
+                            {% if value %}
+                                {% if key == '产品编码' or key == 'Code' or 'code' in key|lower %}
+                                    <code>{{ value }}</code>
+                                {% elif '价格' in key or '等级' in key or 'Ⅰ' in key or 'Ⅱ' in key or 'Ⅲ' in key or 'Ⅳ' in key or 'Ⅴ' in key %}
+                                    <span class="price-value">{{ value }}</span>
+                                {% elif '宽度' in key or '高度' in key or '深度' in key or 'Width' in key or 'Height' in key or 'Depth' in key %}
+                                    <span class="dimension-value">{{ value }}{% if value|add:0 %}cm{% endif %}</span>
+                                {% else %}
+                                    {{ value }}
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
             {% endif %}
-            
+
+            <!-- 显示AI分析的属性信息 -->
+            {% if ai_analysis.ai_analysis %}
+            <div class="data-section">
+                <h4><i class="fas fa-tags"></i> 属性分析</h4>
+                <div class="data-grid">
+                    {% for key, value in ai_analysis.ai_analysis.items %}
+                    <div class="data-item" style="background: rgba(46, 204, 113, 0.1); border-left-color: #2ecc71;">
+                        <div class="data-label">{{ key }}</div>
+                        <div class="data-value">{{ value|default:'-' }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 显示智能处理结果 -->
+            {% if ai_analysis.intelligent_processing %}
+            <div class="data-section">
+                <h4><i class="fas fa-lightbulb"></i> 智能处理</h4>
+                <div class="data-grid">
+                    {% for key, value in ai_analysis.intelligent_processing.items %}
+                    <div class="data-item" style="background: rgba(155, 89, 182, 0.1); border-left-color: #9b59b6;">
+                        <div class="data-label">{{ key }}</div>
+                        <div class="data-value">{{ value|default:'-' }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 显示审核原因 -->
+            {% if ai_analysis.review_reason %}
+            <div class="ai-reasoning">
+                <strong><i class="fas fa-info-circle"></i> 审核原因：</strong><br>
+                {{ ai_analysis.review_reason }}
+            </div>
+            {% endif %}
+
+            <!-- 显示尺寸检查结果 -->
+            {% if ai_analysis.dimension_check %}
+            <div class="dimension-check-section">
+                <h4><i class="fas fa-ruler"></i> 尺寸检查</h4>
+                <div class="dimension-info">
+                    <p><strong>完整性：</strong>
+                        {% if ai_analysis.dimension_check.is_complete %}
+                            <span class="badge badge-success">完整</span>
+                        {% else %}
+                            <span class="badge badge-warning">不完整</span>
+                        {% endif %}
+                    </p>
+                    {% if ai_analysis.dimension_check.reason %}
+                    <p><strong>原因：</strong> {{ ai_analysis.dimension_check.reason }}</p>
+                    {% endif %}
+                    {% if ai_analysis.dimension_check.missing_dimensions %}
+                    <p><strong>缺失尺寸：</strong> {{ ai_analysis.dimension_check.missing_dimensions|join:", " }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
             {% if row_data.ai_reasoning %}
             <div class="ai-reasoning">
                 <strong>AI推理过程：</strong><br>
@@ -483,7 +610,7 @@
     <a href="{% url 'products:review:queue_list' %}" class="btn btn-outline-primary">
         <i class="fas fa-arrow-left"></i> 返回审核队列
     </a>
-    <a href="{% url 'products:review:dashboard' %}" class="btn btn-outline-secondary">
+    <a href="{% url 'products:review:review_dashboard' %}" class="btn btn-outline-secondary">
         <i class="fas fa-home"></i> 返回仪表板
     </a>
 </div>

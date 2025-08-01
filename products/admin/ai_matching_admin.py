@@ -7,7 +7,7 @@ import json
 import logging
 from django import forms
 from django.contrib import admin, messages
-from django.contrib.admin import helpers
+from django.contrib.admin import helpers, SimpleListFilter
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.urls import path, reverse
@@ -24,6 +24,27 @@ from .base import BaseModelAdmin
 from .mixins import BulkActionMixin
 
 logger = logging.getLogger(__name__)
+
+
+class TaskFilter(SimpleListFilter):
+    """任务过滤器"""
+    title = '导入任务'
+    parameter_name = 'task'
+
+    def lookups(self, request, model_admin):
+        """返回过滤选项"""
+        from products.models import AsyncImportTask
+        tasks = AsyncImportTask.objects.filter(
+            rows__reviewqueue__isnull=False
+        ).distinct().order_by('-created_at')[:20]
+
+        return [(task.id, f"{task.name} ({task.get_status_display()})") for task in tasks]
+
+    def queryset(self, request, queryset):
+        """过滤查询集"""
+        if self.value():
+            return queryset.filter(row_data__task__id=self.value())
+        return queryset
 
 
 @admin.register(AsyncImportTask)
@@ -100,7 +121,7 @@ class AsyncImportTaskAdmin(BaseModelAdmin, BulkActionMixin):
         actions = []
 
         if obj.status in ['waiting_review', 'partial_success']:
-            review_url = reverse('admin:products_reviewqueue_changelist') + '?row_data__task__id__exact={}'.format(obj.id)
+            review_url = reverse('admin:products_reviewqueue_changelist') + '?task={}'.format(obj.id)
             actions.append(format_html(
                 '<a href="{}" class="btn btn-sm btn-warning">查看审核</a>',
                 review_url
@@ -279,17 +300,32 @@ class ImportRowDataAdmin(BaseModelAdmin):
 @admin.register(ReviewQueue)
 class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
     """审核队列管理"""
-    
+
     list_display = [
         'get_product_code', 'priority_badge', 'queue_status_badge',
         'assigned_to', 'get_ai_summary', 'created_at', 'get_action_buttons'
     ]
-    list_filter = ['priority', 'queue_status', 'assigned_to', 'created_at']
-    search_fields = ['row_data__raw_data', 'assigned_to__username']
+    list_filter = ['priority', 'queue_status', 'assigned_to', 'created_at', TaskFilter]
+    search_fields = ['row_data__raw_data', 'assigned_to__username', 'row_data__task__name']
     readonly_fields = [
         'row_data', 'created_at', 'updated_at', 'assigned_at',
         'get_ai_summary_display', 'get_row_data_display'
     ]
+
+    def get_queryset(self, request):
+        """重写queryset以优化查询"""
+        qs = super().get_queryset(request)
+        return qs.select_related('row_data__task', 'assigned_to')
+
+    def get_task_info(self, obj):
+        """获取任务信息"""
+        task = obj.row_data.task
+        return format_html(
+            '<div><strong>{}</strong><br><small>行号: {}</small></div>',
+            task.name,
+            obj.row_data.row_number
+        )
+    get_task_info.short_description = '任务信息'
     
     fieldsets = [
         ('基本信息', {
@@ -363,19 +399,33 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
     def get_action_buttons(self, obj):
         """显示操作按钮"""
         actions = []
-        
+
         if obj.queue_status == 'pending':
-            actions.append(format_html(
-                '<a href="#" onclick="assignToMe({})" class="btn btn-sm btn-primary">认领</a>',
-                obj.id
-            ))
-        
+            # 认领按钮 - 跳转到审核详情页面
+            try:
+                detail_url = f'/products/review/queue/{obj.id}/'
+                actions.append(format_html(
+                    '<a href="{}" class="btn btn-sm btn-primary">认领</a>',
+                    detail_url
+                ))
+            except Exception:
+                actions.append(format_html(
+                    '<span class="btn btn-sm btn-secondary disabled">认领</span>'
+                ))
+
         if obj.queue_status in ['assigned', 'in_review']:
-            actions.append(format_html(
-                '<a href="#" onclick="startReview({})" class="btn btn-sm btn-success">开始审核</a>',
-                obj.id
-            ))
-        
+            # 开始审核按钮 - 跳转到审核详情页面
+            try:
+                detail_url = f'/products/review/queue/{obj.id}/'
+                actions.append(format_html(
+                    '<a href="{}" class="btn btn-sm btn-success">开始审核</a>',
+                    detail_url
+                ))
+            except Exception:
+                actions.append(format_html(
+                    '<span class="btn btn-sm btn-secondary disabled">开始审核</span>'
+                ))
+
         return format_html(' '.join(actions)) if actions else '-'
     get_action_buttons.short_description = '操作'
     

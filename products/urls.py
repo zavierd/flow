@@ -84,17 +84,17 @@ urlpatterns = [
     path('admin/tools/data-cleaner-v2/optimize/', views.optimize_database_api, name='optimize_database_api'),
 
     # 人工审核系统
-    path('review/', include([
+    path('review/', include(([
         path('', review_views.review_dashboard, name='review_dashboard'),
-        path('queue/', review_views.review_queue_list, name='review_queue_list'),
-        path('queue/<int:review_id>/', review_views.review_detail, name='review_detail'),
-        path('queue/<int:review_id>/assign/', review_views.assign_review, name='review_assign'),
-        path('queue/<int:review_id>/start/', review_views.start_review, name='review_start'),
-        path('queue/<int:review_id>/submit/', review_views.submit_review, name='review_submit'),
-        path('api/queue/', review_views.api_review_queue, name='review_api_queue'),
-        path('api/stats/', review_views.api_review_stats, name='review_api_stats'),
-        path('api/queue/<int:review_id>/submit/', review_views.api_submit_review, name='review_api_submit'),
-    ])),
+        path('queue/', review_views.review_queue_list, name='queue_list'),
+        path('queue/<int:review_id>/', review_views.review_detail, name='detail'),
+        path('queue/<int:review_id>/assign/', review_views.assign_review, name='assign'),
+        path('queue/<int:review_id>/start/', review_views.start_review, name='start'),
+        path('queue/<int:review_id>/submit/', review_views.submit_review, name='submit'),
+        path('api/queue/', review_views.api_review_queue, name='api_queue'),
+        path('api/stats/', review_views.api_review_stats, name='api_stats'),
+        path('api/queue/<int:review_id>/submit/', review_views.api_submit_review, name='api_submit'),
+    ], 'review'), namespace='review')),
 
     # 实时监控系统
     path('monitoring/', include([

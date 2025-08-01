@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ page_title }}</title>
+</head>
+<body>
+    <h1>{{ page_title }}</h1>
+    <h2>原始数据</h2>
+    <ul>
+        {% for key, value in raw_data.items %}
+        <li><strong>{{ key }}:</strong> {{ value }}</li>
+        {% endfor %}
+    </ul>
+    
+    <h2>AI分析数据</h2>
+    {% if ai_analysis %}
+        <ul>
+            {% for key, value in ai_analysis.items %}
+            <li><strong>{{ key }}:</strong> {{ value }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>暂无AI分析数据</p>
+    {% endif %}
+    
+    <h2>AI摘要</h2>
+    <p>{{ ai_summary|default:"暂无摘要" }}</p>
+</body>
+</html>

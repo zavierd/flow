@@ -135,35 +135,37 @@ def review_detail(request, review_id):
             id=review_id,
             is_active=True
         )
-        
+
         # 检查权限：只有分配给自己的或者未分配的可以查看
         if review.assigned_to and review.assigned_to != request.user:
             messages.error(request, '无权限查看此审核任务')
-            return redirect('review:queue_list')
-        
-        # 获取相关的AI分析历史
-        from products.models import AIAnalysisHistory
-        ai_history = AIAnalysisHistory.objects.filter(
-            input_code=review.row_data.raw_data.get('产品编码', ''),
-            created_at__lte=review.created_at
-        ).order_by('-created_at').first()
-        
+            return redirect('products:review:queue_list')
+
+        # 简化的上下文，先不获取AI历史
         context = {
             'review': review,
             'row_data': review.row_data,
-            'ai_history': ai_history,
             'raw_data': review.row_data.raw_data,
             'ai_analysis': review.row_data.ai_analysis or {},
             'ai_summary': review.ai_summary,
             'page_title': f'审核第{review.row_data.row_number}行数据'
         }
-        
+
+        # 添加AI历史记录
+        from products.models import AIAnalysisHistory
+        ai_history = AIAnalysisHistory.objects.filter(
+            input_code=review.row_data.raw_data.get('产品编码', ''),
+            created_at__lte=review.created_at
+        ).order_by('-created_at').first()
+
+        context['ai_history'] = ai_history
+
         return render(request, 'review/detail.html', context)
-        
+
     except Exception as e:
         logger.error(f"获取审核详情失败: {str(e)}")
         messages.error(request, f'获取审核详情失败: {str(e)}')
-        return redirect('review:queue_list')
+        return redirect('products:review:queue_list')
 
 
 @login_required
@@ -180,7 +182,7 @@ def assign_review(request, review_id):
     else:
         messages.error(request, result['error'])
     
-    return redirect('review:detail', review_id=review_id)
+    return redirect('products:review:detail', review_id=review_id)
 
 
 @login_required
@@ -197,7 +199,7 @@ def start_review(request, review_id):
     else:
         messages.error(request, result['error'])
     
-    return redirect('review:detail', review_id=review_id)
+    return redirect('products:review:detail', review_id=review_id)
 
 
 @login_required
@@ -213,7 +215,7 @@ def submit_review(request, review_id):
         
         if not decision or decision not in ['approve', 'reject', 'modify']:
             messages.error(request, '请选择有效的审核决定')
-            return redirect('review:detail', review_id=review_id)
+            return redirect('products:review:detail', review_id=review_id)
         
         # 处理修正数据
         corrected_data = {}
@@ -243,15 +245,15 @@ def submit_review(request, review_id):
         
         if result['success']:
             messages.success(request, result['message'])
-            return redirect('review:queue_list')
+            return redirect('products:review:queue_list')
         else:
             messages.error(request, result['error'])
-            return redirect('review:detail', review_id=review_id)
+            return redirect('products:review:detail', review_id=review_id)
             
     except Exception as e:
         logger.error(f"提交审核失败: {str(e)}")
         messages.error(request, f'提交审核失败: {str(e)}')
-        return redirect('review:detail', review_id=review_id)
+        return redirect('products:review:detail', review_id=review_id)
 
 
 # API接口

@@ -12,7 +12,7 @@
 
 <!-- 快速操作 -->
 <div class="review-actions">
-    <a href="{% url 'products:review:dashboard' %}" class="btn btn-outline-primary">
+    <a href="{% url 'products:review:review_dashboard' %}" class="btn btn-outline-primary">
         <i class="fas fa-arrow-left"></i> 返回仪表板
     </a>
     <button class="btn btn-success" onclick="refreshQueue()">
@@ -128,12 +128,12 @@
                     </span>
                 </td>
                 <td>
-                    <code>{{ item.raw_data.产品编码|default:item.raw_data.code|default:'-' }}</code>
+                    <code>{{ item.raw_data.产品编码|default:'-' }}</code>
                 </td>
                 <td>
                     <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
-                         title="{{ item.raw_data.产品描述|default:item.raw_data.description|default:'-' }}">
-                        {{ item.raw_data.产品描述|default:item.raw_data.description|default:'-' }}
+                         title="{{ item.raw_data.产品描述|default:'-' }}">
+                        {{ item.raw_data.产品描述|default:'-' }}
                     </div>
                 </td>
                 <td>
