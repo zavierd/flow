@@ -21,7 +21,7 @@ class ImportTaskAdmin(admin.ModelAdmin):
     search_fields = ['name', 'error_details']
     readonly_fields = [
         'id', 'status', 'total_rows', 'processed_rows', 'success_rows',
-        'error_rows', 'progress', 'result_summary', 'started_at',
+        'failed_rows', 'progress', 'result_summary', 'started_at',
         'completed_at', 'duration_display', 'created_at'
     ]
     fieldsets = [
@@ -129,10 +129,10 @@ class ImportTaskAdmin(admin.ModelAdmin):
     
     def result_summary_display(self, obj):
         """结果摘要显示"""
-        if obj.error_rows > 0:
+        if hasattr(obj, 'failed_rows') and obj.failed_rows > 0:
             return format_html(
                 '成功: {} | 错误: {} | <a href="{}">查看错误</a>',
-                obj.success_rows, obj.error_rows,
+                obj.success_rows, obj.failed_rows,
                 reverse('admin:products_importerror_changelist') + f'?task__id__exact={obj.id}'
             )
         return f'成功: {obj.success_rows}'

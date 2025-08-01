@@ -47,7 +47,7 @@ class AsyncImportTaskAdmin(BaseModelAdmin, BulkActionMixin):
             'fields': ['id', 'name', 'import_type', 'status', 'created_by', 'created_at', 'updated_at']
         }),
         ('进度信息', {
-            'fields': ['total_rows', 'processed_rows', 'success_rows', 'error_rows', 'get_progress_display'],
+            'fields': ['total_rows', 'processed_rows', 'success_rows', 'failed_rows', 'get_progress_display'],
             'classes': ['collapse']
         }),
         ('元数据', {
