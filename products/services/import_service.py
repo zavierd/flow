@@ -11,6 +11,7 @@ from products.models import (
     SPUAttribute, SKUAttributeValue, ProductsDimension, ProductsPricingRule
 )
 from products.models import ImportTask, ImportError, ImportTemplate
+from products.models.ai_matching_models import ImportRowData, AsyncImportTask
 from products.utils.royana_code_parser import royana_parser
 
 
@@ -20,20 +21,20 @@ logger = logging.getLogger(__name__)
 class DataImportService:
     """
     数据导入服务类
-    
+
     负责处理Excel文件的解析、验证和导入
     """
-    
+
     def __init__(self, task: ImportTask):
         self.task = task
         self.errors = []
         self.success_count = 0
         self.error_count = 0
-        
+
     def process_import(self) -> Dict[str, Any]:
         """
         处理导入任务
-        
+
         Returns:
             Dict: 导入结果统计
         """
@@ -42,15 +43,15 @@ class DataImportService:
             self.task.status = 'processing'
             self.task.started_at = timezone.now()
             self.task.save()
-            
+
             # 读取Excel文件
             df = self._read_excel_file()
             if df is None:
                 return self._handle_task_failure("文件读取失败")
-            
+
             self.task.total_rows = len(df)
             self.task.save()
-            
+
             # 根据任务类型处理数据
             if self.task.task_type == 'products':
                 self._process_products_data(df)
@@ -62,10 +63,10 @@ class DataImportService:
                 self._process_attributes_data(df)
             elif self.task.task_type == 'mixed':
                 self._process_mixed_data(df)
-            
+
             # 完成任务
             self._complete_task()
-            
+
             return {
                 'success': True,
                 'total_rows': self.task.total_rows,
@@ -73,11 +74,11 @@ class DataImportService:
                 'error_rows': self.error_count,
                 'errors': self.errors
             }
-            
+
         except Exception as e:
             logger.error(f"导入任务失败: {str(e)}")
             return self._handle_task_failure(str(e))
-    
+
     def _read_excel_file(self) -> Optional[pd.DataFrame]:
         """读取Excel文件"""
         try:
@@ -89,32 +90,66 @@ class DataImportService:
                 df = pd.read_excel(file_path, engine='xlrd')
             else:
                 df = pd.read_csv(file_path, encoding='utf-8')
-            
+
             # 清理数据
             df = df.dropna(how='all')  # 删除完全空白的行
             df = df.fillna('')  # 填充空值
-            
+
             return df
-            
+
         except Exception as e:
             logger.error(f"文件读取失败: {str(e)}")
             return None
-    
+
     def _process_products_data(self, df: pd.DataFrame):
-        """处理产品数据导入"""
+        """处理产品数据导入 - 修复版本：存储原始数据到ImportRowData"""
+        # 创建或获取AsyncImportTask
+        async_task = self._get_or_create_async_import_task()
+
+        # 用于存储上一条Description，处理合并单元格
+        last_description = ""
+
+        # 跳过第一行表头，从第二行开始处理实际数据
         for index, row in df.iterrows():
+            # 跳过第一行（index=0），因为它是表头行
+            if index == 0:
+                logger.info(f"跳过表头行: {row.to_dict()}")
+                continue
+
             try:
                 with transaction.atomic():
-                    # 检查是否是Royana产品编码格式
-                    code = str(row.get('code', '')).strip()
-                    if code.startswith('N-'):
-                        self._import_royana_product_row(row, index + 2)
-                    else:
-                        self._import_product_row(row, index + 2)  # 原有逻辑
+                    # 存储原始数据到ImportRowData
+                    raw_data = self._extract_raw_data_from_row(row)
+
+                    # 处理Description字段的合并单元格逻辑
+                    # 注意：只有Description字段需要前向填充，code字段不应该被填充
+                    if 'Description' in raw_data:
+                        if raw_data['Description'] and raw_data['Description'].strip():
+                            # 如果当前行有Description，更新last_description
+                            last_description = raw_data['Description'].strip()
+                        else:
+                            # 如果当前行Description为空，使用上一条的Description
+                            raw_data['Description'] = last_description
+                            logger.info(f"行{index}: Description为空，使用上一条内容: {last_description}")
+
+                    # 验证关键字段：如果code为空，跳过这一行
+                    if 'code' in raw_data and (not raw_data['code'] or str(raw_data['code']).strip() == ''):
+                        logger.warning(f"行{index}: code字段为空，跳过此行")
+                        continue
+
+                    # 创建ImportRowData记录 - 行号从1开始，但跳过表头
+                    row_data = ImportRowData.objects.create(
+                        task=async_task,
+                        row_number=index,  # 实际数据行号（跳过表头后）
+                        raw_data=raw_data,
+                        status='pending'
+                    )
+
+                    logger.info(f"创建ImportRowData记录: ID={row_data.id}, 行号={row_data.row_number}, Description={raw_data.get('Description', 'N/A')}")
                     self.success_count += 1
 
             except Exception as e:
-                self._add_error(index + 2, 'system', '', str(e), row.to_dict())
+                self._add_error(index + 1, 'system', '', str(e), row.to_dict())
                 self.error_count += 1
 
             # 更新进度
@@ -123,12 +158,59 @@ class DataImportService:
                 self.success_count,
                 self.error_count
             )
-    
+
+
+    def _get_or_create_async_import_task(self) -> AsyncImportTask:
+        """获取或创建AsyncImportTask"""
+        try:
+            # 尝试根据ImportTask查找对应的AsyncImportTask
+            async_task = AsyncImportTask.objects.filter(
+                name=f"Excel导入-{self.task.name}",
+                import_type='excel'
+            ).first()
+
+            if not async_task:
+                # 创建新的AsyncImportTask
+                async_task = AsyncImportTask.objects.create(
+                    name=f"Excel导入-{self.task.name}",
+                    import_type='excel',
+                    status='processing',
+                    created_by=self.task.created_by,  # 使用原始任务的创建者
+                    import_config={
+                        'original_import_task_id': str(self.task.id),
+                        'file_path': str(self.task.file_path),
+                        'created_from': 'import_service',
+                        'brand_code': 'royana'
+                    }
+                )
+                logger.info(f"创建AsyncImportTask: {async_task.id}")
+
+            return async_task
+
+        except Exception as e:
+            logger.error(f"创建AsyncImportTask失败: {str(e)}")
+            raise
+
+    def _extract_raw_data_from_row(self, row: pd.Series) -> dict:
+        """从pandas行中提取原始数据"""
+        raw_data = {}
+
+        for column_name, value in row.items():
+            # 直接存储Excel列名和值，不做任何转换
+            if pd.notna(value):  # 只有非空值才存储
+                if isinstance(value, str):
+                    raw_data[str(column_name)] = value.strip()
+                else:
+                    raw_data[str(column_name)] = value
+            else:
+                raw_data[str(column_name)] = ""  # 空值存储为空字符串
+
+        return raw_data
 
 
 
 
-    
+
     def _map_dimension_type(self, dim_type: str) -> str:
         """映射尺寸类型"""
         mapping = {
@@ -147,7 +229,7 @@ class DataImportService:
             'weight': 'weight',
         }
         return mapping.get(dim_type, 'custom')
-    
+
     def _safe_decimal(self, value: Any) -> Optional[Decimal]:
         """安全转换为Decimal"""
         if not value or str(value).strip() == '':
@@ -156,7 +238,7 @@ class DataImportService:
             return Decimal(str(value))
         except (InvalidOperation, TypeError):
             return None
-    
+
     def _safe_bool(self, value: Any) -> bool:
         """安全转换为布尔值"""
         if isinstance(value, bool):
@@ -164,7 +246,7 @@ class DataImportService:
         if isinstance(value, str):
             return value.lower() in ['true', '是', '1', 'yes']
         return bool(value)
-    
+
     def _add_error(self, row_num: int, error_type: str, field: str, message: str, data: Dict):
         """添加错误记录"""
         error = ImportError.objects.create(
@@ -181,7 +263,7 @@ class DataImportService:
             'message': message,
             'data': data
         })
-    
+
     def _complete_task(self):
         """完成任务"""
         self.task.status = 'completed' if self.error_count == 0 else 'partial'
@@ -195,14 +277,14 @@ class DataImportService:
             'success_rate': (self.success_count / self.task.total_rows) * 100 if self.task.total_rows > 0 else 0
         }
         self.task.save()
-    
+
     def _handle_task_failure(self, error_message: str) -> Dict[str, Any]:
         """处理任务失败"""
         self.task.status = 'failed'
         self.task.completed_at = timezone.now()
         self.task.error_details = error_message
         self.task.save()
-        
+
         return {
             'success': False,
             'error': error_message,
@@ -210,24 +292,39 @@ class DataImportService:
             'success_rows': self.success_count,
             'error_rows': self.error_count
         }
-    
+
 
 
     def _import_royana_product_row(self, row: pd.Series, row_number: int):
         """
-        导入Royana产品行数据
-        基于产品编码智能解析并创建完整的产品信息
+        导入Royana产品行数据 - 修复版本
+        1. 直接存储原始Excel数据到raw_data
+        2. 不进行预处理和映射
+        3. 后续由AI解析阶段处理
         """
-        # 获取基础数据
-        code = str(row.get('code', '')).strip()
-        description = str(row.get('description', '')).strip()
-        name = str(row.get('name', '')).strip()
+        # 第一步：存储真正的原始数据
+        raw_data = {}
+        for column_name, value in row.items():
+            # 直接存储Excel列名和值，不做任何转换
+            if pd.notna(value):  # 只有非空值才存储
+                raw_data[str(column_name)] = str(value).strip() if isinstance(value, str) else value
+            else:
+                raw_data[str(column_name)] = ""  # 空值存储为空字符串
 
-        # 验证必填字段
-        if not code:
-            raise ValidationError("产品编码不能为空")
-        if not description:
-            raise ValidationError("产品描述不能为空")
+        # 记录原始数据用于调试
+        logger.info(f"行{row_number}原始数据: {raw_data}")
+
+        # 基本验证：检查是否有code列
+        code_value = raw_data.get('code', '')
+        if not code_value:
+            raise ValidationError(f"行{row_number}: 产品编码(code列)不能为空")
+
+        # 暂时跳过产品创建，只存储原始数据
+        # TODO: 后续将通过AI解析阶段处理产品创建
+        logger.info(f"行{row_number}: 原始数据已存储，产品编码: {code_value}")
+        return  # 直接返回，不创建产品
+
+        # === 以下是原有的产品创建逻辑，暂时保留但不执行 ===
 
         # 处理价格信息（多级价格体系）
         price_level_2 = self._parse_decimal(row.get('price_level_2', 0))

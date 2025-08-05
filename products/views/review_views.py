@@ -136,8 +136,8 @@ def review_detail(request, review_id):
             is_active=True
         )
 
-        # 检查权限：只有分配给自己的或者未分配的可以查看
-        if review.assigned_to and review.assigned_to != request.user:
+        # 检查权限：管理员可以查看所有任务，普通用户只能查看分配给自己的或未分配的任务
+        if not request.user.is_superuser and review.assigned_to and review.assigned_to != request.user:
             messages.error(request, '无权限查看此审核任务')
             return redirect('products:review:queue_list')
 

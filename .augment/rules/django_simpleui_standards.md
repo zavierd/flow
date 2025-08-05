@@ -1,3 +1,7 @@
+---
+type: "always_apply"
+---
+
 # Django SimpleUI 开发规范
 
 ## **核心理念**
@@ -31,6 +35,11 @@ products/admin/
 INSTALLED_APPS = [
     'simpleui',  # 必须放在django.contrib.admin之前
     'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
     # ... 其他应用
 ]
 
@@ -49,17 +58,30 @@ SIMPLEUI_INDEX = '/admin/'
 SIMPLEUI_HOME_INFO = True      # 显示服务器信息
 SIMPLEUI_HOME_QUICK = True     # 显示快速操作
 SIMPLEUI_HOME_ACTION = True    # 显示最近动作
+
+# Logo配置
+SIMPLEUI_LOGO = 'https://avatars2.githubusercontent.com/u/13655483?s=60&v=4'
 ```
 
 ### **图标配置规范**
 ```python
+# 图标配置
+SIMPLEUI_DEFAULT_ICON = True   # 启用默认图标
 SIMPLEUI_ICON = {
+    # 产品管理
     '产品管理': 'fas fa-box',
     'SPU管理': 'fas fa-cube',
     'SKU管理': 'fas fa-cubes',
     '分类管理': 'fas fa-sitemap',
     '品牌管理': 'fas fa-tag',
     '属性管理': 'fas fa-list',
+
+    # 审核管理
+    '审核管理': 'fas fa-check-circle',
+    '审核队列': 'fas fa-list',
+    '审核仪表板': 'fas fa-tachometer-alt',
+
+    # 系统管理
     '菜单管理': 'fas fa-bars',
     '用户管理': 'fas fa-users',
     '权限管理': 'fas fa-shield-alt',
@@ -69,10 +91,51 @@ SIMPLEUI_ICON = {
 
 ### **动态菜单配置**
 ```python
+# 动态菜单配置 - 完全使用动态菜单
 SIMPLEUI_CONFIG = {
-    'system_keep': False,  # 不保留系统默认菜单
+    'system_keep': False,  # 不保留系统默认菜单（我们已经有完整的动态菜单）
     'dynamic': True,       # 启用动态菜单
     'menus': []            # 初始为空，将在运行时动态填充
+}
+
+# 示例：自定义菜单结构
+SIMPLEUI_CONFIG = {
+    'system_keep': False,
+    'dynamic': True,
+    'menus': [
+        {
+            'name': '产品管理',
+            'icon': 'fas fa-box',
+            'models': [
+                {
+                    'name': 'SPU管理',
+                    'icon': 'fas fa-cube',
+                    'url': 'products/spu/'
+                },
+                {
+                    'name': 'SKU管理',
+                    'icon': 'fas fa-cubes',
+                    'url': 'products/sku/'
+                }
+            ]
+        },
+        {
+            'name': '审核管理',
+            'icon': 'fas fa-check-circle',
+            'models': [
+                {
+                    'name': '审核队列',
+                    'icon': 'fas fa-list',
+                    'url': 'products/reviewqueue/'
+                },
+                {
+                    'name': '审核仪表板',
+                    'icon': 'fas fa-tachometer-alt',
+                    'url': 'products/review/dashboard/'
+                }
+            ]
+        }
+    ]
 }
 ```
 
@@ -321,6 +384,61 @@ class LargeTablePaginator(Paginator):
         return self._count
 ```
 
+## **数据处理规范**
+
+### **Django模板下划线字段处理**
+```python
+# Admin类中预处理下划线开头的字段
+def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+    extra_context = extra_context or {}
+
+    if object_id:
+        obj = self.get_object(request, unquote(object_id))
+        if obj:
+            # 预处理AI分析结果，提取下划线开头的字段
+            ai_processed_data = {}
+            if obj.ai_summary and 'ai_analysis_result' in obj.ai_summary:
+                ai_result = obj.ai_summary['ai_analysis_result']
+                if '_ai_analysis_result' in ai_result:
+                    ai_processed_data = ai_result['_ai_analysis_result']
+
+            extra_context.update({
+                'ai_processed_data': ai_processed_data,
+            })
+
+    return super().changeform_view(request, object_id, form_url, extra_context)
+```
+
+### **左右对比布局标准**
+```html
+<!-- AI数据纠正界面标准布局 -->
+<div class="comparison-layout">
+    <!-- 左侧：AI解析内容 -->
+    <div class="ai-results-column">
+        <h5><i class="fas fa-robot"></i> AI解析内容</h5>
+        <div class="ai-section">
+            <div class="ai-field-item">
+                <label>产品名称</label>
+                <div class="ai-value">{{ ai_processed_data.产品描述|default:"-" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：用户纠正输入 -->
+    <div class="correction-inputs-column">
+        <h5><i class="fas fa-edit"></i> 用户纠正输入</h5>
+        <div class="correction-section">
+            <div class="correction-field-item">
+                <label for="product-name">产品名称</label>
+                <input type="text"
+                       value="{{ ai_processed_data.产品描述|default:'' }}"
+                       class="el-input correction-input">
+            </div>
+        </div>
+    </div>
+</div>
+```
+
 ## **最佳实践**
 
 ### **代码组织**
@@ -328,18 +446,50 @@ class LargeTablePaginator(Paginator):
 - 使用基类提取公共功能
 - 合理使用内联编辑
 - 适当的字段分组和折叠
+- 继承 `admin/base_site.html` 标准模板
 
 ### **用户体验**
 - 提供有意义的字段标签和帮助文本
-- 使用颜色和图标增强视觉效果
+- 使用 Element-UI 颜色和 FontAwesome 图标增强视觉效果
 - 合理的列表显示和过滤器配置
 - 响应式设计适配移动设备
+- 使用 SimpleUI 的消息提示和确认对话框
+
+### **样式规范**
+- 使用 Element-UI 标准组件类名（.el-card, .el-button, .el-tag）
+- 遵循 Element-UI 设计变量和组件规范
+- 避免自定义容器，直接使用 Django Admin 的 `#content`
+- 使用响应式网格布局
+
+### **数据访问规范**
+- 在Admin类中预处理下划线开头的字段
+- 使用 `ai_processed_data` 访问AI分析结果
+- 避免在模板中直接访问下划线属性
+- 提供合理的默认值和错误处理
+
+### **JavaScript 增强**
+- 引入 `simpleui_enhancements.js` 增强功能
+- 使用 `SimpleUI.Message` 和 `SimpleUI.Confirm` 统一交互
+- 避免重复引用 JavaScript 文件
+- 添加按钮波纹效果和卡片悬停动画
+
+### **批量操作配置**
+- 为批量操作添加 FontAwesome 图标
+- 设置 Element-UI 风格的按钮类型
+- 添加确认对话框提示
+- 使用 JsonResponse 返回操作结果
 
 ### **安全性**
 - 合理的权限控制
 - 输入验证和数据清理
 - 敏感操作的确认机制
 - 操作日志记录
+
+### **性能优化**
+- 使用离线模式 `SIMPLEUI_STATIC_OFFLINE = True`
+- 关闭使用分析 `SIMPLEUI_ANALYSIS = False`
+- 合理的分页配置
+- 优化查询和数据库访问
 
 ---
 

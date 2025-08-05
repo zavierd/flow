@@ -122,7 +122,6 @@ def import_v3_page(request):
     return render(request, 'admin/tools/data_import_simpleui.html', context)
 
 
-@csrf_exempt
 @require_POST
 def import_v3_process(request):
     """3.0导入系统处理"""

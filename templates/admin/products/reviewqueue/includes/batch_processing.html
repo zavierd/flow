@@ -1,0 +1,296 @@
+<!-- 🔄 SimpleUI 标准批处理管理模块 -->
+<div class="el-card batch-processing-module">
+    <div class="el-card__header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                <i class="fas fa-layer-group" style="color: var(--el-color-warning); margin-right: 8px;"></i>
+                批处理管理
+            </h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="el-tag el-tag--warning">
+                    <i class="fas fa-users"></i>
+                    代表产品审核
+                </span>
+                <span class="el-tag el-tag--info" id="similar-count">
+                    <i class="fas fa-clone"></i>
+                    影响 <strong>0</strong> 个相似产品
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="el-card__body">
+        <!-- 批处理策略选择 -->
+        <div class="batch-strategy-section">
+            <h4>
+                <i class="fas fa-cogs"></i>
+                批处理策略
+            </h4>
+            <div class="strategy-options">
+                <div class="strategy-option">
+                    <input type="radio" id="strategy-auto" name="batch_strategy" value="auto" checked>
+                    <label for="strategy-auto" class="strategy-label">
+                        <div class="strategy-icon">
+                            <i class="fas fa-magic"></i>
+                        </div>
+                        <div class="strategy-content">
+                            <div class="strategy-title">智能批处理</div>
+                            <div class="strategy-desc">自动应用纠正结果到所有相似产品，基于相似度阈值</div>
+                        </div>
+                    </label>
+                </div>
+                
+                <div class="strategy-option">
+                    <input type="radio" id="strategy-selective" name="batch_strategy" value="selective">
+                    <label for="strategy-selective" class="strategy-label">
+                        <div class="strategy-icon">
+                            <i class="fas fa-hand-pointer"></i>
+                        </div>
+                        <div class="strategy-content">
+                            <div class="strategy-title">选择性批处理</div>
+                            <div class="strategy-desc">手动选择要应用纠正结果的产品</div>
+                        </div>
+                    </label>
+                </div>
+                
+                <div class="strategy-option">
+                    <input type="radio" id="strategy-manual" name="batch_strategy" value="manual">
+                    <label for="strategy-manual" class="strategy-label">
+                        <div class="strategy-icon">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="strategy-content">
+                            <div class="strategy-title">仅当前产品</div>
+                            <div class="strategy-desc">只处理当前产品，不影响其他相似产品</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 相似产品列表 -->
+        <div class="similar-products-section" id="similar-products-section">
+            <h4>
+                <i class="fas fa-clone"></i>
+                相似产品列表
+                <span class="similarity-threshold">
+                    相似度阈值: <strong>80%</strong>
+                    <button class="el-button el-button--text" onclick="adjustSimilarityThreshold()">
+                        <i class="fas fa-sliders-h"></i>
+                    </button>
+                </span>
+            </h4>
+            
+            <!-- 相似产品表格 -->
+            <div class="similar-products-table">
+                <div class="table-header">
+                    <div class="header-cell checkbox-cell">
+                        <input type="checkbox" id="select-all-similar" onchange="toggleAllSimilar()" checked>
+                    </div>
+                    <div class="header-cell">产品编码</div>
+                    <div class="header-cell">产品描述</div>
+                    <div class="header-cell">相似度</div>
+                    <div class="header-cell">状态</div>
+                    <div class="header-cell">操作</div>
+                </div>
+                
+                <div class="table-body" id="similar-products-list">
+                    <!-- 模拟相似产品数据 -->
+                    <div class="table-row" data-product-id="453">
+                        <div class="table-cell checkbox-cell">
+                            <input type="checkbox" class="similar-product-checkbox" value="453" checked>
+                        </div>
+                        <div class="table-cell">
+                            <code>N-U30-7256-L</code>
+                        </div>
+                        <div class="table-cell">
+                            <span class="product-desc">NOVO系列单门底柜 左开门</span>
+                        </div>
+                        <div class="table-cell">
+                            <div class="similarity-score high">
+                                <span class="score-value">95%</span>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 95%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-cell">
+                            <span class="status-badge pending">待处理</span>
+                        </div>
+                        <div class="table-cell">
+                            <button class="el-button el-button--text" onclick="previewSimilarProduct(453)">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-row" data-product-id="454">
+                        <div class="table-cell checkbox-cell">
+                            <input type="checkbox" class="similar-product-checkbox" value="454" checked>
+                        </div>
+                        <div class="table-cell">
+                            <code>N-U30-7256-R</code>
+                        </div>
+                        <div class="table-cell">
+                            <span class="product-desc">NOVO系列单门底柜 右开门</span>
+                        </div>
+                        <div class="table-cell">
+                            <div class="similarity-score high">
+                                <span class="score-value">93%</span>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 93%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-cell">
+                            <span class="status-badge pending">待处理</span>
+                        </div>
+                        <div class="table-cell">
+                            <button class="el-button el-button--text" onclick="previewSimilarProduct(454)">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-row" data-product-id="455">
+                        <div class="table-cell checkbox-cell">
+                            <input type="checkbox" class="similar-product-checkbox" value="455" checked>
+                        </div>
+                        <div class="table-cell">
+                            <code>N-U35-7256-L/R</code>
+                        </div>
+                        <div class="table-cell">
+                            <span class="product-desc">NOVO系列单门底柜 35cm宽</span>
+                        </div>
+                        <div class="table-cell">
+                            <div class="similarity-score medium">
+                                <span class="score-value">85%</span>
+                                <div class="score-bar">
+                                    <div class="score-fill" style="width: 85%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-cell">
+                            <span class="status-badge pending">待处理</span>
+                        </div>
+                        <div class="table-cell">
+                            <button class="el-button el-button--text" onclick="previewSimilarProduct(455)">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批处理配置 -->
+        <div class="batch-config-section">
+            <h4>
+                <i class="fas fa-sliders-h"></i>
+                批处理配置
+            </h4>
+            <div class="config-grid">
+                <div class="config-group">
+                    <label>相似度阈值</label>
+                    <div class="threshold-slider">
+                        <input type="range" 
+                               id="similarity-threshold" 
+                               min="70" 
+                               max="100" 
+                               value="80" 
+                               onchange="updateSimilarityThreshold(this.value)">
+                        <span class="threshold-value" id="threshold-display">80%</span>
+                    </div>
+                </div>
+                
+                <div class="config-group">
+                    <label>批处理模式</label>
+                    <select id="batch-mode" class="el-select">
+                        <option value="immediate">立即处理</option>
+                        <option value="scheduled">定时处理</option>
+                        <option value="manual">手动触发</option>
+                    </select>
+                </div>
+                
+                <div class="config-group">
+                    <label>错误处理</label>
+                    <select id="error-handling" class="el-select">
+                        <option value="skip">跳过错误项</option>
+                        <option value="stop">遇错停止</option>
+                        <option value="retry">自动重试</option>
+                    </select>
+                </div>
+                
+                <div class="config-group">
+                    <label>通知设置</label>
+                    <div class="notification-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="notify-completion" checked>
+                            完成时通知
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="notify-errors">
+                            错误时通知
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批处理进度 -->
+        <div class="batch-progress-section" id="batch-progress-section" style="display: none;">
+            <h4>
+                <i class="fas fa-tasks"></i>
+                批处理进度
+            </h4>
+            <div class="progress-container">
+                <div class="progress-header">
+                    <span class="progress-title">正在处理相似产品...</span>
+                    <span class="progress-stats">
+                        <span id="processed-count">0</span> / <span id="total-count">0</span>
+                    </span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-details">
+                    <div class="detail-item">
+                        <span class="detail-label">成功:</span>
+                        <span class="detail-value success" id="success-count">0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">失败:</span>
+                        <span class="detail-value error" id="error-count">0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">跳过:</span>
+                        <span class="detail-value warning" id="skip-count">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批处理操作工具栏 -->
+        <div class="batch-toolbar">
+            <div class="toolbar-left">
+                <button class="el-button el-button--primary" onclick="startBatchProcessing()">
+                    <i class="fas fa-play"></i>
+                    开始批处理
+                </button>
+                <button class="el-button el-button--warning" onclick="previewBatchChanges()">
+                    <i class="fas fa-eye"></i>
+                    预览变更
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <div class="batch-stats">
+                    <span class="stat-item">
+                        已选择 <strong id="selected-count">0</strong> 个产品
+                    </span>
+                    <span class="stat-item">
+                        预计耗时 <strong id="estimated-time">-</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

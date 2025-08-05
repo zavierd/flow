@@ -11,6 +11,7 @@ import numpy as np
 from typing import Dict, List, Any, Optional, Tuple
 from django.db import transaction, models
 from django.utils import timezone
+from django.contrib.auth.models import User
 from django.core.cache import cache
 
 from products.models import KnowledgeBase, KnowledgeEntry, CodeMappingRule
@@ -193,6 +194,147 @@ class RAGKnowledgeService:
             logger.error(f"添加知识条目失败: {str(e)}")
             raise
     
+    def submit_learning_feedback(self,
+                               review_id: int,
+                               corrected_data: Dict[str, Any],
+                               user: User) -> Dict[str, Any]:
+        """
+        提交学习反馈到RAG数据库
+
+        Args:
+            review_id: 审核ID
+            corrected_data: 纠正后的数据
+            user: 审核用户
+
+        Returns:
+            提交结果
+        """
+        try:
+            from products.models import ReviewQueue, LearningFeedback
+
+            # 获取审核记录
+            review = ReviewQueue.objects.select_related(
+                'row_data', 'row_data__task'
+            ).get(id=review_id)
+
+            # 构建学习数据
+            learning_data = self._build_learning_data(review, corrected_data, user)
+
+            # 创建学习反馈记录
+            feedback = LearningFeedback.objects.create(
+                review_queue=review,
+                feedback_type='correction',
+                feedback_data=learning_data,
+                quality_score=self._calculate_learning_quality(learning_data),
+                user=user
+            )
+
+            # 更新知识库
+            knowledge_result = self._update_knowledge_base_with_feedback(learning_data)
+
+            # 更新向量索引
+            if self.use_enhanced:
+                vector_result = self._update_vector_index_with_feedback(learning_data)
+            else:
+                vector_result = {'success': True, 'message': '向量索引未启用'}
+
+            result = {
+                'success': True,
+                'feedback_id': feedback.id,
+                'learning_value': feedback.quality_score,
+                'knowledge_update': knowledge_result,
+                'vector_update': vector_result,
+                'submitted_at': feedback.created_at.isoformat()
+            }
+
+            logger.info(f"RAG学习反馈提交成功: 审核ID {review_id}, 反馈ID {feedback.id}")
+
+            return result
+
+        except Exception as e:
+            logger.error(f"RAG学习反馈提交失败: {e}")
+            return {
+                'success': False,
+                'error': str(e),
+                'review_id': review_id
+            }
+
+    def _build_learning_data(self,
+                           review: 'ReviewQueue',
+                           corrected_data: Dict[str, Any],
+                           user: User) -> Dict[str, Any]:
+        """构建学习数据"""
+        original_data = review.row_data.raw_data
+        ai_analysis = review.ai_summary
+
+        learning_data = {
+            'correction_records': [],
+            'pattern_improvements': [],
+            'context_data': {},
+            'quality_metrics': {}
+        }
+
+        # 构建纠正记录
+        for field, corrected_value in corrected_data.items():
+            ai_value = ai_analysis.get(field, '')
+            original_value = original_data.get(field, '')
+
+            if corrected_value != ai_value:
+                learning_data['correction_records'].append({
+                    'field': field,
+                    'original_value': original_value,
+                    'ai_value': ai_value,
+                    'corrected_value': corrected_value,
+                    'correction_type': self._classify_correction_type(field, ai_value, corrected_value),
+                    'confidence_improvement': self._estimate_confidence_improvement(field, ai_value, corrected_value)
+                })
+
+        # 识别模式改进
+        learning_data['pattern_improvements'] = self._identify_pattern_improvements(
+            original_data, ai_analysis, corrected_data
+        )
+
+        # 构建上下文数据
+        learning_data['context_data'] = {
+            'product_series': corrected_data.get('产品系列') or ai_analysis.get('产品系列', ''),
+            'product_type': corrected_data.get('类型代码') or ai_analysis.get('类型代码', ''),
+            'code_pattern': self._extract_code_pattern(corrected_data.get('产品编码') or ai_analysis.get('产品编码', '')),
+            'dimension_pattern': self._extract_dimension_pattern(corrected_data, ai_analysis, original_data)
+        }
+
+        # 计算质量指标
+        learning_data['quality_metrics'] = {
+            'correction_count': len(learning_data['correction_records']),
+            'pattern_count': len(learning_data['pattern_improvements']),
+            'data_completeness': self._calculate_data_completeness(corrected_data),
+            'correction_accuracy': self._estimate_correction_accuracy(learning_data['correction_records'])
+        }
+
+        return learning_data
+
+    def _calculate_learning_quality(self, learning_data: Dict[str, Any]) -> float:
+        """计算学习质量分数"""
+        metrics = learning_data.get('quality_metrics', {})
+
+        # 基础分数
+        base_score = 0.5
+
+        # 纠正数量加分
+        correction_bonus = min(metrics.get('correction_count', 0) * 0.1, 0.3)
+
+        # 模式改进加分
+        pattern_bonus = min(metrics.get('pattern_count', 0) * 0.15, 0.2)
+
+        # 数据完整性加分
+        completeness_bonus = metrics.get('data_completeness', 0) * 0.2
+
+        # 纠正准确性加分
+        accuracy_bonus = metrics.get('correction_accuracy', 0) * 0.3
+
+        total_score = base_score + correction_bonus + pattern_bonus + completeness_bonus + accuracy_bonus
+
+        return min(total_score, 1.0)
+
     def search_knowledge(self,
                         query: str,
                         top_k: int = 5,
@@ -232,6 +374,183 @@ class RAGKnowledgeService:
             else:
                 # 原有的简单搜索逻辑
                 return self._simple_search(query, top_k, min_confidence, use_semantic_search)
+        except Exception as e:
+            logger.error(f"知识库搜索失败: {e}")
+            return []
+
+    def _classify_correction_type(self, field: str, ai_value: str, corrected_value: str) -> str:
+        """分类纠正类型"""
+        if not ai_value and corrected_value:
+            return 'addition'
+        elif ai_value and not corrected_value:
+            return 'removal'
+        elif ai_value != corrected_value:
+            return 'modification'
+        else:
+            return 'no_change'
+
+    def _estimate_confidence_improvement(self, field: str, ai_value: str, corrected_value: str) -> float:
+        """估算置信度改进"""
+        # 简化的置信度改进估算
+        if field in ['产品编码', '产品系列']:
+            return 0.2  # 关键字段改进较大
+        elif field in ['类型代码', '产品名称']:
+            return 0.15
+        else:
+            return 0.1
+
+    def _identify_pattern_improvements(self,
+                                     original_data: Dict,
+                                     ai_analysis: Dict,
+                                     corrected_data: Dict) -> List[Dict[str, Any]]:
+        """识别模式改进"""
+        improvements = []
+
+        # 编码解析模式改进
+        if '产品编码' in corrected_data:
+            improvements.append({
+                'type': 'code_parsing',
+                'description': '编码解析规则优化',
+                'impact_estimate': 12
+            })
+
+        # 尺寸提取模式改进
+        dimension_fields = ['宽度', '高度', '深度']
+        if any(field in corrected_data for field in dimension_fields):
+            improvements.append({
+                'type': 'dimension_extraction',
+                'description': '尺寸信息提取准确性提升',
+                'impact_estimate': 8
+            })
+
+        return improvements
+
+    def _extract_code_pattern(self, code: str) -> str:
+        """提取编码模式"""
+        if not code:
+            return ''
+
+        import re
+        # 移除数字，保留字母和分隔符模式
+        pattern = re.sub(r'\d+', 'X', code)
+        return pattern
+
+    def _extract_dimension_pattern(self,
+                                 corrected_data: Dict,
+                                 ai_analysis: Dict,
+                                 original_data: Dict) -> Dict[str, Any]:
+        """提取尺寸模式"""
+        pattern = {}
+
+        for source in [corrected_data, ai_analysis, original_data]:
+            for dim in ['宽度', '高度', '深度']:
+                if dim in source and dim not in pattern:
+                    try:
+                        pattern[dim] = float(source[dim])
+                    except (ValueError, TypeError):
+                        pass
+
+        return pattern
+
+    def _calculate_data_completeness(self, data: Dict[str, Any]) -> float:
+        """计算数据完整性"""
+        required_fields = ['产品名称', '产品编码', '产品系列', '类型代码']
+        completed_fields = sum(1 for field in required_fields if data.get(field))
+
+        return completed_fields / len(required_fields)
+
+    def _estimate_correction_accuracy(self, correction_records: List[Dict]) -> float:
+        """估算纠正准确性"""
+        if not correction_records:
+            return 1.0
+
+        # 简化的准确性估算
+        accuracy_scores = []
+        for record in correction_records:
+            if record['correction_type'] == 'modification':
+                accuracy_scores.append(0.9)
+            elif record['correction_type'] == 'addition':
+                accuracy_scores.append(0.95)
+            else:
+                accuracy_scores.append(0.8)
+
+        return sum(accuracy_scores) / len(accuracy_scores)
+
+    def _update_knowledge_base_with_feedback(self, learning_data: Dict[str, Any]) -> Dict[str, Any]:
+        """使用反馈更新知识库"""
+        try:
+            from products.models import KnowledgeEntry
+
+            # 为每个纠正记录创建知识条目
+            created_entries = []
+
+            for record in learning_data.get('correction_records', []):
+                entry = KnowledgeEntry.objects.create(
+                    knowledge_base=self.knowledge_base,
+                    entry_type='user_correction',
+                    content=f"字段 {record['field']}: {record['ai_value']} -> {record['corrected_value']}",
+                    metadata={
+                        'field': record['field'],
+                        'correction_type': record['correction_type'],
+                        'confidence_improvement': record['confidence_improvement'],
+                        'context': learning_data.get('context_data', {})
+                    },
+                    quality_score=0.9,  # 用户纠正的质量分数较高
+                    source='user_feedback'
+                )
+                created_entries.append(entry.id)
+
+            return {
+                'success': True,
+                'entries_created': len(created_entries),
+                'entry_ids': created_entries
+            }
+
+        except Exception as e:
+            logger.error(f"更新知识库失败: {e}")
+            return {
+                'success': False,
+                'error': str(e)
+            }
+
+    def _update_vector_index_with_feedback(self, learning_data: Dict[str, Any]) -> Dict[str, Any]:
+        """使用反馈更新向量索引"""
+        try:
+            if not self.use_enhanced:
+                return {'success': True, 'message': '向量索引未启用'}
+
+            # 构建向量化文本
+            vectorization_texts = []
+
+            for record in learning_data.get('correction_records', []):
+                text = f"{record['field']} {record['corrected_value']} {learning_data.get('context_data', {}).get('product_series', '')}"
+                vectorization_texts.append(text)
+
+            # 更新向量索引
+            if vectorization_texts:
+                update_result = self.vector_search_service.add_documents(
+                    texts=vectorization_texts,
+                    metadatas=[learning_data.get('context_data', {})] * len(vectorization_texts)
+                )
+
+                return {
+                    'success': True,
+                    'vectors_added': len(vectorization_texts),
+                    'update_result': update_result
+                }
+            else:
+                return {
+                    'success': True,
+                    'vectors_added': 0,
+                    'message': '无需更新向量'
+                }
+
+        except Exception as e:
+            logger.error(f"更新向量索引失败: {e}")
+            return {
+                'success': False,
+                'error': str(e)
+            }
 
         except Exception as e:
             logger.error(f"搜索知识库失败: {str(e)}")

@@ -11,6 +11,7 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.utils import timezone
+from django.utils.html import format_html
 from .base import BaseModel, TimestampedModel
 from .mixins import ValidationMixin
 
@@ -615,6 +616,47 @@ class ReviewQueue(BaseModel):
         help_text="预估审核时间（分钟）"
     )
 
+    # 用户审核相关字段
+    user_suggestions = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name="用户建议",
+        help_text="用户在审核过程中输入的建议和修正"
+    )
+
+    user_corrections = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name="用户纠正",
+        help_text="用户对AI识别结果的纠正数据"
+    )
+
+    final_result = models.JSONField(
+        null=True,
+        blank=True,
+        verbose_name="最终结果",
+        help_text="审核确认后的最终数据结果"
+    )
+
+    completed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="完成时间",
+        help_text="审核完成的时间"
+    )
+
+    is_template = models.BooleanField(
+        default=False,
+        verbose_name="作为模板",
+        help_text="是否作为同类型数据的处理模板"
+    )
+
+    review_notes = models.TextField(
+        blank=True,
+        verbose_name="审核备注",
+        help_text="审核过程中的备注和说明"
+    )
+
     class Meta:
         verbose_name = "审核队列"
         verbose_name_plural = "审核队列"
@@ -646,6 +688,43 @@ class ReviewQueue(BaseModel):
         """完成审核"""
         self.queue_status = 'completed'
         self.save()
+
+    def get_original_data_display(self):
+        """原始数据展示 - 显示所有原始导入数据"""
+        if self.row_data and self.row_data.raw_data:
+            data_items = []
+            # 按重要性排序显示字段 - 使用真正的原始Excel字段名
+            field_order = [
+                'code', 'Description', 'II', 'III', 'IV', 'V', 'Remarks'
+            ]
+
+            # 按顺序显示字段
+            for field in field_order:
+                if field in self.row_data.raw_data:
+                    value = self.row_data.raw_data[field]
+                    if value or value == 0:  # 包括0值但排除空字符串
+                        data_items.append(f"<strong>{field}:</strong> {value}")
+
+            # 显示其他未列出的字段
+            for key, value in self.row_data.raw_data.items():
+                if key not in field_order and (value or value == 0):
+                    data_items.append(f"<strong>{key}:</strong> {value}")
+
+            return format_html('<br>'.join(data_items))
+        return '-'
+
+    def get_final_result_display(self):
+        """最终结果展示"""
+        if self.final_result:
+            if 'final_decision' in self.final_result:
+                decision = self.final_result['final_decision']
+                items = []
+                for key, value in decision.items():
+                    if value:
+                        items.append(f"<strong>{key}:</strong> {value}")
+                return format_html('<br>'.join(items))
+            return '已处理'
+        return '未完成'
 
 
 class AIAnalysisHistory(BaseModel):

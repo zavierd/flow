@@ -1,0 +1,52 @@
+<!-- 原始数据模块 -->
+<div class="el-card review-card">
+    <div class="el-card__header">
+        <h3 style="margin: 0; color: var(--el-text-color-primary);">
+            <i class="fas fa-database" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+            原始导入数据
+        </h3>
+        <span class="data-count">{{ original.row_data.raw_data|length|default:"0" }} 个字段</span>
+    </div>
+    <div class="el-card__body">
+        <div class="original-data-table">
+            {% if original and original.row_data and original.row_data.raw_data %}
+                {% for key, value in original.row_data.raw_data.items %}
+                <div class="data-row">
+                    <div class="data-header">
+                        <div class="field-info">
+                            <i class="fas fa-tag"></i>
+                            <span class="field-name-cn">{{ key }}</span>
+                            <span class="field-name-en">{{ key }}</span>
+                        </div>
+                    </div>
+                    <div class="data-value">
+                        {% if key == "code" or key == "产品编码" %}
+                            <code>{{ value }}</code>
+                            <button class="el-button el-button--text el-button--small" onclick="analyzeCode('{{ value }}')">
+                                <i class="fas fa-search"></i> 解析
+                            </button>
+                        {% else %}
+                            {{ value|default:"-" }}
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="no-data">
+                    <i class="fas fa-inbox"></i>
+                    <p>原始数据为空</p>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="no-data">
+                <i class="fas fa-exclamation-triangle" style="color: #E6A23C;"></i>
+                <p>无法获取原始数据</p>
+                <small style="color: #909399;">
+                    original: {{ original|default:"None" }}<br>
+                    row_data: {{ original.row_data|default:"None" }}<br>
+                    raw_data: {{ original.row_data.raw_data|default:"None" }}
+                </small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

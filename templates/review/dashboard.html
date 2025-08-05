@@ -1,9 +1,16 @@
-{% extends "review/base.html" %}
+{% extends "admin/base_site.html" %}
 {% load static %}
 
 {% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
 
-{% block review_content %}
+{% block extrahead %}
+{{ block.super }}
+<!-- SimpleUI 标准样式 -->
+<link rel="stylesheet" href="{% static 'admin/css/simpleui_standard.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/review_simpleui.css' %}">
+{% endblock %}
+
+{% block content %}
 <!-- 页面头部 -->
 <div class="review-header">
     <h1><i class="fas fa-clipboard-check"></i> 审核仪表板</h1>
@@ -209,31 +216,4 @@
     </div>
     {% endif %}
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // 自动刷新统计数据
-    setInterval(function() {
-        fetch('{% url "products:review:api_stats" %}')
-            .then(response => response.json())
-            .then(data => {
-                if (data.success && data.personal_stats) {
-                    // 更新个人统计数据
-                    updateStatCard(0, data.personal_stats.pending_reviews || 0);
-                    updateStatCard(1, data.personal_stats.in_progress_reviews || 0);
-                    updateStatCard(2, data.personal_stats.completed_reviews || 0);
-                    updateStatCard(3, (data.personal_stats.completion_rate || 0).toFixed(1) + '%');
-                }
-            })
-            .catch(error => console.error('更新统计数据失败:', error));
-    }, 30000); // 30秒刷新一次
-    
-    function updateStatCard(index, value) {
-        const statCards = document.querySelectorAll('.stat-number');
-        if (statCards[index]) {
-            statCards[index].textContent = value;
-        }
-    }
-});
-</script>
 {% endblock %}

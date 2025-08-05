@@ -404,12 +404,28 @@ SIMPLEUI_LOGO = 'https://avatars2.githubusercontent.com/u/13655483?s=60&v=4'
 # 图标配置
 SIMPLEUI_DEFAULT_ICON = True   # 启用默认图标
 SIMPLEUI_ICON = {
+    # 产品管理
     '产品管理': 'fas fa-box',
     'SPU管理': 'fas fa-cube',
     'SKU管理': 'fas fa-cubes',
     '分类管理': 'fas fa-sitemap',
     '品牌管理': 'fas fa-tag',
     '属性管理': 'fas fa-list',
+
+    # 审核管理
+    '审核管理': 'fas fa-check-circle',
+    '审核队列': 'fas fa-list-ul',
+    '审核仪表板': 'fas fa-tachometer-alt',
+    '审核历史': 'fas fa-history',
+    'AI分析历史': 'fas fa-robot',
+    '学习反馈': 'fas fa-graduation-cap',
+
+    # 导入管理
+    '导入管理': 'fas fa-upload',
+    '导入任务': 'fas fa-tasks',
+    '导入数据': 'fas fa-database',
+
+    # 系统管理
     '菜单管理': 'fas fa-bars',
     '用户管理': 'fas fa-users',
     '权限管理': 'fas fa-shield-alt',

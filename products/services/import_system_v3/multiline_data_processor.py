@@ -41,21 +41,22 @@ class MultilineDataProcessor:
         return expanded_rows
     
     def _parse_base_table(self, data: str) -> List[Dict[str, Any]]:
-        """解析基础表格结构"""
+        """解析基础表格结构 - 修复版：正确处理合并单元格"""
         lines = data.strip().split('\n')
         parsed_data = []
         headers = []
-        
-        for line in lines:
+        last_description = ""  # 用于处理Description字段的合并单元格
+
+        for i, line in enumerate(lines):
             line = line.strip()
             if not line:
                 continue
-            
+
             # 跳过分隔符行
-            if ('---' in line or ':---' in line or 
+            if ('---' in line or ':---' in line or
                 (line.count('--') >= 3 and line.count('|') >= 2)):
                 continue
-            
+
             if '|' in line:
                 # 处理表格行
                 cells = [cell.strip() for cell in line.split('|')]
@@ -64,25 +65,71 @@ class MultilineDataProcessor:
                     cells = cells[1:]
                 if cells and not cells[-1]:
                     cells = cells[:-1]
-                
+
                 if not headers:
                     # 第一行作为表头
                     headers = cells
                     logger.debug(f"检测到表头: {headers}")
                 else:
-                    # 数据行 - 处理列数不匹配的情况
+                    # 数据行 - 修复合并单元格处理逻辑
                     if len(cells) == len(headers):
-                        row_data = dict(zip(headers, cells))
-                        parsed_data.append(row_data)
+                        row_data = {}
+                        for j, header in enumerate(headers):
+                            cell_value = cells[j].strip()
+
+                            # 特殊处理Description字段的合并单元格
+                            if header.lower() in ['description', '产品描述']:
+                                if cell_value:  # 如果当前行有Description值
+                                    last_description = cell_value
+                                    row_data[header] = cell_value
+                                else:  # 如果当前行Description为空，使用上一行的值
+                                    row_data[header] = last_description
+                                    logger.debug(f"行{i}: Description为空，使用上一行内容: {last_description}")
+                            else:
+                                # 其他字段（包括code）保持原值，不继承
+                                row_data[header] = cell_value
+
+                        # 只有当code字段不为空时才添加到结果中
+                        code_fields = ['code', 'Code', '产品编码', '编码']
+                        has_valid_code = any(row_data.get(field) for field in code_fields)
+
+                        if has_valid_code:
+                            parsed_data.append(row_data)
+                            logger.debug(f"添加有效数据行: {row_data.get('code', row_data.get('Code', 'N/A'))}")
+                        else:
+                            logger.debug(f"跳过无效数据行（缺少产品编码）: {row_data}")
+
                     elif len(cells) == len(headers) - 1:
                         # 缺少最后一列（通常是Ⅴ列为空）
                         cells.append('')  # 添加空值
-                        row_data = dict(zip(headers, cells))
-                        parsed_data.append(row_data)
-                        logger.debug(f"数据行缺少最后一列，已补充空值")
+                        row_data = {}
+                        for j, header in enumerate(headers):
+                            cell_value = cells[j].strip()
+
+                            # 特殊处理Description字段的合并单元格
+                            if header.lower() in ['description', '产品描述']:
+                                if cell_value:  # 如果当前行有Description值
+                                    last_description = cell_value
+                                    row_data[header] = cell_value
+                                else:  # 如果当前行Description为空，使用上一行的值
+                                    row_data[header] = last_description
+                                    logger.debug(f"行{i}: Description为空，使用上一行内容: {last_description}")
+                            else:
+                                # 其他字段（包括code）保持原值，不继承
+                                row_data[header] = cell_value
+
+                        # 只有当code字段不为空时才添加到结果中
+                        code_fields = ['code', 'Code', '产品编码', '编码']
+                        has_valid_code = any(row_data.get(field) for field in code_fields)
+
+                        if has_valid_code:
+                            parsed_data.append(row_data)
+                            logger.debug(f"添加有效数据行（补充最后一列）: {row_data.get('code', row_data.get('Code', 'N/A'))}")
+                        else:
+                            logger.debug(f"跳过无效数据行（缺少产品编码）: {row_data}")
                     else:
                         logger.warning(f"数据行列数不匹配: 期望{len(headers)}列，实际{len(cells)}列，跳过此行")
-        
+
         return parsed_data
     
     def _expand_multiline_row(self, row: Dict[str, Any]) -> List[Dict[str, Any]]:

@@ -1,0 +1,84 @@
+<!-- 编码规则知识库模块 -->
+<div class="el-card review-card">
+    <div class="el-card__header">
+        <h3 style="margin: 0; color: var(--el-text-color-primary);">
+            <i class="fas fa-book" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+            NOVO系列编码规则知识库
+        </h3>
+        <div class="card-actions">
+            <button class="el-button el-button--text" onclick="toggleCodeRulesPanel()">
+                <i class="fas fa-info-circle"></i> 查看规则详情
+            </button>
+            <button class="el-button el-button--text" onclick="openCodeAnalyzer()">
+                <i class="fas fa-search"></i> 实时解析器
+            </button>
+        </div>
+    </div>
+    <div class="el-card__body">
+        <div class="code-rules-overview">
+            <div class="rule-category">
+                <div class="rule-header">
+                    <i class="fas fa-tag"></i>
+                    <span>品牌标识</span>
+                </div>
+                <div class="rule-content">
+                    <code>N-</code> = NOVO系列 (诺沃系列)
+                </div>
+            </div>
+            <div class="rule-category">
+                <div class="rule-header">
+                    <i class="fas fa-cube"></i>
+                    <span>柜体类型</span>
+                </div>
+                <div class="rule-content">
+                    <code>U</code>=底柜 <code>US</code>=带外抽屉 <code>UC</code>=带内抽屉 
+                    <code>H</code>=高柜 <code>HK</code>=电器柜
+                </div>
+            </div>
+            <div class="rule-category">
+                <div class="rule-header">
+                    <i class="fas fa-ruler"></i>
+                    <span>尺寸编码</span>
+                </div>
+                <div class="rule-content">
+                    宽度: 直接数字 (如30=30cm)<br>
+                    高深: 4位组合 (如7256=72cm高+56cm深)
+                </div>
+            </div>
+            <div class="rule-category">
+                <div class="rule-header">
+                    <i class="fas fa-door-open"></i>
+                    <span>开门方向</span>
+                </div>
+                <div class="rule-content">
+                    <code>L</code>=左开 <code>R</code>=右开 <code>L/R</code>=可选
+                </div>
+            </div>
+        </div>
+        
+        <div class="code-examples">
+            <h5 style="margin: 20px 0 10px 0;">
+                <i class="fas fa-lightbulb"></i> 编码示例解析
+            </h5>
+            <div class="example-list">
+                <div class="example-item">
+                    <div class="example-code">N-U30-7256-L</div>
+                    <div class="example-desc">NOVO系列 30cm宽底柜 72cm高56cm深 左开门</div>
+                </div>
+                <div class="example-item">
+                    <div class="example-code">N-US60-10-7256-R</div>
+                    <div class="example-desc">NOVO系列 60cm宽带外抽屉底柜 10cm抽屉高 右开门</div>
+                </div>
+                <div class="example-item">
+                    <div class="example-code">N-H45-21556</div>
+                    <div class="example-desc">NOVO系列 45cm宽高柜 215cm高56cm深</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 规则详情面板 (默认隐藏) -->
+<div id="code-rules-detail" style="display: none;">
+    <!-- 详细规则内容 -->
+</div>

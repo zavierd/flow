@@ -17,7 +17,7 @@ from products.models import (
     CodeMappingRule, ModelPerformanceMetrics
 )
 from products.services.rag_knowledge_service import RAGKnowledgeService
-from products.services.ai_services.deepseek_service import DeepSeekService
+# from products.services.ai_enhanced.deepseek_service import DeepSeekService  # 临时注释
 from products.services.import_system_v3.ai_product_analyzer import AIProductAnalyzer
 
 logger = logging.getLogger(__name__)
@@ -321,41 +321,144 @@ class AIAnalysisService:
             'count': len(knowledge_entries)
         }
     
-    def _build_analysis_prompt(self, 
+    def _build_analysis_prompt(self,
                               processed_input: Dict[str, Any],
                               knowledge_context: Dict[str, Any],
                               analysis_type: str) -> str:
         """构建分析提示"""
+
+        # 根据分析类型选择不同的提示模板
+        if analysis_type == 'royana_excel_analysis':
+            return self._build_royana_excel_prompt(processed_input, knowledge_context)
+        else:
+            return self._build_default_prompt(processed_input, knowledge_context, analysis_type)
+
+    def _build_royana_excel_prompt(self,
+                                  processed_input: Dict[str, Any],
+                                  knowledge_context: Dict[str, Any]) -> str:
+        """构建Royana Excel数据分析提示"""
+        context = processed_input.get('context', {})
+        raw_data = context.get('raw_data', {})
+        price_levels = context.get('price_levels', {})
+
+        prompt_parts = [
+            "你是一个专业的Royana整木定制产品分析专家。请分析以下Excel原始数据并提供完整的产品信息解析。",
+            "",
+            "=== 原始Excel数据 ===",
+            f"产品编码(code): {processed_input['code']}",
+            f"产品描述(Description): {processed_input['description']}",
+        ]
+
+        # 添加价格等级信息
+        if any(price_levels.values()):
+            prompt_parts.append("\n价格等级:")
+            for level, price in price_levels.items():
+                if price:
+                    prompt_parts.append(f"  {level}: {price}")
+
+        # 添加备注信息
+        if context.get('remarks'):
+            prompt_parts.append(f"\n备注(Remarks): {context['remarks']}")
+
+        # 添加分析要求
+        prompt_parts.extend([
+            "",
+            "=== 分析要求 ===",
+            "1. 解析产品编码含义（系列、类型、尺寸等）",
+            "2. 理解多行产品描述（中英文混合）",
+            "3. 从描述中提取尺寸信息（如H.720 D.560）",
+            "4. 分析价格等级体系",
+            "5. 整合所有信息生成标准化产品数据",
+            "",
+            "=== 编码规则参考 ===",
+            "Royana编码格式: N-U30-7256-L/R",
+            "- N: 系列标识（NOVO系列）",
+            "- U: 柜体类型（U=底柜）",
+            "- 30: 宽度（30cm）",
+            "- 7256: 高度+深度组合（72=高度72cm, 56=深度56cm）",
+            "- L/R: 开门方向（左/右）",
+            "",
+        ])
+
+        # 添加知识库上下文
+        if knowledge_context.get('entries'):
+            prompt_parts.extend([
+                "=== 参考案例 ===",
+            ])
+
+            for i, entry in enumerate(knowledge_context['entries'][:2], 1):
+                prompt_parts.append(
+                    f"{i}. {entry['input_pattern']} -> {entry['output_mapping']}"
+                )
+            prompt_parts.append("")
+
+        # 要求的输出格式
+        prompt_parts.extend([
+            "请提供以下格式的JSON响应:",
+            "{",
+            '  "analyzed_data": {',
+            '    "产品名称": "标准化产品名称",',
+            '    "产品编码": "原始编码",',
+            '    "系列": "产品系列",',
+            '    "类型代码": "柜体类型",',
+            '    "宽度": 宽度数值(cm),',
+            '    "高度": 高度数值(cm),',
+            '    "深度": 深度数值(cm),',
+            '    "开门方向": "开门方向",',
+            '    "价格等级II": "价格值",',
+            '    "价格等级III": "价格值",',
+            '    "价格等级IV": "价格值",',
+            '    "价格等级V": "价格值",',
+            '    "备注": "备注信息",',
+            '    "英文名称": "英文产品名称"',
+            '  },',
+            '  "reasoning": "详细的分析推理过程",',
+            '  "confidence_factors": ["影响置信度的因素列表"],',
+            '  "extracted_dimensions": {',
+            '    "width_source": "宽度来源（编码/描述）",',
+            '    "height_source": "高度来源",',
+            '    "depth_source": "深度来源"',
+            '  }',
+            "}"
+        ])
+
+        return '\n'.join(prompt_parts)
+
+    def _build_default_prompt(self,
+                             processed_input: Dict[str, Any],
+                             knowledge_context: Dict[str, Any],
+                             analysis_type: str) -> str:
+        """构建默认分析提示"""
         prompt_parts = [
             "你是一个专业的产品代码分析专家。请分析以下产品代码并提供标准化映射。",
             "",
             f"输入代码: {processed_input['code']}",
         ]
-        
+
         if processed_input['description']:
             prompt_parts.append(f"产品描述: {processed_input['description']}")
-        
+
         if processed_input.get('brand'):
             prompt_parts.append(f"品牌: {processed_input['brand']}")
-        
+
         if processed_input.get('dimensions'):
             dims = processed_input['dimensions']
-            prompt_parts.append(f"尺寸: 宽{dims['width']}mm, 高{dims['height']}mm" + 
+            prompt_parts.append(f"尺寸: 宽{dims['width']}mm, 高{dims['height']}mm" +
                                (f", 深{dims['depth']}mm" if dims['depth'] else ""))
-        
+
         # 添加知识库上下文
         if knowledge_context.get('entries'):
             prompt_parts.extend([
                 "",
                 "参考知识库中的相似案例:",
             ])
-            
+
             for i, entry in enumerate(knowledge_context['entries'][:3], 1):
                 prompt_parts.append(
                     f"{i}. {entry['input_pattern']} -> {entry['output_mapping']} "
                     f"(置信度: {entry['confidence_score']:.2f})"
                 )
-        
+
         prompt_parts.extend([
             "",
             "请提供以下格式的JSON响应:",
@@ -372,7 +475,7 @@ class AIAnalysisService:
             '  "confidence_factors": ["影响置信度的因素列表"]',
             "}"
         ])
-        
+
         return '\n'.join(prompt_parts)
     
     def _call_ai_model(self, prompt: str) -> str:
@@ -395,46 +498,108 @@ class AIAnalysisService:
                 json_start = ai_response.find('{')
                 json_end = ai_response.rfind('}') + 1
                 json_str = ai_response[json_start:json_end]
-                
+
                 parsed = json.loads(json_str)
-                
-                # 验证必需字段
-                if 'mapping' in parsed:
+
+                # 检查是否是Royana Excel分析格式
+                if 'analyzed_data' in parsed:
+                    # 转换为标准格式
+                    analyzed_data = parsed['analyzed_data']
+                    return {
+                        'mapping': {
+                            'standardized_code': analyzed_data.get('产品编码', input_code),
+                            'product_name': analyzed_data.get('产品名称', ''),
+                            'category': analyzed_data.get('类型代码', ''),
+                            'brand': 'ROYANA',
+                            'series': analyzed_data.get('系列', ''),
+                            'width': analyzed_data.get('宽度', 0),
+                            'height': analyzed_data.get('高度', 0),
+                            'depth': analyzed_data.get('深度', 0),
+                            'door_direction': analyzed_data.get('开门方向', ''),
+                            'price_level_ii': analyzed_data.get('价格等级II', ''),
+                            'price_level_iii': analyzed_data.get('价格等级III', ''),
+                            'price_level_iv': analyzed_data.get('价格等级IV', ''),
+                            'price_level_v': analyzed_data.get('价格等级V', ''),
+                            'remarks': analyzed_data.get('备注', ''),
+                            'english_name': analyzed_data.get('英文名称', '')
+                        },
+                        'reasoning': parsed.get('reasoning', ''),
+                        'confidence_factors': parsed.get('confidence_factors', []),
+                        'extracted_dimensions': parsed.get('extracted_dimensions', {}),
+                        'analysis_type': 'royana_excel'
+                    }
+
+                # 验证标准格式
+                elif 'mapping' in parsed:
                     return parsed
-            
+
             # 如果JSON解析失败，使用规则解析
             return self._rule_based_parse(ai_response, input_code)
-            
+
         except Exception as e:
             logger.warning(f"AI响应解析失败: {str(e)}, 使用规则解析")
             return self._rule_based_parse(ai_response, input_code)
     
-    def _calculate_confidence(self, 
+    def _calculate_confidence(self,
                             parsed_result: Dict[str, Any],
                             knowledge_context: Dict[str, Any]) -> float:
         """计算置信度"""
         base_confidence = 0.5
-        
+
         # 基于映射完整性
         mapping = parsed_result.get('mapping', {})
-        if mapping.get('standardized_code'):
-            base_confidence += 0.2
-        if mapping.get('category'):
-            base_confidence += 0.1
-        if mapping.get('brand'):
-            base_confidence += 0.1
-        
+
+        # 检查是否是Royana Excel分析
+        if parsed_result.get('analysis_type') == 'royana_excel':
+            # Royana Excel分析的置信度计算
+            if mapping.get('standardized_code'):
+                base_confidence += 0.15
+            if mapping.get('width', 0) > 0:
+                base_confidence += 0.1
+            if mapping.get('height', 0) > 0:
+                base_confidence += 0.1
+            if mapping.get('depth', 0) > 0:
+                base_confidence += 0.1
+            if mapping.get('series'):
+                base_confidence += 0.1
+            if mapping.get('door_direction'):
+                base_confidence += 0.05
+
+            # 价格等级完整性
+            price_levels = [mapping.get(f'price_level_{level}') for level in ['ii', 'iii', 'iv', 'v']]
+            filled_prices = len([p for p in price_levels if p])
+            if filled_prices >= 3:
+                base_confidence += 0.1
+            elif filled_prices >= 2:
+                base_confidence += 0.05
+
+        else:
+            # 标准分析的置信度计算
+            if mapping.get('standardized_code'):
+                base_confidence += 0.2
+            if mapping.get('category'):
+                base_confidence += 0.1
+            if mapping.get('brand'):
+                base_confidence += 0.1
+
         # 基于知识库匹配
         if knowledge_context.get('entries'):
             best_match = knowledge_context['entries'][0]
             similarity = best_match.get('similarity_score', 0.0)
             base_confidence += similarity * 0.2
-        
+
         # 基于置信度因素
         confidence_factors = parsed_result.get('confidence_factors', [])
         if len(confidence_factors) >= 3:
             base_confidence += 0.1
-        
+
+        # 基于尺寸提取来源
+        extracted_dims = parsed_result.get('extracted_dimensions', {})
+        if extracted_dims:
+            sources = [extracted_dims.get(f'{dim}_source') for dim in ['width', 'height', 'depth']]
+            if any('编码' in str(source) for source in sources if source):
+                base_confidence += 0.05  # 从编码提取的尺寸更可靠
+
         return min(base_confidence, 0.95)  # 最高95%
 
     def _record_analysis_history(self,

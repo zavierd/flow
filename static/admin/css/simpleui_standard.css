@@ -1,0 +1,392 @@
+/**
+ * SimpleUI 标准样式文件
+ * 基于 Django SimpleUI 官方标准规范
+ * 使用 Element-UI 设计语言
+ */
+
+/* =============================================================================
+   Element-UI 设计变量
+   ============================================================================= */
+:root {
+    /* 主色调 */
+    --el-color-primary: #409EFF;
+    --el-color-success: #67C23A;
+    --el-color-warning: #E6A23C;
+    --el-color-danger: #F56C6C;
+    --el-color-info: #909399;
+    
+    /* 边框颜色 */
+    --el-border-color-base: #DCDFE6;
+    --el-border-color-light: #E4E7ED;
+    --el-border-color-lighter: #EBEEF5;
+    --el-border-color-extra-light: #F2F6FC;
+    
+    /* 文字颜色 */
+    --el-text-color-primary: #303133;
+    --el-text-color-regular: #606266;
+    --el-text-color-secondary: #909399;
+    --el-text-color-placeholder: #C0C4CC;
+    
+    /* 背景颜色 */
+    --el-bg-color: #FFFFFF;
+    --el-bg-color-page: #F2F3F5;
+    --el-bg-color-overlay: #FFFFFF;
+    
+    /* 填充颜色 */
+    --el-fill-color: #F0F2F5;
+    --el-fill-color-light: #F5F7FA;
+    --el-fill-color-lighter: #FAFAFA;
+    --el-fill-color-extra-light: #FAFCFF;
+    --el-fill-color-dark: #EBEDF0;
+    --el-fill-color-darker: #E6E8EB;
+    --el-fill-color-blank: #FFFFFF;
+    
+    /* 阴影 */
+    --el-box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, 0.04), 0px 8px 20px rgba(0, 0, 0, 0.08);
+    --el-box-shadow-light: 0px 0px 12px rgba(0, 0, 0, 0.12);
+    --el-box-shadow-lighter: 0px 0px 6px rgba(0, 0, 0, 0.12);
+    --el-box-shadow-dark: 0px 16px 48px 16px rgba(0, 0, 0, 0.08), 0px 12px 32px rgba(0, 0, 0, 0.12), 0px 8px 16px -8px rgba(0, 0, 0, 0.16);
+    
+    /* 圆角 */
+    --el-border-radius-base: 4px;
+    --el-border-radius-small: 2px;
+    --el-border-radius-round: 20px;
+    --el-border-radius-circle: 100%;
+    
+    /* 字体 */
+    --el-font-size-extra-large: 20px;
+    --el-font-size-large: 18px;
+    --el-font-size-medium: 16px;
+    --el-font-size-base: 14px;
+    --el-font-size-small: 13px;
+    --el-font-size-extra-small: 12px;
+}
+
+/* =============================================================================
+   SimpleUI 页面布局
+   ============================================================================= */
+
+/* Django Admin 容器优化 */
+#content {
+    background: var(--el-bg-color-page);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* 主要内容区域 */
+.main-content-area {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* =============================================================================
+   Element-UI 卡片组件
+   ============================================================================= */
+.el-card {
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--el-border-radius-base);
+    box-shadow: var(--el-box-shadow-light);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.el-card:hover {
+    box-shadow: var(--el-box-shadow);
+}
+
+.el-card__header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+    background: var(--el-bg-color);
+}
+
+.el-card__header h1,
+.el-card__header h2,
+.el-card__header h3,
+.el-card__header h4 {
+    margin: 0;
+    color: var(--el-text-color-primary);
+    font-weight: 600;
+}
+
+.el-card__body {
+    padding: 20px;
+}
+
+/* =============================================================================
+   Element-UI 按钮组件
+   ============================================================================= */
+.el-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    font-size: var(--el-font-size-base);
+    border-radius: var(--el-border-radius-base);
+    border: 1px solid var(--el-border-color-base);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    background: var(--el-bg-color);
+    color: var(--el-text-color-regular);
+    font-weight: 500;
+    white-space: nowrap;
+    user-select: none;
+    outline: none;
+}
+
+.el-button:hover {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    background: #ecf5ff;
+}
+
+.el-button:focus {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    background: #ecf5ff;
+}
+
+.el-button:active {
+    color: #3a8ee6;
+    border-color: #3a8ee6;
+    background: #ecf5ff;
+}
+
+/* 按钮尺寸 */
+.el-button--large {
+    padding: 13px 20px;
+    font-size: var(--el-font-size-base);
+}
+
+.el-button--small {
+    padding: 9px 15px;
+    font-size: var(--el-font-size-small);
+}
+
+.el-button--mini {
+    padding: 7px 15px;
+    font-size: var(--el-font-size-extra-small);
+}
+
+/* 按钮类型 */
+.el-button--primary {
+    background-color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    color: #fff;
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+    background-color: #66b1ff;
+    border-color: #66b1ff;
+    color: #fff;
+}
+
+.el-button--primary:active {
+    background-color: #3a8ee6;
+    border-color: #3a8ee6;
+    color: #fff;
+}
+
+.el-button--success {
+    background-color: var(--el-color-success);
+    border-color: var(--el-color-success);
+    color: #fff;
+}
+
+.el-button--success:hover,
+.el-button--success:focus {
+    background-color: #85ce61;
+    border-color: #85ce61;
+    color: #fff;
+}
+
+.el-button--warning {
+    background-color: var(--el-color-warning);
+    border-color: var(--el-color-warning);
+    color: #fff;
+}
+
+.el-button--warning:hover,
+.el-button--warning:focus {
+    background-color: #ebb563;
+    border-color: #ebb563;
+    color: #fff;
+}
+
+.el-button--danger {
+    background-color: var(--el-color-danger);
+    border-color: var(--el-color-danger);
+    color: #fff;
+}
+
+.el-button--danger:hover,
+.el-button--danger:focus {
+    background-color: #f78989;
+    border-color: #f78989;
+    color: #fff;
+}
+
+.el-button--info {
+    background-color: var(--el-color-info);
+    border-color: var(--el-color-info);
+    color: #fff;
+}
+
+.el-button--text {
+    border-color: transparent;
+    color: var(--el-color-primary);
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.el-button--text:hover,
+.el-button--text:focus {
+    color: #66b1ff;
+    border-color: transparent;
+    background: transparent;
+}
+
+/* 按钮图标 */
+.el-button i {
+    margin-right: 6px;
+}
+
+.el-button i:last-child {
+    margin-right: 0;
+    margin-left: 6px;
+}
+
+/* =============================================================================
+   Element-UI 标签组件
+   ============================================================================= */
+.el-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    height: 32px;
+    font-size: var(--el-font-size-small);
+    line-height: 30px;
+    border-radius: var(--el-border-radius-base);
+    border: 1px solid var(--el-border-color-lighter);
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-regular);
+    white-space: nowrap;
+}
+
+.el-tag i {
+    margin-right: 6px;
+}
+
+.el-tag--primary {
+    background: #ecf5ff;
+    border-color: #b3d8ff;
+    color: var(--el-color-primary);
+}
+
+.el-tag--success {
+    background: #f0f9ff;
+    border-color: #b3e19d;
+    color: var(--el-color-success);
+}
+
+.el-tag--warning {
+    background: #fdf6ec;
+    border-color: #f5dab1;
+    color: var(--el-color-warning);
+}
+
+.el-tag--danger {
+    background: #fef0f0;
+    border-color: #fbc4c4;
+    color: var(--el-color-danger);
+}
+
+.el-tag--info {
+    background: #f4f4f5;
+    border-color: #d3d4d6;
+    color: var(--el-color-info);
+}
+
+/* =============================================================================
+   Element-UI 网格系统
+   ============================================================================= */
+.el-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: -10px;
+    margin-right: -10px;
+}
+
+.el-col {
+    padding-left: 10px;
+    padding-right: 10px;
+    box-sizing: border-box;
+}
+
+.el-col-24 { width: 100%; }
+.el-col-12 { width: 50%; }
+.el-col-8 { width: 33.33333%; }
+.el-col-6 { width: 25%; }
+.el-col-4 { width: 16.66667%; }
+
+/* =============================================================================
+   SimpleUI 响应式设计
+   ============================================================================= */
+@media (max-width: 768px) {
+    #content {
+        padding: 16px;
+    }
+    
+    .el-card__header,
+    .el-card__body {
+        padding: 16px;
+    }
+    
+    .el-button {
+        padding: 10px 16px;
+        font-size: var(--el-font-size-small);
+    }
+    
+    .el-col-12,
+    .el-col-8,
+    .el-col-6,
+    .el-col-4 {
+        width: 100%;
+        margin-bottom: 16px;
+    }
+    
+    .main-content-area {
+        gap: 16px;
+    }
+}
+
+/* =============================================================================
+   SimpleUI 辅助类
+   ============================================================================= */
+.text-primary { color: var(--el-color-primary) !important; }
+.text-success { color: var(--el-color-success) !important; }
+.text-warning { color: var(--el-color-warning) !important; }
+.text-danger { color: var(--el-color-danger) !important; }
+.text-info { color: var(--el-color-info) !important; }
+
+.bg-primary { background-color: var(--el-color-primary) !important; }
+.bg-success { background-color: var(--el-color-success) !important; }
+.bg-warning { background-color: var(--el-color-warning) !important; }
+.bg-danger { background-color: var(--el-color-danger) !important; }
+.bg-info { background-color: var(--el-color-info) !important; }
+
+.mb-0 { margin-bottom: 0 !important; }
+.mb-1 { margin-bottom: 8px !important; }
+.mb-2 { margin-bottom: 16px !important; }
+.mb-3 { margin-bottom: 24px !important; }
+
+.mt-0 { margin-top: 0 !important; }
+.mt-1 { margin-top: 8px !important; }
+.mt-2 { margin-top: 16px !important; }
+.mt-3 { margin-top: 24px !important; }

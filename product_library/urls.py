@@ -108,7 +108,6 @@ urlpatterns = [
     path('admin/system-status-api/', product_views.system_status_api, name='system_status_api'),
     path('clear-data/', TemplateView.as_view(template_name='clear_data.html'), name='clear_data_page'),
     path('pricing-calculator/', views.dynamic_pricing_calculator, name='dynamic_pricing_calculator'),
-    path('api/sku-search/', views.dynamic_pricing_calculator, name='sku_search'),
 
     # Django 管理后台 - 使用标准admin + SimpleUI
     path('admin/', admin.site.urls),

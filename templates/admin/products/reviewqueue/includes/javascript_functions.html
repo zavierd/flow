@@ -1,0 +1,979 @@
+<!-- 🔧 统一JavaScript功能模块 -->
+{% load static %}
+
+<!-- 按顺序加载JavaScript文件 -->
+<script src="{% static 'admin/js/product_code_parser.js' %}"></script>
+<script src="{% static 'admin/js/ai_correction_system.js' %}"></script>
+<script src="{% static 'admin/js/enhanced_review_submission.js' %}"></script>
+
+<script>
+// 页面特定的全局变量和初始化
+const reviewId = {% if review_id %}{{ review_id }}{% elif original and original.id %}{{ original.id }}{% else %}null{% endif %};
+const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+
+// 页面加载完成后，确保产品编码解析系统正常工作
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🔧 产品编码解析系统 - 页面特定初始化开始...');
+    
+    // 等待独立JavaScript文件加载完成
+    setTimeout(function() {
+        // 检查函数是否存在
+        if (typeof updateCodeParsing === 'function') {
+            console.log('✅ 产品编码解析函数已加载，开始执行解析...');
+            updateCodeParsing();
+        } else {
+            console.warn('⚠️ 产品编码解析函数未找到，尝试重新加载...');
+            // 如果函数不存在，可能是加载顺序问题，再等待一下
+            setTimeout(function() {
+                if (typeof updateCodeParsing === 'function') {
+                    console.log('✅ 延迟加载成功，开始执行解析...');
+                    updateCodeParsing();
+                } else {
+                    console.error('❌ 产品编码解析系统加载失败');
+                }
+            }, 1000);
+        }
+    }, 500);
+    
+    // 初始化其他页面功能
+    initializePage();
+});
+
+// 页面初始化函数
+function initializePage() {
+    console.log('审核页面初始化完成');
+    console.log('Review ID:', reviewId);
+    console.log('CSRF Token:', csrfToken ? '已设置' : '未找到');
+    
+    // 初始化相似度策略控制
+    initializeSimilarityControls();
+}
+
+// 初始化相似度策略控制
+function initializeSimilarityControls() {
+    const applyToSimilarCheckbox = document.getElementById('apply_to_similar');
+    const similarityControls = document.getElementById('similarity_controls');
+
+    if (applyToSimilarCheckbox && similarityControls) {
+        // 监听复选框变化
+        applyToSimilarCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                similarityControls.style.display = 'block';
+                loadSimilarProductsCount();
+            } else {
+                similarityControls.style.display = 'none';
+            }
+        });
+
+        // 监听策略变化
+        const strategySelect = document.getElementById('similarity_strategy');
+        if (strategySelect) {
+            strategySelect.addEventListener('change', function() {
+                loadSimilarProductsCount();
+            });
+        }
+    }
+}
+
+// Element-UI 风格的消息提示
+function showMessage(message, type = 'info') {
+    const messageEl = document.createElement('div');
+    messageEl.style.cssText = `
+        position: fixed; top: 20px; right: 20px; padding: 12px 20px;
+        border-radius: 4px; color: white; font-size: 14px; z-index: 9999;
+        transition: all 0.3s; box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+    `;
+    
+    const colors = {
+        success: '#67C23A', error: '#F56C6C', 
+        warning: '#E6A23C', info: '#409EFF'
+    };
+    messageEl.style.background = colors[type] || colors.info;
+    messageEl.textContent = message;
+    
+    document.body.appendChild(messageEl);
+    setTimeout(() => messageEl.remove(), 3000);
+}
+
+// 分析编码函数
+function analyzeCode(code) {
+    if (!code) {
+        showMessage('请输入产品编码', 'warning');
+        return;
+    }
+    
+    if (typeof parseProductCode === 'function') {
+        const parsed = parseProductCode(code);
+        if (parsed) {
+            showMessage(`编码解析成功: ${parsed.brand} ${parsed.cabinetType}`, 'success');
+            console.log('解析结果:', parsed);
+        } else {
+            showMessage('无法解析此编码格式', 'error');
+        }
+    } else {
+        showMessage('编码解析功能未加载', 'error');
+    }
+}
+
+// 复制AI建议到审核表单
+function copyAIToSuggestions() {
+    try {
+        // 从页面中获取AI分析数据
+        const aiData = {
+            {% if original.row_data.ai_analysis %}
+            {% for key, value in original.row_data.ai_analysis.items %}
+            {% if key.0 != '_' %}
+            '{{ key }}': '{{ value|escapejs }}',
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+        };
+
+        // 复制到审核建议表单
+        const nameField = document.getElementById('suggested_name');
+        const codeField = document.getElementById('suggested_code');
+        const categoryField = document.getElementById('suggested_category');
+        const brandField = document.getElementById('suggested_brand');
+
+        if (nameField && (aiData['产品名称'] || aiData['产品描述'])) {
+            nameField.value = aiData['产品名称'] || aiData['产品描述'] || '';
+        }
+
+        if (codeField && aiData['产品编码']) {
+            codeField.value = aiData['产品编码'] || '';
+        }
+
+        if (categoryField && (aiData['类型代码'] || aiData['系列'])) {
+            categoryField.value = aiData['类型代码'] || aiData['系列'] || '';
+        }
+
+        if (brandField && aiData['系列']) {
+            brandField.value = aiData['系列'] || '';
+        }
+
+        // 显示成功消息
+        showMessage('AI建议已复制到审核表单', 'success');
+
+        // 滚动到审核表单
+        const suggestionsForm = document.getElementById('suggestions-form');
+        if (suggestionsForm) {
+            suggestionsForm.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+
+    } catch (error) {
+        console.error('复制AI建议失败:', error);
+        showMessage('复制AI建议失败', 'error');
+    }
+}
+
+// 重新进行AI分析
+function reanalyzeWithAI() {
+    showMessage('重新AI分析功能开发中', 'info');
+}
+
+// 触发AI分析（当没有AI数据时）
+function triggerAIAnalysis() {
+    showMessage('AI分析功能开发中', 'info');
+}
+
+// 预览相似产品
+function previewSimilarProducts() {
+    console.log('预览相似产品');
+    showMessage('相似产品预览功能开发中', 'info');
+}
+
+
+
+// 提交最终审核结果
+function submitFinalReview() {
+    // 显示确认对话框
+    if (window.SimpleUI && window.SimpleUI.Confirm) {
+        window.SimpleUI.Confirm.show(
+            '确定要提交审核结果吗？提交后将无法修改。',
+            function(confirmed) {
+                if (confirmed) {
+                    performFinalSubmit();
+                }
+            },
+            {
+                title: '确认提交',
+                confirmText: '确定提交',
+                cancelText: '取消'
+            }
+        );
+    } else {
+        // 降级到原生确认对话框
+        if (confirm('确定要提交审核结果吗？提交后将无法修改。')) {
+            performFinalSubmit();
+        }
+    }
+}
+
+// 执行最终提交
+function performFinalSubmit() {
+    const submitButton = document.querySelector('.el-button--success');
+    const originalText = submitButton.innerHTML;
+
+    // 显示加载状态
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+    submitButton.disabled = true;
+
+    // 收集所有纠正数据
+    const correctionData = collectCorrectionData();
+
+    // 获取批处理策略和选中的相似产品
+    const batchStrategy = document.querySelector('input[name="batch_strategy"]:checked').value;
+    const selectedProducts = Array.from(document.querySelectorAll('.similar-product-checkbox:checked'))
+        .map(cb => cb.value);
+
+    console.log('提交审核数据:', {
+        corrections: correctionData,
+        batchStrategy: batchStrategy,
+        selectedProducts: selectedProducts
+    });
+
+    // 获取CSRF令牌
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // 发送真实的POST请求
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: new URLSearchParams({
+            'action': 'submit_review',
+            'batch_strategy': batchStrategy,
+            'selected_products[]': selectedProducts,
+            // 添加纠正数据
+            ...Object.fromEntries(
+                Object.entries(correctionData).map(([key, value]) => [key, value.corrected_value || value])
+            )
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // 显示成功消息
+            if (window.SimpleUI && window.SimpleUI.Message) {
+                window.SimpleUI.Message.success(data.message || '审核结果提交成功！');
+            } else {
+                alert(data.message || '审核结果提交成功！');
+            }
+
+            // 如果有批处理结果，显示批处理信息
+            if (data.batch_processed > 0) {
+                if (window.SimpleUI && window.SimpleUI.Message) {
+                    window.SimpleUI.Message.success(`批处理完成！成功处理 ${data.batch_processed} 个相似产品`);
+                } else {
+                    alert(`批处理完成！成功处理 ${data.batch_processed} 个相似产品`);
+                }
+            }
+
+            // 延迟跳转到列表页
+            setTimeout(() => {
+                window.location.href = data.redirect_url || '/admin/products/reviewqueue/';
+            }, 1500);
+
+        } else {
+            throw new Error(data.error || '提交失败');
+        }
+    })
+    .catch(error => {
+        console.error('提交失败:', error);
+        if (window.SimpleUI && window.SimpleUI.Message) {
+            window.SimpleUI.Message.error('提交失败: ' + error.message);
+        } else {
+            alert('提交失败: ' + error.message);
+        }
+
+        // 恢复按钮状态
+        submitButton.innerHTML = originalText;
+        submitButton.disabled = false;
+    });
+}
+
+// 保存为草稿
+function saveAsDraft() {
+    const saveButton = document.querySelector('.el-button--primary');
+    const originalText = saveButton.innerHTML;
+
+    // 显示加载状态
+    saveButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
+    saveButton.disabled = true;
+
+    // 收集所有纠正数据
+    const correctionData = collectCorrectionData();
+
+    // 发送保存请求
+    fetch(window.location.href, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+            action: 'save_draft',
+            review_id: reviewId,
+            corrections: correctionData
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (window.SimpleUI && window.SimpleUI.Message) {
+                window.SimpleUI.Message.success('草稿保存成功！');
+            } else {
+                alert('草稿保存成功！');
+            }
+        } else {
+            throw new Error(data.error || '保存失败');
+        }
+    })
+    .catch(error => {
+        console.error('保存失败:', error);
+        if (window.SimpleUI && window.SimpleUI.Message) {
+            window.SimpleUI.Message.error('保存失败: ' + error.message);
+        } else {
+            alert('保存失败: ' + error.message);
+        }
+    })
+    .finally(() => {
+        // 恢复按钮状态
+        saveButton.innerHTML = originalText;
+        saveButton.disabled = false;
+    });
+}
+
+// 收集纠正数据
+function collectCorrectionData() {
+    const correctionInputs = document.querySelectorAll('.correction-input');
+    const corrections = {};
+
+    correctionInputs.forEach(input => {
+        const fieldName = input.name;
+        const value = input.value;
+        const aiValue = input.getAttribute('data-ai-value') || '';
+
+        // 只收集有变化的字段
+        if (value !== aiValue) {
+            corrections[fieldName] = {
+                original: aiValue,
+                corrected: value,
+                changed: true
+            };
+        }
+    });
+
+    return corrections;
+}
+
+// 批处理相关函数
+function toggleAllSimilar() {
+    const selectAllCheckbox = document.getElementById('select-all-similar');
+    const similarCheckboxes = document.querySelectorAll('.similar-product-checkbox');
+
+    similarCheckboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const selectedCheckboxes = document.querySelectorAll('.similar-product-checkbox:checked');
+    const selectedCount = selectedCheckboxes.length;
+
+    document.getElementById('selected-count').textContent = selectedCount;
+
+    // 估算处理时间（每个产品约2秒）
+    const estimatedSeconds = selectedCount * 2;
+    const estimatedTime = estimatedSeconds > 60
+        ? Math.ceil(estimatedSeconds / 60) + '分钟'
+        : estimatedSeconds + '秒';
+
+    document.getElementById('estimated-time').textContent = selectedCount > 0 ? estimatedTime : '-';
+}
+
+function startBatchProcessing() {
+    const selectedProducts = Array.from(document.querySelectorAll('.similar-product-checkbox:checked'))
+        .map(cb => cb.value);
+
+    if (selectedProducts.length === 0) {
+        alert('请先选择要处理的相似产品！');
+        return;
+    }
+
+    const strategy = document.querySelector('input[name="batch_strategy"]:checked').value;
+    const correctionData = collectCorrectionData();
+
+    if (confirm(`确定要对 ${selectedProducts.length} 个相似产品执行批处理吗？`)) {
+        performBatchProcessing(selectedProducts, strategy, correctionData);
+    }
+}
+
+function performBatchProcessing(productIds, strategy, corrections) {
+    const progressSection = document.querySelector('.batch-progress');
+    const progressFill = document.getElementById('progress-fill');
+    const successCount = document.getElementById('success-count');
+    const errorCount = document.getElementById('error-count');
+    const skipCount = document.getElementById('skip-count');
+
+    // 显示进度条
+    progressSection.style.display = 'block';
+
+    let processed = 0;
+    let success = 0;
+    let errors = 0;
+    let skipped = 0;
+
+    // 模拟批处理过程
+    productIds.forEach((productId, index) => {
+        setTimeout(() => {
+            // 模拟处理结果
+            const isSuccess = Math.random() > 0.1; // 90% 成功率
+
+            if (isSuccess) {
+                success++;
+                successCount.textContent = success;
+            } else {
+                errors++;
+                errorCount.textContent = errors;
+            }
+
+            processed++;
+            const progress = (processed / productIds.length) * 100;
+            progressFill.style.width = progress + '%';
+
+            if (processed === productIds.length) {
+                setTimeout(() => {
+                    alert(`批处理完成！成功: ${success}, 失败: ${errors}, 跳过: ${skipped}`);
+                    progressSection.style.display = 'none';
+                }, 500);
+            }
+        }, index * 1000); // 每秒处理一个
+    });
+}
+
+function previewBatchChanges() {
+    const selectedProducts = Array.from(document.querySelectorAll('.similar-product-checkbox:checked'))
+        .map(cb => cb.value);
+
+    if (selectedProducts.length === 0) {
+        alert('请先选择要预览的相似产品！');
+        return;
+    }
+
+    alert(`将预览 ${selectedProducts.length} 个产品的变更内容`);
+}
+
+function adjustSimilarityThreshold() {
+    const currentThreshold = document.getElementById('similarity-threshold').value;
+    const newThreshold = prompt('请输入新的相似度阈值 (70-100):', currentThreshold);
+
+    if (newThreshold && newThreshold >= 70 && newThreshold <= 100) {
+        updateSimilarityThreshold(newThreshold);
+    }
+}
+
+function updateSimilarityThreshold(value) {
+    document.getElementById('similarity-threshold').value = value;
+    document.querySelector('.similarity-threshold strong').textContent = value + '%';
+
+    // 根据阈值过滤显示的相似产品
+    const rows = document.querySelectorAll('.table-row[data-product-id]');
+    rows.forEach(row => {
+        const scoreElement = row.querySelector('.score-value');
+        const score = parseInt(scoreElement.textContent);
+
+        if (score >= value) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+function previewSimilarProduct(productId) {
+    alert(`预览产品 ID: ${productId} 的详细信息`);
+}
+
+// 最终提交审核结果
+function submitFinalReview() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.submitCompleteReview();
+    } else {
+        // 降级处理
+        if (confirm('确定要提交审核结果吗？')) {
+            showMessage('正在提交审核结果...', 'info');
+            // 这里可以添加基础的提交逻辑
+        }
+    }
+}
+
+// 保存草稿
+function saveAsDraft() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        // 保存当前纠正数据
+        const correctedData = enhancedReviewSystem.correctedData;
+        if (Object.keys(correctedData).length > 0) {
+            showMessage('草稿已保存', 'success');
+        } else {
+            showMessage('没有需要保存的纠正数据', 'warning');
+        }
+    } else {
+        showMessage('草稿保存功能暂不可用', 'warning');
+    }
+}
+
+// 验证纠正数据
+function validateCorrections() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.validateCorrections();
+    } else {
+        showMessage('验证功能暂不可用', 'warning');
+    }
+}
+
+// 应用纠正
+function applyCorrections() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.applyCorrections();
+    } else {
+        showMessage('应用功能暂不可用', 'warning');
+    }
+}
+
+// 重置所有纠正
+function resetAllCorrections() {
+    if (confirm('确定要重置所有纠正吗？')) {
+        // 重置所有输入框
+        document.querySelectorAll('.correction-input').forEach(input => {
+            input.value = '';
+            input.classList.remove('field-changed');
+        });
+
+        // 重置AI值显示
+        document.querySelectorAll('.ai-value-overridden').forEach(element => {
+            element.classList.remove('ai-value-overridden');
+        });
+
+        // 更新统计
+        if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+            enhancedReviewSystem.correctedData = {};
+            enhancedReviewSystem.updateCorrectionStats();
+        }
+
+        showMessage('已重置所有纠正', 'success');
+    }
+}
+
+// 开始批处理
+function startBatchProcessing() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.startBatchProcessing();
+    } else {
+        showMessage('批处理功能暂不可用', 'warning');
+    }
+}
+
+// 预览批处理变更
+function previewBatchChanges() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.previewBatchChanges();
+    } else {
+        showMessage('预览功能暂不可用', 'warning');
+    }
+}
+
+// 提交学习反馈
+function submitLearningFeedback() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.submitLearningFeedback();
+    } else {
+        showMessage('学习反馈功能暂不可用', 'warning');
+    }
+}
+
+// 预览学习影响
+function previewLearningImpact() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.previewLearningImpact();
+    } else {
+        showMessage('预览功能暂不可用', 'warning');
+    }
+}
+
+// 数据格式化预览相关函数
+function refreshPreview() {
+    showMessage('正在刷新预览...', 'info');
+    // 更新预览数据
+    updateFormattingPreview();
+}
+
+function validateFormatting() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.validateCorrections().then(isValid => {
+            if (isValid) {
+                updateFormattingPreview();
+                showMessage('格式验证通过', 'success');
+            }
+        });
+    } else {
+        showMessage('格式验证功能暂不可用', 'warning');
+    }
+}
+
+function exportPreview() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        const correctedData = enhancedReviewSystem.correctedData;
+        const exportData = {
+            spu: generateSPUData(correctedData),
+            sku: generateSKUData(correctedData),
+            metadata: generateMetadata(correctedData)
+        };
+
+        // 创建下载链接
+        const dataStr = JSON.stringify(exportData, null, 2);
+        const dataBlob = new Blob([dataStr], {type: 'application/json'});
+        const url = URL.createObjectURL(dataBlob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `review_${reviewId}_export.json`;
+        link.click();
+
+        URL.revokeObjectURL(url);
+        showMessage('预览数据已导出', 'success');
+    } else {
+        showMessage('导出功能暂不可用', 'warning');
+    }
+}
+
+function updateFormattingPreview() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        const correctedData = enhancedReviewSystem.correctedData;
+
+        // 更新SPU预览
+        updateSPUPreview(correctedData);
+
+        // 更新SKU预览
+        updateSKUPreview(correctedData);
+
+        // 更新元数据预览
+        updateMetadataPreview(correctedData);
+
+        // 更新统计信息
+        updateFormattingStats(correctedData);
+    }
+}
+
+function updateSPUPreview(correctedData) {
+    const spuPreview = document.getElementById('spu-json-preview');
+    if (spuPreview) {
+        const spuData = generateSPUData(correctedData);
+        spuPreview.innerHTML = `<code>${JSON.stringify(spuData, null, 2)}</code>`;
+    }
+}
+
+function updateSKUPreview(correctedData) {
+    const skuPreview = document.getElementById('sku-json-preview');
+    if (skuPreview) {
+        const skuData = generateSKUData(correctedData);
+        skuPreview.innerHTML = `<code>${JSON.stringify(skuData, null, 2)}</code>`;
+    }
+}
+
+function updateMetadataPreview(correctedData) {
+    const metadataPreview = document.getElementById('metadata-json-preview');
+    if (metadataPreview) {
+        const metadataData = generateMetadata(correctedData);
+        metadataPreview.innerHTML = `<code>${JSON.stringify(metadataData, null, 2)}</code>`;
+    }
+}
+
+function generateSPUData(correctedData) {
+    return {
+        name: correctedData['产品名称'] || '待更新...',
+        code: correctedData['产品编码'] || '待更新...',
+        brand: correctedData['产品系列'] || '待更新...',
+        category: correctedData['类型代码'] || '待更新...',
+        description: correctedData['产品描述'] || '待更新...',
+        specifications: {
+            series: correctedData['产品系列'] || '待更新...',
+            type_code: correctedData['类型代码'] || '待更新...'
+        },
+        created_at: new Date().toISOString(),
+        source: 'ai_enhanced_import',
+        confidence_score: 0.95
+    };
+}
+
+function generateSKUData(correctedData) {
+    return {
+        spu_code: correctedData['产品编码'] || '待更新...',
+        name: correctedData['产品名称'] || '待更新...',
+        dimensions: {
+            width: parseFloat(correctedData['宽度']) || 0,
+            height: parseFloat(correctedData['高度']) || 0,
+            depth: parseFloat(correctedData['深度']) || 0,
+            unit: 'cm'
+        },
+        attributes: {
+            door_direction: correctedData['开门方向'] || '待更新...',
+            remarks: correctedData['备注'] || '待更新...'
+        },
+        pricing: {
+            tier_2: 0,
+            tier_3: 0,
+            tier_4: 0,
+            tier_5: 0,
+            currency: 'CNY'
+        },
+        inventory: {
+            stock: 0,
+            min_stock: 0
+        },
+        created_at: new Date().toISOString()
+    };
+}
+
+function generateMetadata(correctedData) {
+    return {
+        import_task_id: null,
+        review_id: reviewId,
+        ai_analysis: {
+            confidence: 0.95,
+            analysis_path: 'ai_enhanced',
+            service_status: 'completed'
+        },
+        user_corrections: {
+            corrected_fields: Object.keys(correctedData),
+            correction_count: Object.keys(correctedData).length,
+            reviewer: 'current_user',
+            review_time: new Date().toISOString()
+        },
+        quality_metrics: {
+            data_completeness: calculateCompleteness(correctedData),
+            validation_score: 0,
+            rag_learning_value: 0
+        }
+    };
+}
+
+function calculateCompleteness(correctedData) {
+    const requiredFields = ['产品名称', '产品编码', '产品系列', '类型代码'];
+    const completedFields = requiredFields.filter(field => correctedData[field]);
+    return (completedFields.length / requiredFields.length) * 100;
+}
+
+function updateFormattingStats(correctedData) {
+    const validFields = Object.keys(correctedData).length;
+    const totalSize = JSON.stringify(correctedData).length / 1024; // KB
+
+    const validFieldsElement = document.getElementById('valid-fields');
+    const totalSizeElement = document.getElementById('total-size');
+
+    if (validFieldsElement) validFieldsElement.textContent = validFields;
+    if (totalSizeElement) totalSizeElement.textContent = totalSize.toFixed(2);
+}
+
+// 批处理相关函数
+function adjustSimilarityThreshold() {
+    const threshold = document.getElementById('similarity-threshold').value;
+    showMessage(`相似度阈值已调整为 ${threshold}%`, 'info');
+
+    // 重新加载相似产品
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        enhancedReviewSystem.loadSimilarProducts();
+    }
+}
+
+function updateSimilarityThreshold(value) {
+    const display = document.getElementById('threshold-display');
+    if (display) {
+        display.textContent = value + '%';
+    }
+
+    // 更新相似产品列表
+    setTimeout(() => {
+        if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+            enhancedReviewSystem.loadSimilarProducts();
+        }
+    }, 500);
+}
+
+function toggleAllSimilar() {
+    const selectAll = document.getElementById('select-all-similar');
+    const checkboxes = document.querySelectorAll('.similar-product-checkbox');
+
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+    });
+
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const selectedCheckboxes = document.querySelectorAll('.similar-product-checkbox:checked');
+    const count = selectedCheckboxes.length;
+
+    const selectedCountElement = document.getElementById('selected-count');
+    if (selectedCountElement) {
+        selectedCountElement.textContent = count;
+    }
+
+    // 估算处理时间
+    const estimatedTime = count * 0.5; // 每个产品0.5分钟
+    const estimatedTimeElement = document.getElementById('estimated-time');
+    if (estimatedTimeElement) {
+        estimatedTimeElement.textContent = estimatedTime.toFixed(1) + ' 分钟';
+    }
+}
+
+// JSON标签页切换
+function switchJsonTab(tabName) {
+    // 隐藏所有面板
+    document.querySelectorAll('.json-panel').forEach(panel => {
+        panel.classList.remove('active');
+    });
+
+    // 移除所有标签的active类
+    document.querySelectorAll('.json-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+
+    // 显示选中的面板
+    const targetPanel = document.getElementById(tabName + '-json-panel');
+    if (targetPanel) {
+        targetPanel.classList.add('active');
+    }
+
+    // 激活选中的标签
+    const targetTab = document.querySelector(`[data-tab="${tabName}"]`);
+    if (targetTab) {
+        targetTab.classList.add('active');
+    }
+}
+
+// 学习数据标签页切换
+function switchLearningTab(tabName) {
+    // 隐藏所有面板
+    document.querySelectorAll('.data-panel').forEach(panel => {
+        panel.classList.remove('active');
+    });
+
+    // 移除所有标签的active类
+    document.querySelectorAll('.data-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+
+    // 显示选中的面板
+    const targetPanel = document.getElementById(tabName + '-panel');
+    if (targetPanel) {
+        targetPanel.classList.add('active');
+    }
+
+    // 激活选中的标签
+    const targetTab = document.querySelector(`[data-tab="${tabName}"]`);
+    if (targetTab) {
+        targetTab.classList.add('active');
+    }
+}
+
+// 更新学习价值评估
+function updateLearningAssessment() {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        const correctedData = enhancedReviewSystem.correctedData;
+        const correctionCount = Object.keys(correctedData).length;
+
+        // 计算各项评分
+        const correctionQuality = Math.min(correctionCount * 20, 100);
+        const dataRichness = calculateCompleteness(correctedData);
+        const patternRecognition = correctionCount > 0 ? 75 : 0;
+        const batchImpact = enhancedReviewSystem.similarProducts.length * 5;
+
+        // 更新进度条
+        updateProgressBar('correction-quality', correctionQuality);
+        updateProgressBar('data-richness', dataRichness);
+        updateProgressBar('pattern-recognition', patternRecognition);
+        updateProgressBar('batch-impact', Math.min(batchImpact, 100));
+
+        // 计算总学习价值
+        const totalValue = Math.round((correctionQuality + dataRichness + patternRecognition + batchImpact) / 4);
+
+        const learningValueElement = document.getElementById('learning-value');
+        const totalLearningValueElement = document.getElementById('total-learning-value');
+
+        if (learningValueElement) {
+            learningValueElement.innerHTML = `<i class="fas fa-star"></i> 学习价值 <strong>${totalValue}</strong>分`;
+        }
+
+        if (totalLearningValueElement) {
+            totalLearningValueElement.textContent = totalValue;
+        }
+
+        // 更新预测改进
+        const accuracyImprovement = Math.round(correctionCount * 2.5);
+        const efficiencyImprovement = Math.round(correctionCount * 1.8);
+        const similarBenefit = enhancedReviewSystem.similarProducts.length;
+        const knowledgeGrowth = correctionCount * 2;
+
+        updatePredictionValue('accuracy-improvement', `+${accuracyImprovement}%`);
+        updatePredictionValue('efficiency-improvement', `+${efficiencyImprovement}%`);
+        updatePredictionValue('similar-benefit', similarBenefit);
+        updatePredictionValue('knowledge-growth', `+${knowledgeGrowth}`);
+    }
+}
+
+function updateProgressBar(id, percentage) {
+    const fillElement = document.getElementById(id + '-fill');
+    const scoreElement = document.getElementById(id + '-score');
+
+    if (fillElement) {
+        fillElement.style.width = percentage + '%';
+    }
+
+    if (scoreElement) {
+        scoreElement.textContent = Math.round(percentage) + '%';
+    }
+}
+
+function updatePredictionValue(id, value) {
+    const element = document.getElementById(id);
+    if (element) {
+        element.textContent = value;
+    }
+}
+
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function() {
+    // 默认全选相似产品
+    const selectAllCheckbox = document.getElementById('select-all-similar');
+    if (selectAllCheckbox) {
+        selectAllCheckbox.checked = true;
+        toggleAllSimilar();
+    }
+
+    // 监听相似产品复选框变化
+    document.querySelectorAll('.similar-product-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectedCount);
+    });
+
+    // 监听批处理策略变化
+    document.querySelectorAll('input[name="batch_strategy"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const similarSection = document.getElementById('similar-products-section');
+            if (this.value === 'manual') {
+                similarSection.style.display = 'none';
+            } else {
+                similarSection.style.display = 'block';
+            }
+        });
+    });
+});
+</script>

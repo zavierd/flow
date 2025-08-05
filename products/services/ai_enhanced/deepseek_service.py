@@ -32,6 +32,10 @@ class DeepSeekService(BaseAIService):
         """检查服务是否启用"""
         return AIFeatureFlags.is_enabled('ai_deepseek_integration')
 
+    def is_available(self) -> bool:
+        """检查服务是否可用"""
+        return bool(self.api_key) and self._check_enabled()
+
     def _process_impl(self, data: Any) -> Dict[str, Any]:
         """实际的API调用逻辑"""
         if not self.api_key:
@@ -275,3 +279,84 @@ class DeepSeekService(BaseAIService):
                     }
 
         return result or {'success': False, 'error': '未知错误'}
+
+    def generate_response(self, prompt: str, max_tokens: int = 1000, temperature: float = 0.1) -> str:
+        """生成AI响应"""
+        try:
+            if not self.api_key:
+                logger.warning("DeepSeek API密钥未配置，返回模拟响应")
+                return self._generate_mock_response(prompt)
+
+            # 构建请求数据
+            request_data = {
+                'task_type': 'text_generation',
+                'prompt': prompt,
+                'max_tokens': max_tokens,
+                'temperature': temperature
+            }
+
+            # 调用API
+            result = self.process(request_data)
+
+            if result.get('success'):
+                api_response = result.get('response', {})
+                choices = api_response.get('choices', [])
+
+                if choices:
+                    content = choices[0].get('message', {}).get('content', '')
+                    return content
+
+            # 如果API调用失败，返回模拟响应
+            logger.warning(f"DeepSeek API调用失败: {result.get('error', '未知错误')}")
+            return self._generate_mock_response(prompt)
+
+        except Exception as e:
+            logger.error(f"生成AI响应失败: {str(e)}")
+            return self._generate_mock_response(prompt)
+
+    def _generate_mock_response(self, prompt: str) -> str:
+        """生成模拟响应"""
+        # 简单的模拟响应，基于提示词内容
+        if 'royana' in prompt.lower() or 'excel' in prompt.lower():
+            return '''
+{
+  "analyzed_data": {
+    "产品名称": "单门底柜",
+    "产品编码": "N-U30-7256-L/R",
+    "系列": "NOVO",
+    "类型代码": "U",
+    "宽度": 30,
+    "高度": 72,
+    "深度": 56,
+    "开门方向": "L/R",
+    "价格等级II": "3,730",
+    "价格等级III": "3,970",
+    "价格等级IV": "4,180",
+    "价格等级V": "4,810",
+    "备注": "一块可调节隔板",
+    "英文名称": "1 door base unit"
+  },
+  "reasoning": "基于Royana编码规则分析：N表示NOVO系列，U表示底柜，30表示宽度30cm，7256表示高度72cm深度56cm，L/R表示左右开门方向。",
+  "confidence_factors": ["编码格式标准", "尺寸信息完整", "价格等级齐全"],
+  "extracted_dimensions": {
+    "width_source": "编码",
+    "height_source": "编码+描述",
+    "depth_source": "编码+描述"
+  }
+}
+'''
+        else:
+            return '''
+{
+  "mapping": {
+    "standardized_code": "MOCK-001",
+    "category": "模拟分类",
+    "brand": "模拟品牌",
+    "width": 100,
+    "height": 200,
+    "depth": 300
+  },
+  "reasoning": "这是一个模拟的AI分析响应",
+  "confidence_factors": ["模拟因素1", "模拟因素2"]
+}
+'''

@@ -1,5 +1,5 @@
 ---
-type: "manual"
+type: "always_apply"
 ---
 
 # Flow 产品模块开发规范
@@ -659,6 +659,65 @@ class BusinessLogger:
         )
 ```
 
+## **模块化引用管理规范**
+
+### **避免重复内容的最佳实践**
+```python
+# ❌ 错误做法：多处重复引用
+# 主模板
+<script src="{% static 'admin/js/ai_correction_system.js' %}"></script>
+{% include "includes/javascript_functions.html" %}
+
+# include文件
+<script src="{% static 'admin/js/product_code_parser.js' %}"></script>
+<script>/* 更多JS代码 */</script>
+```
+
+```python
+# ✅ 正确做法：统一引用管理
+# 主模板
+{% include "includes/javascript_functions.html" %}
+
+# include文件 - 统一管理所有JS资源
+<script src="{% static 'admin/js/product_code_parser.js' %}"></script>
+<script src="{% static 'admin/js/ai_correction_system.js' %}"></script>
+<script>/* 页面特定代码 */</script>
+```
+
+### **CSS类名冲突避免**
+```css
+/* ❌ 错误：重复类名导致样式冲突 */
+.correction-toolbar { /* 标题工具栏 */ }
+.correction-toolbar { /* 操作工具栏 - 冲突！ */ }
+
+/* ✅ 正确：语义化类名避免冲突 */
+.correction-toolbar { /* 标题工具栏 */ }
+.correction-actions-toolbar { /* 操作工具栏 */ }
+```
+
+### **响应式网格布局规范**
+```css
+/* ❌ 错误：固定像素值导致溢出 */
+.correction-grid {
+    grid-template-columns: 1fr 120px 1fr; /* 固定120px可能溢出 */
+}
+
+/* ✅ 正确：响应式设计防止溢出 */
+.correction-grid {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    max-width: 100%;
+    overflow: hidden;
+}
+```
+
+### **模块化引用检查清单**
+- [ ] 确保JavaScript文件只在一个地方引用
+- [ ] 检查CSS类名是否有重复定义
+- [ ] 使用语义化命名避免冲突
+- [ ] 网格布局使用minmax()而非固定值
+- [ ] 添加overflow: hidden防止内容溢出
+- [ ] 测试不同屏幕尺寸的响应式效果
+
 ---
 
-**记住：模块化设计让代码更易维护，业务逻辑更清晰**
+**记住：模块化设计让代码更易维护，业务逻辑更清晰，但要避免重复引用和命名冲突**

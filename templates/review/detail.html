@@ -1,682 +1,651 @@
-{% extends "review/base.html" %}
+{% extends "admin/base_site.html" %}
 {% load static %}
 
 {% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
 
-{% block extra_css %}
+{% block extrahead %}
 {{ block.super }}
+<!-- SimpleUI 标准样式 -->
+<link rel="stylesheet" href="{% static 'admin/css/simpleui_standard.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/review_element_ui.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/review_enhanced.css' %}">
 <style>
-.review-detail-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 30px;
-    margin-bottom: 30px;
-}
-
-.review-panel {
-    background: white;
-    border-radius: 12px;
-    padding: 25px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-}
-
-.review-panel h3 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #2c3e50;
-    border-bottom: 2px solid #ecf0f1;
-    padding-bottom: 10px;
-}
-
-.data-grid {
-    display: grid;
-    gap: 15px;
-}
-
-.data-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 12px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    border-left: 4px solid #3498db;
-}
-
-.data-section {
-    margin-bottom: 25px;
-}
-
-.data-section h4 {
-    margin-bottom: 15px;
-    color: #2c3e50;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.price-value {
-    color: #e74c3c;
-    font-weight: 600;
-}
-
-.dimension-value {
-    color: #3498db;
-    font-weight: 600;
-}
-
-.dimension-check-section {
-    background: #f8f9fa;
-    padding: 15px;
-    border-radius: 8px;
-    margin-top: 15px;
-}
-
-.dimension-info p {
-    margin-bottom: 8px;
-}
-
-.badge {
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.badge-success {
-    background-color: #2ecc71;
-    color: white;
-}
-
-.badge-warning {
-    background-color: #f39c12;
-    color: white;
-}
-
-.data-label {
-    font-weight: 600;
-    color: #2c3e50;
-    min-width: 120px;
-}
-
-.data-value {
-    flex: 1;
-    text-align: right;
-    word-break: break-all;
-}
-
-.data-value code {
-    background: #e9ecef;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 0.9rem;
-}
-
-.ai-analysis-panel {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border-radius: 12px;
-    padding: 25px;
-    margin-bottom: 20px;
-}
-
-.ai-analysis-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.confidence-display {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.confidence-circle {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-    font-weight: bold;
-}
-
-.ai-reasoning {
-    background: rgba(255,255,255,0.1);
-    padding: 15px;
-    border-radius: 8px;
-    margin-top: 15px;
-    line-height: 1.6;
-}
-
-.review-form {
-    background: white;
-    border-radius: 12px;
-    padding: 25px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-}
-
-.form-section {
-    margin-bottom: 25px;
-}
-
-.form-section h4 {
-    margin-bottom: 15px;
-    color: #2c3e50;
-}
-
-.decision-buttons {
-    display: flex;
-    gap: 15px;
-    margin-bottom: 20px;
-}
-
-.decision-btn {
-    flex: 1;
-    padding: 15px;
-    border: 2px solid #ecf0f1;
-    border-radius: 8px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: center;
-}
-
-.decision-btn:hover {
-    border-color: #3498db;
-    background: #f8f9fa;
-}
-
-.decision-btn.active {
-    border-color: #3498db;
-    background: #3498db;
-    color: white;
-}
-
-.decision-btn.approve.active {
-    border-color: #27ae60;
-    background: #27ae60;
-}
-
-.decision-btn.reject.active {
-    border-color: #e74c3c;
-    background: #e74c3c;
-}
-
-.correction-fields {
-    display: none;
-    background: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    margin-top: 15px;
-}
-
-.correction-fields.show {
-    display: block;
-}
-
-.correction-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-}
-
-.form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.form-group label {
-    font-weight: 600;
-    color: #2c3e50;
-}
-
-.form-group input,
-.form-group textarea,
-.form-group select {
-    padding: 10px;
-    border: 2px solid #ecf0f1;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    transition: border-color 0.2s ease;
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-    outline: none;
-    border-color: #3498db;
-}
-
-.confidence-slider {
-    width: 100%;
-    margin: 10px 0;
-}
-
-.status-info {
-    background: #d1ecf1;
-    border: 1px solid #bee5eb;
-    border-radius: 8px;
-    padding: 15px;
-    margin-bottom: 20px;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 15px;
-    justify-content: flex-end;
-    margin-top: 30px;
-}
-
-@media (max-width: 768px) {
-    .review-detail-container {
-        grid-template-columns: 1fr;
-    }
-    
-    .decision-buttons {
-        flex-direction: column;
-    }
-    
-    .correction-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .action-buttons {
-        flex-direction: column;
-    }
-}
+/* 页面特定样式覆盖 - 所有基础样式已在 SimpleUI 标准文件中定义 */
 </style>
 {% endblock %}
 
-{% block review_content %}
-<!-- 页面头部 -->
-<div class="review-header">
-    <h1><i class="fas fa-clipboard-check"></i> {{ page_title }}</h1>
-    <div class="subtitle">
-        任务：{{ review.row_data.task.name }} | 
-        优先级：<span class="priority-badge priority-{{ review.priority }}">{{ review.get_priority_display }}</span> |
-        状态：<span class="status-badge status-{{ review.queue_status }}">{{ review.get_queue_status_display }}</span>
-    </div>
-</div>
+{% block extrajs %}
+{{ block.super }}
+<script src="{% static 'admin/js/review_element_ui.js' %}"></script>
+<script src="{% static 'admin/js/review_enhanced.js' %}"></script>
+{% endblock %}
 
-<!-- 状态信息 -->
-{% if review.queue_status == 'pending' %}
-<div class="status-info">
-    <i class="fas fa-info-circle"></i>
-    <strong>待认领：</strong>此任务尚未分配，您可以点击"认领任务"按钮来处理此审核。
-</div>
-{% elif review.queue_status == 'assigned' and review.assigned_to == user %}
-<div class="status-info">
-    <i class="fas fa-user-check"></i>
-    <strong>已分配给您：</strong>此任务已分配给您，请点击"开始审核"按钮开始处理。
-</div>
-{% elif review.queue_status == 'assigned' %}
-<div class="status-info">
-    <i class="fas fa-lock"></i>
-    <strong>已分配：</strong>此任务已分配给 {{ review.assigned_to.username }}，您无法处理此任务。
-</div>
-{% elif review.queue_status == 'completed' %}
-<div class="status-info">
-    <i class="fas fa-check-circle"></i>
-    <strong>已完成：</strong>此任务已由 {{ review.assigned_to.username }} 完成审核。
-</div>
-{% endif %}
-
-<!-- 数据展示区域 -->
-<div class="review-detail-container">
-    <!-- 原始数据 -->
-    <div class="review-panel">
-        <h3><i class="fas fa-database"></i> 原始数据</h3>
-        <div class="data-grid">
-            {% for key, value in raw_data.items %}
-            <div class="data-item">
-                <div class="data-label">{{ key }}</div>
-                <div class="data-value">
-                    {% if value %}
-                        {% if key == '产品编码' or key == 'code' %}
-                            <code>{{ value }}</code>
-                        {% else %}
-                            {{ value }}
+{% block content %}
+<!-- 页面头部 - 优化后的布局 -->
+    <div class="el-card review-header-card">
+        <div class="el-card__header">
+            <div class="review-header-content">
+                <div class="review-title-section">
+                    <h1 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                        <i class="fas fa-clipboard-check" style="color: var(--el-color-primary); margin-right: 12px;"></i>
+                        {{ page_title }}
+                    </h1>
+                    <div class="review-meta-info">
+                        <span class="meta-item">
+                            <i class="fas fa-tasks"></i>
+                            任务：{{ review.row_data.task.name }}
+                        </span>
+                        <span class="meta-item">
+                            <i class="fas fa-calendar"></i>
+                            创建时间：{{ review.created_at|date:"Y-m-d H:i" }}
+                        </span>
+                        {% if review.assigned_to %}
+                        <span class="meta-item">
+                            <i class="fas fa-user"></i>
+                            分配给：{{ review.assigned_to.username }}
+                        </span>
                         {% endif %}
-                    {% else %}
-                        <span class="text-muted">-</span>
-                    {% endif %}
+                    </div>
+                </div>
+                <div class="review-status-section">
+                    <div class="status-badges">
+                        <!-- 优先级标签 -->
+                        {% if review.priority == 'urgent' %}
+                            <span class="el-tag el-tag--danger priority-tag">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                {{ review.get_priority_display }}
+                            </span>
+                        {% elif review.priority == 'high' %}
+                            <span class="el-tag el-tag--warning priority-tag">
+                                <i class="fas fa-arrow-up"></i>
+                                {{ review.get_priority_display }}
+                            </span>
+                        {% else %}
+                            <span class="el-tag el-tag--info priority-tag">
+                                <i class="fas fa-minus"></i>
+                                {{ review.get_priority_display }}
+                            </span>
+                        {% endif %}
+
+                        <!-- 状态标签 -->
+                        {% if review.queue_status == 'completed' %}
+                            <span class="el-tag el-tag--success status-tag">
+                                <i class="fas fa-check-circle"></i>
+                                {{ review.get_queue_status_display }}
+                            </span>
+                        {% elif review.queue_status == 'in_review' %}
+                            <span class="el-tag el-tag--warning status-tag">
+                                <i class="fas fa-clock"></i>
+                                {{ review.get_queue_status_display }}
+                            </span>
+                        {% elif review.queue_status == 'assigned' %}
+                            <span class="el-tag el-tag--primary status-tag">
+                                <i class="fas fa-user-check"></i>
+                                {{ review.get_queue_status_display }}
+                            </span>
+                        {% else %}
+                            <span class="el-tag el-tag--info status-tag">
+                                <i class="fas fa-hourglass-start"></i>
+                                {{ review.get_queue_status_display }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- AI置信度快速显示 -->
+                    <div class="confidence-quick-display">
+                        <div class="confidence-circle-mini">
+                            {{ ai_analysis.confidence_score|default:0|floatformat:0 }}%
+                        </div>
+                        <span class="confidence-label">AI置信度</span>
+                    </div>
                 </div>
             </div>
-            {% endfor %}
         </div>
     </div>
 
-    <!-- AI分析结果 -->
-    <div class="review-panel">
-        <h3><i class="fas fa-robot"></i> AI分析结果</h3>
-
-        <!-- AI置信度和分析状态 -->
-        <div class="ai-analysis-panel">
-            <div class="ai-analysis-header">
-                <h4><i class="fas fa-brain"></i> AI分析状态</h4>
-                <div class="confidence-display">
-                    <div class="confidence-circle">
-                        {{ ai_analysis.confidence_score|default:0|floatformat:0 }}%
+    <!-- 状态信息和快捷操作 -->
+    {% if review.queue_status == 'pending' %}
+    <div class="el-card status-info-card">
+        <div class="el-card__body">
+            <div class="status-info-content">
+                <div class="status-message">
+                    <i class="fas fa-info-circle status-icon warning"></i>
+                    <div class="status-text">
+                        <strong>待认领：</strong>此任务尚未分配，您可以认领此任务进行审核。
                     </div>
-                    <div>
-                        <div>置信度</div>
-                        <small>{{ ai_summary.service_used|default:"AI服务" }}</small>
+                </div>
+                <div class="quick-actions">
+                    <form method="post" action="{% url 'products:review:assign' review.id %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="el-button el-button--success quick-action-btn">
+                            <i class="fas fa-hand-paper"></i> 认领任务
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% elif review.queue_status == 'assigned' and review.assigned_to == user %}
+    <div class="el-card status-info-card">
+        <div class="el-card__body">
+            <div class="status-info-content">
+                <div class="status-message">
+                    <i class="fas fa-user-check status-icon primary"></i>
+                    <div class="status-text">
+                        <strong>已分配给您：</strong>此任务已分配给您，可以开始审核处理。
+                    </div>
+                </div>
+                <div class="quick-actions">
+                    <form method="post" action="{% url 'products:review:start' review.id %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="el-button el-button--primary quick-action-btn">
+                            <i class="fas fa-play"></i> 开始审核
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% elif review.queue_status == 'assigned' %}
+    <div class="el-card status-info-card">
+        <div class="el-card__body">
+            <div class="status-info-content">
+                <div class="status-message">
+                    <i class="fas fa-lock status-icon info"></i>
+                    <div class="status-text">
+                        <strong>已分配：</strong>此任务已分配给 {{ review.assigned_to.username }}，您无法处理此任务。
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+    {% elif review.queue_status == 'completed' %}
+    <div class="el-card status-info-card">
+        <div class="el-card__body">
+            <div class="status-info-content">
+                <div class="status-message">
+                    <i class="fas fa-check-circle status-icon success"></i>
+                    <div class="status-text">
+                        <strong>已完成：</strong>此任务已由 {{ review.assigned_to.username }} 完成审核。
+                        {% if review.row_data.reviewed_at %}
+                        <small style="display: block; margin-top: 4px; color: var(--el-text-color-secondary);">
+                            完成时间：{{ review.row_data.reviewed_at|date:"Y-m-d H:i" }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
-            <!-- 显示AI解析的标准化数据 -->
-            {% if ai_analysis.analyzed_data %}
-            <div class="data-section">
-                <h4><i class="fas fa-cogs"></i> AI解析数据</h4>
-                <div class="data-grid">
-                    {% for key, value in ai_analysis.analyzed_data.items %}
-                    <div class="data-item" style="background: rgba(52, 152, 219, 0.1); border-left-color: #3498db;">
-                        <div class="data-label">{{ key }}</div>
+    <!-- 数据对比展示区域 - 优化后的双栏布局 -->
+    <div class="data-comparison-section">
+        <!-- 原始数据卡片 -->
+        <div class="el-card data-card">
+            <div class="el-card__header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-database" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    原始数据
+                    <span class="data-source-badge">Excel导入</span>
+                </h3>
+            </div>
+            <div class="el-card__body">
+                <div class="data-grid enhanced">
+                    {% for key, value in raw_data.items %}
+                    <div class="data-item enhanced">
+                        <div class="data-label">
+                            <i class="fas fa-tag data-icon"></i>
+                            {{ key }}
+                        </div>
                         <div class="data-value">
                             {% if value %}
-                                {% if key == '产品编码' or key == 'Code' or 'code' in key|lower %}
-                                    <code>{{ value }}</code>
-                                {% elif '价格' in key or '等级' in key or 'Ⅰ' in key or 'Ⅱ' in key or 'Ⅲ' in key or 'Ⅳ' in key or 'Ⅴ' in key %}
-                                    <span class="price-value">{{ value }}</span>
-                                {% elif '宽度' in key or '高度' in key or '深度' in key or 'Width' in key or 'Height' in key or 'Depth' in key %}
-                                    <span class="dimension-value">{{ value }}{% if value|add:0 %}cm{% endif %}</span>
+                                {% if key == '产品编码' or key == 'code' %}
+                                    <code class="product-code">{{ value }}</code>
+                                {% elif '尺寸' in key or '宽度' in key or '高度' in key or '深度' in key %}
+                                    <span class="dimension-value">{{ value }}</span>
                                 {% else %}
-                                    {{ value }}
+                                    <span class="text-value">{{ value }}</span>
                                 {% endif %}
                             {% else %}
-                                <span class="text-muted">-</span>
+                                <span class="empty-value">-</span>
                             {% endif %}
                         </div>
                     </div>
                     {% endfor %}
                 </div>
             </div>
-            {% endif %}
+        </div>
 
-            <!-- 显示AI分析的属性信息 -->
-            {% if ai_analysis.ai_analysis %}
-            <div class="data-section">
-                <h4><i class="fas fa-tags"></i> 属性分析</h4>
-                <div class="data-grid">
-                    {% for key, value in ai_analysis.ai_analysis.items %}
-                    <div class="data-item" style="background: rgba(46, 204, 113, 0.1); border-left-color: #2ecc71;">
-                        <div class="data-label">{{ key }}</div>
-                        <div class="data-value">{{ value|default:'-' }}</div>
+        <!-- AI分析数据卡片 -->
+        {% if ai_analysis.analyzed_data %}
+        <div class="el-card data-card">
+            <div class="el-card__header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-robot" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    AI解析数据
+                    <span class="data-source-badge ai">AI分析</span>
+                </h3>
+            </div>
+            <div class="el-card__body">
+                <div class="data-grid enhanced">
+                    {% for key, value in ai_analysis.analyzed_data.items %}
+                    <div class="data-item enhanced">
+                        <div class="data-label">
+                            <i class="fas fa-cogs data-icon"></i>
+                            {{ key }}
+                        </div>
+                        <div class="data-value">
+                            {% if value %}
+                                {% if key == '产品编码' or key == 'Code' or 'code' in key|lower %}
+                                    <code class="product-code ai">{{ value }}</code>
+                                {% elif '尺寸' in key or '宽度' in key or '高度' in key or '深度' in key %}
+                                    <span class="dimension-value ai">{{ value }}</span>
+                                {% else %}
+                                    <span class="text-value ai">{{ value }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="empty-value">-</span>
+                            {% endif %}
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
             </div>
-            {% endif %}
+        </div>
+        {% endif %}
+    </div>
 
-            <!-- 显示智能处理结果 -->
-            {% if ai_analysis.intelligent_processing %}
-            <div class="data-section">
-                <h4><i class="fas fa-lightbulb"></i> 智能处理</h4>
-                <div class="data-grid">
-                    {% for key, value in ai_analysis.intelligent_processing.items %}
-                    <div class="data-item" style="background: rgba(155, 89, 182, 0.1); border-left-color: #9b59b6;">
-                        <div class="data-label">{{ key }}</div>
-                        <div class="data-value">{{ value|default:'-' }}</div>
+    <!-- AI分析结果增强展示 -->
+    <div class="el-card ai-analysis-card">
+        <div class="el-card__header">
+            <div class="ai-analysis-header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-robot" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    AI智能分析
+                    <span class="analysis-badge">
+                        {{ ai_summary.service_status|default:"已完成" }}
+                    </span>
+                </h3>
+                <div class="analysis-meta">
+                    <span class="analysis-path">
+                        <i class="fas fa-route"></i>
+                        分析路径：{{ ai_summary.analysis_path|default:"标准流程" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="el-card__body">
+            <!-- AI置信度和统计信息 -->
+            <div class="ai-confidence-section">
+                <div class="confidence-display-enhanced">
+                    <div class="confidence-circle-large">
+                        <div class="confidence-value">{{ ai_analysis.confidence_score|default:0|floatformat:0 }}%</div>
+                        <div class="confidence-label-small">置信度</div>
                     </div>
-                    {% endfor %}
+                    <div class="confidence-details">
+                        <div class="confidence-item">
+                            <span class="confidence-item-label">服务提供商</span>
+                            <span class="confidence-item-value">{{ ai_summary.service_used|default:"DeepSeek AI" }}</span>
+                        </div>
+                        <div class="confidence-item">
+                            <span class="confidence-item-label">分析时间</span>
+                            <span class="confidence-item-value">{{ review.created_at|date:"H:i:s" }}</span>
+                        </div>
+                        <div class="confidence-item">
+                            <span class="confidence-item-label">维度完整性</span>
+                            <span class="confidence-item-value">{{ ai_summary.dimension_completeness|default:0|floatformat:1 }}%</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-            {% endif %}
 
-            <!-- 显示审核原因 -->
-            {% if ai_analysis.review_reason %}
-            <div class="ai-reasoning">
-                <strong><i class="fas fa-info-circle"></i> 审核原因：</strong><br>
-                {{ ai_analysis.review_reason }}
+            <!-- AI分析属性和推理过程 -->
+            <div class="ai-analysis-content">
+                <!-- AI分析属性 -->
+                {% if ai_analysis.ai_analysis %}
+                <div class="analysis-section">
+                    <h4 class="section-title">
+                        <i class="fas fa-tags"></i>
+                        属性识别结果
+                    </h4>
+                    <div class="attributes-grid">
+                        {% for key, value in ai_analysis.ai_analysis.items %}
+                        <div class="attribute-item">
+                            <div class="attribute-label">{{ key }}</div>
+                            <div class="attribute-value">
+                                {% if value %}
+                                    <span class="value-chip">{{ value }}</span>
+                                {% else %}
+                                    <span class="empty-chip">未识别</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- AI推理过程 -->
+                {% if row_data.ai_reasoning %}
+                <div class="analysis-section">
+                    <h4 class="section-title">
+                        <i class="fas fa-brain"></i>
+                        AI推理过程
+                    </h4>
+                    <div class="reasoning-content">
+                        <div class="reasoning-text">{{ row_data.ai_reasoning }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 审核原因 -->
+                {% if ai_analysis.review_reason %}
+                <div class="analysis-section">
+                    <h4 class="section-title warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        需要审核的原因
+                    </h4>
+                    <div class="review-reason-content">
+                        <div class="reason-text">{{ ai_analysis.review_reason }}</div>
+                        <div class="reason-suggestions">
+                            <strong>建议关注点：</strong>
+                            <ul>
+                                <li>检查产品编码是否符合标准格式</li>
+                                <li>验证尺寸信息的准确性</li>
+                                <li>确认产品分类是否正确</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
             </div>
-            {% endif %}
 
-            <!-- 显示尺寸检查结果 -->
-            {% if ai_analysis.dimension_check %}
-            <div class="dimension-check-section">
-                <h4><i class="fas fa-ruler"></i> 尺寸检查</h4>
-                <div class="dimension-info">
-                    <p><strong>完整性：</strong>
-                        {% if ai_analysis.dimension_check.is_complete %}
-                            <span class="badge badge-success">完整</span>
-                        {% else %}
-                            <span class="badge badge-warning">不完整</span>
-                        {% endif %}
-                    </p>
-                    {% if ai_analysis.dimension_check.reason %}
-                    <p><strong>原因：</strong> {{ ai_analysis.dimension_check.reason }}</p>
-                    {% endif %}
-                    {% if ai_analysis.dimension_check.missing_dimensions %}
-                    <p><strong>缺失尺寸：</strong> {{ ai_analysis.dimension_check.missing_dimensions|join:", " }}</p>
-                    {% endif %}
+        </div>
+    </div>
+
+    <!-- 审核操作区域 - 优化后的布局 -->
+    {% if review.queue_status == 'pending' %}
+    <!-- 认领任务 -->
+    <div class="el-card action-card">
+        <div class="el-card__header">
+            <div class="action-header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-hand-paper" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    认领任务
+                </h3>
+                <div class="action-tips">
+                    <i class="fas fa-info-circle"></i>
+                    认领后任务将分配给您处理
                 </div>
             </div>
-            {% endif %}
-
-            {% if row_data.ai_reasoning %}
-            <div class="ai-reasoning">
-                <strong>AI推理过程：</strong><br>
-                {{ row_data.ai_reasoning }}
+        </div>
+        <div class="el-card__body">
+            <div class="action-content">
+                <div class="action-description">
+                    <p>此任务尚未分配，您可以认领此任务进行审核。认领后您将成为该任务的负责人。</p>
+                    <div class="action-benefits">
+                        <div class="benefit-item">
+                            <i class="fas fa-check"></i>
+                            <span>获得任务处理权限</span>
+                        </div>
+                        <div class="benefit-item">
+                            <i class="fas fa-clock"></i>
+                            <span>预计处理时间：5-10分钟</span>
+                        </div>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'products:review:assign' review.id %}" class="action-form">
+                    {% csrf_token %}
+                    <button type="submit" class="el-button el-button--success el-button--large action-btn">
+                        <i class="fas fa-hand-paper"></i> 认领此任务
+                    </button>
+                </form>
             </div>
+        </div>
+    </div>
+
+    {% elif review.queue_status == 'assigned' and review.assigned_to == user %}
+    <!-- 开始审核 -->
+    <div class="el-card action-card">
+        <div class="el-card__header">
+            <div class="action-header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-play" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    开始审核
+                </h3>
+                <div class="action-tips">
+                    <i class="fas fa-user-check"></i>
+                    任务已分配给您
+                </div>
+            </div>
+        </div>
+        <div class="el-card__body">
+            <div class="action-content">
+                <div class="action-description">
+                    <p>任务已分配给您，点击开始审核按钮进入审核模式。</p>
+                    <div class="action-benefits">
+                        <div class="benefit-item">
+                            <i class="fas fa-search"></i>
+                            <span>仔细检查AI分析结果</span>
+                        </div>
+                        <div class="benefit-item">
+                            <i class="fas fa-edit"></i>
+                            <span>根据需要进行修正</span>
+                        </div>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'products:review:start' review.id %}" class="action-form">
+                    {% csrf_token %}
+                    <button type="submit" class="el-button el-button--primary el-button--large action-btn">
+                        <i class="fas fa-play"></i> 开始审核
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% elif review.queue_status == 'in_review' and review.assigned_to == user %}
+    <!-- 审核表单 - 增强版 -->
+    <div class="el-card review-form-card">
+        <div class="el-card__header">
+            <div class="review-form-header">
+                <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                    <i class="fas fa-edit" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                    审核决定
+                </h3>
+                <div class="form-progress">
+                    <span class="progress-text">请仔细检查AI分析结果并做出决定</span>
+                </div>
+            </div>
+        </div>
+        <div class="el-card__body">
+            <form method="post" action="{% url 'products:review:submit' review.id %}" id="review-form" class="enhanced-form">
+                {% csrf_token %}
+
+                <!-- 审核决定 - 增强版 -->
+                <div class="form-section">
+                    <div class="section-header">
+                        <h4 class="section-title">
+                            <i class="fas fa-clipboard-check"></i>
+                            审核决定
+                        </h4>
+                        <p class="section-description">请根据AI分析结果选择合适的处理方式</p>
+                    </div>
+
+                    <div class="decision-buttons enhanced">
+                        <div class="decision-btn approve enhanced" data-decision="approve">
+                            <div class="decision-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="decision-content">
+                                <div class="decision-title">批准</div>
+                                <div class="decision-description">AI分析结果准确无误</div>
+                                <div class="decision-shortcut">快捷键: 1</div>
+                            </div>
+                        </div>
+
+                        <div class="decision-btn modify enhanced" data-decision="modify">
+                            <div class="decision-icon">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                            <div class="decision-content">
+                                <div class="decision-title">修改</div>
+                                <div class="decision-description">需要人工修正部分内容</div>
+                                <div class="decision-shortcut">快捷键: 2</div>
+                            </div>
+                        </div>
+
+                        <div class="decision-btn reject enhanced" data-decision="reject">
+                            <div class="decision-icon">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <div class="decision-content">
+                                <div class="decision-title">拒绝</div>
+                                <div class="decision-description">AI分析结果完全错误</div>
+                                <div class="decision-shortcut">快捷键: 3</div>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="decision" id="decision-input" required>
+                </div>
+
+            <!-- 修正数据（仅在选择修改时显示） -->
+            <div class="correction-fields" id="correction-fields">
+                <h4>修正数据</h4>
+                <div class="correction-grid">
+                    <div class="form-group">
+                        <label for="corrected_standardized_code">标准化代码</label>
+                        <input type="text" name="corrected_standardized_code" id="corrected_standardized_code"
+                               value="{{ ai_analysis.suggested_mapping.standardized_code|default:'' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="corrected_category">产品分类</label>
+                        <select name="corrected_category" id="corrected_category">
+                            <option value="">请选择</option>
+                            <option value="地柜" {% if ai_analysis.suggested_mapping.category == '地柜' %}selected{% endif %}>地柜</option>
+                            <option value="吊柜" {% if ai_analysis.suggested_mapping.category == '吊柜' %}selected{% endif %}>吊柜</option>
+                            <option value="高柜" {% if ai_analysis.suggested_mapping.category == '高柜' %}selected{% endif %}>高柜</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="corrected_brand">品牌</label>
+                        <input type="text" name="corrected_brand" id="corrected_brand"
+                               value="{{ ai_analysis.suggested_mapping.brand|default:'' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="corrected_width">宽度(mm)</label>
+                        <input type="number" name="corrected_width" id="corrected_width"
+                               value="{{ ai_analysis.suggested_mapping.width|default:'' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="corrected_height">高度(mm)</label>
+                        <input type="number" name="corrected_height" id="corrected_height"
+                               value="{{ ai_analysis.suggested_mapping.height|default:'' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="corrected_depth">深度(mm)</label>
+                        <input type="number" name="corrected_depth" id="corrected_depth"
+                               value="{{ ai_analysis.suggested_mapping.depth|default:'' }}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 审核反馈 -->
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="feedback">审核反馈</label>
+                    <textarea name="feedback" id="feedback" rows="4"
+                              placeholder="请描述您的审核意见和建议..."></textarea>
+                </div>
+            </div>
+
+            <!-- 置信度评分 -->
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="confidence_rating">对AI分析的置信度评分 (0-10)</label>
+                    <input type="range" name="confidence_rating" id="confidence_rating"
+                           min="0" max="10" step="0.1" value="{{ row_data.ai_confidence|floatformat:1 }}"
+                           class="confidence-slider">
+                    <div class="confidence-display">
+                        <span>0 (完全不准确)</span>
+                        <span id="confidence-value">{{ row_data.ai_confidence|floatformat:1 }}</span>
+                        <span>10 (完全准确)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="btn-group">
+                <a href="{% url 'products:review:queue_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> 返回队列
+                </a>
+                <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+                    <i class="fas fa-check"></i> 提交审核结果
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- 导航按钮 - 增强版 -->
+    <div class="navigation-section">
+        <div class="navigation-buttons">
+            <a href="{% url 'products:review:queue_list' %}" class="el-button navigation-btn">
+                <i class="fas fa-arrow-left"></i>
+                <span>返回审核队列</span>
+            </a>
+            <a href="{% url 'products:review:review_dashboard' %}" class="el-button navigation-btn">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>审核仪表板</span>
+            </a>
+            {% if review.queue_status == 'completed' %}
+            <a href="#" class="el-button el-button--success navigation-btn" onclick="window.print(); return false;">
+                <i class="fas fa-print"></i>
+                <span>打印审核结果</span>
+            </a>
             {% endif %}
+        </div>
+
+        <!-- 快捷键提示 -->
+        <div class="keyboard-shortcuts">
+            <div class="shortcuts-title">
+                <i class="fas fa-keyboard"></i>
+                快捷键
+            </div>
+            <div class="shortcuts-list">
+                <div class="shortcut-item">
+                    <kbd>Esc</kbd>
+                    <span>返回列表</span>
+                </div>
+                {% if review.queue_status == 'in_review' %}
+                <div class="shortcut-item">
+                    <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                    <span>提交审核</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>1-3</kbd>
+                    <span>选择决定</span>
+                </div>
+                {% endif %}
+            </div>
         </div>
     </div>
 </div>
 
-<!-- 审核操作区域 -->
-{% if review.queue_status == 'pending' %}
-<!-- 认领任务 -->
-<div class="review-form">
-    <h3><i class="fas fa-hand-paper"></i> 认领任务</h3>
-    <p>此任务尚未分配，您可以认领此任务进行审核。</p>
-    <form method="post" action="{% url 'products:review:assign' review.id %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-success btn-lg">
-            <i class="fas fa-hand-paper"></i> 认领此任务
-        </button>
-    </form>
-</div>
-
-{% elif review.queue_status == 'assigned' and review.assigned_to == user %}
-<!-- 开始审核 -->
-<div class="review-form">
-    <h3><i class="fas fa-play"></i> 开始审核</h3>
-    <p>任务已分配给您，点击开始审核按钮进入审核模式。</p>
-    <form method="post" action="{% url 'products:review:start' review.id %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-warning btn-lg">
-            <i class="fas fa-play"></i> 开始审核
-        </button>
-    </form>
-</div>
-
-{% elif review.queue_status == 'in_review' and review.assigned_to == user %}
-<!-- 审核表单 -->
-<div class="review-form">
-    <h3><i class="fas fa-edit"></i> 审核决定</h3>
-    
-    <form method="post" action="{% url 'products:review:submit' review.id %}" id="review-form">
-        {% csrf_token %}
-        
-        <!-- 审核决定 -->
-        <div class="form-section">
-            <h4>请选择审核决定</h4>
-            <div class="decision-buttons">
-                <div class="decision-btn approve" data-decision="approve">
-                    <i class="fas fa-check-circle"></i><br>
-                    <strong>批准</strong><br>
-                    <small>AI分析结果正确</small>
-                </div>
-                <div class="decision-btn modify" data-decision="modify">
-                    <i class="fas fa-edit"></i><br>
-                    <strong>修改</strong><br>
-                    <small>需要人工修正</small>
-                </div>
-                <div class="decision-btn reject" data-decision="reject">
-                    <i class="fas fa-times-circle"></i><br>
-                    <strong>拒绝</strong><br>
-                    <small>AI分析完全错误</small>
-                </div>
-            </div>
-            <input type="hidden" name="decision" id="decision-input" required>
+<!-- 页面底部信息 -->
+<div class="page-footer">
+    <div class="footer-content">
+        <div class="footer-info">
+            <span>Flow 产品管理系统</span>
+            <span>•</span>
+            <span>AI智能审核</span>
+            <span>•</span>
+            <span>版本 3.0</span>
         </div>
-
-        <!-- 修正数据（仅在选择修改时显示） -->
-        <div class="correction-fields" id="correction-fields">
-            <h4>修正数据</h4>
-            <div class="correction-grid">
-                <div class="form-group">
-                    <label for="corrected_standardized_code">标准化代码</label>
-                    <input type="text" name="corrected_standardized_code" id="corrected_standardized_code" 
-                           value="{{ ai_analysis.suggested_mapping.standardized_code|default:'' }}">
-                </div>
-                <div class="form-group">
-                    <label for="corrected_category">产品分类</label>
-                    <select name="corrected_category" id="corrected_category">
-                        <option value="">请选择</option>
-                        <option value="地柜" {% if ai_analysis.suggested_mapping.category == '地柜' %}selected{% endif %}>地柜</option>
-                        <option value="吊柜" {% if ai_analysis.suggested_mapping.category == '吊柜' %}selected{% endif %}>吊柜</option>
-                        <option value="高柜" {% if ai_analysis.suggested_mapping.category == '高柜' %}selected{% endif %}>高柜</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="corrected_brand">品牌</label>
-                    <input type="text" name="corrected_brand" id="corrected_brand" 
-                           value="{{ ai_analysis.suggested_mapping.brand|default:'' }}">
-                </div>
-                <div class="form-group">
-                    <label for="corrected_width">宽度(mm)</label>
-                    <input type="number" name="corrected_width" id="corrected_width" 
-                           value="{{ ai_analysis.suggested_mapping.width|default:'' }}">
-                </div>
-                <div class="form-group">
-                    <label for="corrected_height">高度(mm)</label>
-                    <input type="number" name="corrected_height" id="corrected_height" 
-                           value="{{ ai_analysis.suggested_mapping.height|default:'' }}">
-                </div>
-                <div class="form-group">
-                    <label for="corrected_depth">深度(mm)</label>
-                    <input type="number" name="corrected_depth" id="corrected_depth" 
-                           value="{{ ai_analysis.suggested_mapping.depth|default:'' }}">
-                </div>
-            </div>
+        <div class="footer-time">
+            页面加载时间：{{ review.created_at|date:"Y-m-d H:i:s" }}
         </div>
+    </div>
 
-        <!-- 审核反馈 -->
-        <div class="form-section">
-            <div class="form-group">
-                <label for="feedback">审核反馈</label>
-                <textarea name="feedback" id="feedback" rows="4" 
-                          placeholder="请描述您的审核意见和建议..."></textarea>
-            </div>
-        </div>
-
-        <!-- 置信度评分 -->
-        <div class="form-section">
-            <div class="form-group">
-                <label for="confidence_rating">对AI分析的置信度评分 (0-10)</label>
-                <input type="range" name="confidence_rating" id="confidence_rating" 
-                       min="0" max="10" step="0.1" value="{{ row_data.ai_confidence|floatformat:1 }}" 
-                       class="confidence-slider">
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #7f8c8d;">
-                    <span>0 (完全不准确)</span>
-                    <span id="confidence-value">{{ row_data.ai_confidence|floatformat:1 }}</span>
-                    <span>10 (完全准确)</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- 提交按钮 -->
-        <div class="action-buttons">
-            <a href="{% url 'products:review:queue_list' %}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left"></i> 返回队列
-            </a>
-            <button type="submit" class="btn btn-primary btn-lg" id="submit-btn" disabled>
-                <i class="fas fa-check"></i> 提交审核结果
-            </button>
-        </div>
-    </form>
-</div>
-{% endif %}
-
-<!-- 返回按钮 -->
-<div class="action-buttons">
-    <a href="{% url 'products:review:queue_list' %}" class="btn btn-outline-primary">
-        <i class="fas fa-arrow-left"></i> 返回审核队列
-    </a>
-    <a href="{% url 'products:review:review_dashboard' %}" class="btn btn-outline-secondary">
-        <i class="fas fa-home"></i> 返回仪表板
-    </a>
-</div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // 审核决定按钮
-    const decisionBtns = document.querySelectorAll('.decision-btn');
-    const decisionInput = document.getElementById('decision-input');
-    const correctionFields = document.getElementById('correction-fields');
-    const submitBtn = document.getElementById('submit-btn');
-    
-    decisionBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            // 移除其他按钮的active状态
-            decisionBtns.forEach(b => b.classList.remove('active'));
-            
-            // 添加当前按钮的active状态
-            this.classList.add('active');
-            
-            // 设置决定值
-            const decision = this.dataset.decision;
-            decisionInput.value = decision;
-            
-            // 显示/隐藏修正字段
-            if (decision === 'modify') {
-                correctionFields.classList.add('show');
-            } else {
-                correctionFields.classList.remove('show');
-            }
-            
-            // 启用提交按钮
-            submitBtn.disabled = false;
-        });
-    });
-    
-    // 置信度滑块
-    const confidenceSlider = document.getElementById('confidence_rating');
-    const confidenceValue = document.getElementById('confidence-value');
-    
-    if (confidenceSlider && confidenceValue) {
-        confidenceSlider.addEventListener('input', function() {
-            confidenceValue.textContent = parseFloat(this.value).toFixed(1);
-        });
-    }
-    
-    // 表单提交确认
-    const reviewForm = document.getElementById('review-form');
-    if (reviewForm) {
-        reviewForm.addEventListener('submit', function(e) {
-            const decision = decisionInput.value;
-            let confirmMessage = '';
-            
-            if (decision === 'approve') {
-                confirmMessage = '确定要批准此AI分析结果吗？';
-            } else if (decision === 'modify') {
-                confirmMessage = '确定要提交修正后的数据吗？';
-            } else if (decision === 'reject') {
-                confirmMessage = '确定要拒绝此AI分析结果吗？';
-            }
-            
-            if (confirmMessage && !confirm(confirmMessage)) {
-                e.preventDefault();
-            }
-        });
-    }
-});
-</script>
 {% endblock %}

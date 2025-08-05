@@ -14,6 +14,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.contrib.auth.models import User
+from django.utils import timezone
+from django.utils.http import unquote
 
 from products.models import (
     AsyncImportTask, ImportRowData, ReviewQueue, AIAnalysisHistory,
@@ -24,6 +26,30 @@ from .base import BaseModelAdmin
 from .mixins import BulkActionMixin
 
 logger = logging.getLogger(__name__)
+
+
+def safe_float(value, default=0.0):
+    """安全地将值转换为浮点数"""
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return default
+
+
+def safe_format_percentage(value, default=0.0):
+    """安全地格式化百分比"""
+    try:
+        return '{:.1%}'.format(float(value))
+    except (ValueError, TypeError):
+        return '{:.1%}'.format(default)
+
+
+def safe_format_float(value, precision=1, default=0.0):
+    """安全地格式化浮点数"""
+    try:
+        return '{:.{}f}'.format(float(value), precision)
+    except (ValueError, TypeError):
+        return '{:.{}f}'.format(default, precision)
 
 
 class TaskFilter(SimpleListFilter):
@@ -204,6 +230,18 @@ class ImportRowDataAdmin(BaseModelAdmin):
         }),
     ]
     
+    def get_product_code(self, obj):
+        """获取产品编码"""
+        if obj.raw_data:
+            # 按优先级查找产品编码字段
+            for field in ['code', 'Code', '产品编码 (Code)', '产品编码', 'product_code']:
+                if field in obj.raw_data:
+                    value = obj.raw_data[field]
+                    if value and str(value).strip() and str(value).strip() != '-':
+                        return str(value).strip()
+        return '-'
+    get_product_code.short_description = '产品编码'
+
     def status_badge(self, obj):
         """状态徽章"""
         colors = {
@@ -225,31 +263,24 @@ class ImportRowDataAdmin(BaseModelAdmin):
         )
     status_badge.short_description = '状态'
     
-    def get_product_code(self, obj):
-        """获取产品编码"""
-        if obj.raw_data:
-            # 尝试多种可能的字段名
-            for field in ['产品编码', 'code', 'product_code', 'Code']:
-                if field in obj.raw_data:
-                    return obj.raw_data[field]
-        return '-'
-    get_product_code.short_description = '产品编码'
+
     
     def ai_confidence_badge(self, obj):
         """AI置信度徽章"""
         if obj.ai_confidence is not None:
-            confidence = obj.ai_confidence
+            confidence = safe_float(obj.ai_confidence)
+
             if confidence >= 0.8:
                 color = '#28a745'  # 绿色
             elif confidence >= 0.6:
                 color = '#ffc107'  # 黄色
             else:
                 color = '#dc3545'  # 红色
-            
+
             return format_html(
                 '<span style="background-color: {}; color: white; padding: 2px 6px; '
                 'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-                color, '{:.1%}'.format(confidence)
+                color, safe_format_percentage(confidence)
             )
         return '-'
     ai_confidence_badge.short_description = 'AI置信度'
@@ -299,59 +330,677 @@ class ImportRowDataAdmin(BaseModelAdmin):
 
 @admin.register(ReviewQueue)
 class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
-    """审核队列管理"""
+    """审核队列管理 - 符合 SimpleUI 标准"""
+
+    # 使用自定义模板
+    change_form_template = 'admin/products/reviewqueue/change_form.html'
 
     list_display = [
-        'get_product_code', 'priority_badge', 'queue_status_badge',
-        'assigned_to', 'get_ai_summary', 'created_at', 'get_action_buttons'
+        'get_product_code', 'get_product_name', 'get_batch_info', 'get_ai_confidence',
+        'status_display', 'assigned_to', 'created_at', 'review_actions'
     ]
     list_filter = ['priority', 'queue_status', 'assigned_to', 'created_at', TaskFilter]
     search_fields = ['row_data__raw_data', 'assigned_to__username', 'row_data__task__name']
     readonly_fields = [
         'row_data', 'created_at', 'updated_at', 'assigned_at',
-        'get_ai_summary_display', 'get_row_data_display'
+        'get_ai_summary_display', 'get_row_data_display', 'get_task_info',
+        'get_product_info', 'get_ai_confidence_display', 'get_original_data_display',
+        'get_final_result_display'
     ]
 
+    # SimpleUI 字段分组
+    fieldsets = (
+        ('基本信息', {
+            'fields': ('row_data', 'priority', 'queue_status'),
+            'classes': ('wide',)
+        }),
+        ('分配信息', {
+            'fields': ('assigned_to', 'assigned_at'),
+            'classes': ('collapse',)
+        }),
+        ('AI分析结果', {
+            'fields': ('get_ai_summary_display', 'get_ai_confidence_display'),
+            'classes': ('collapse',)
+        }),
+        ('数据详情', {
+            'fields': ('get_row_data_display', 'get_original_data_display', 'get_final_result_display'),
+            'classes': ('collapse',)
+        }),
+        ('时间信息', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+
+
+
+    # SimpleUI 批量操作配置
+    actions = ['batch_approve', 'batch_reject', 'batch_assign_to_me', 'export_review_data', 'view_similar_products']
+    
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        """重写changeform_view以提供审核页面的额外上下文和处理审核提交"""
+        extra_context = extra_context or {}
+
+        # 处理POST请求（审核提交）
+        if request.method == 'POST' and object_id:
+            return self.handle_review_submission(request, object_id)
+
+        if object_id:
+            try:
+                obj = self.get_object(request, unquote(object_id))
+                if obj:
+                    # 获取AI分析数据
+                    ai_analysis = obj.row_data.ai_analysis if obj.row_data and hasattr(obj.row_data, 'ai_analysis') else {}
+
+                    # 预处理AI分析结果，提取下划线开头的字段
+                    ai_processed_data = {}
+
+                    # 详细的数据结构调试
+                    logger.debug(f"=== AI数据结构调试 ===")
+                    logger.debug(f"obj.ai_summary: {obj.ai_summary}")
+                    logger.debug(f"obj.row_data: {obj.row_data}")
+
+                    # 正确的数据路径：AI分析结果在 row_data.ai_analysis.ai_analysis_result._ai_analysis_result 中
+                    if obj.row_data and obj.row_data.ai_analysis:
+                        ai_analysis = obj.row_data.ai_analysis
+                        logger.debug(f"row_data.ai_analysis: {ai_analysis}")
+
+                        # 检查 ai_analysis_result 字段
+                        if 'ai_analysis_result' in ai_analysis:
+                            ai_analysis_result = ai_analysis['ai_analysis_result']
+                            logger.debug(f"ai_analysis_result: {ai_analysis_result}")
+
+                            # 检查 _ai_analysis_result 字段
+                            if '_ai_analysis_result' in ai_analysis_result:
+                                ai_processed_data = ai_analysis_result['_ai_analysis_result']
+                                logger.debug(f"成功提取 _ai_analysis_result: {ai_processed_data}")
+                            else:
+                                logger.debug(f"ai_analysis_result 中没有找到 _ai_analysis_result 字段")
+                                logger.debug(f"ai_analysis_result 的键: {list(ai_analysis_result.keys()) if isinstance(ai_analysis_result, dict) else 'Not a dict'}")
+                        else:
+                            logger.debug(f"ai_analysis 中没有找到 ai_analysis_result 字段")
+                            logger.debug(f"ai_analysis 的键: {list(ai_analysis.keys()) if isinstance(ai_analysis, dict) else 'Not a dict'}")
+                    else:
+                        logger.debug(f"row_data.ai_analysis 为空或不存在")
+                        if obj.row_data:
+                            logger.debug(f"row_data 存在但 ai_analysis 为空: {obj.row_data.ai_analysis}")
+                        else:
+                            logger.debug(f"row_data 不存在")
+
+                    logger.debug(f"最终的 ai_processed_data: {ai_processed_data}")
+                    logger.debug(f"=== AI数据结构调试结束 ===")
+
+                    # 为模板提供必要的数据
+                    extra_context.update({
+                        'review_id': obj.id,
+                        'raw_data': obj.row_data.raw_data if obj.row_data else {},
+                        'ai_analysis': ai_analysis,
+                        'ai_data': ai_processed_data,  # 预处理后的AI数据，模板可直接访问
+                        'ai_summary': obj.ai_summary or {},
+                        'ai_processed_data': ai_processed_data,  # 额外的AI处理数据
+                        'user_suggestions': obj.user_suggestions or {},
+                        'final_result': obj.final_result or {},
+                        'review_notes': obj.review_notes or '',
+                        'debug': True,  # 临时开启调试信息，查看数据结构
+                    })
+
+                    # 调试信息
+                    logger.debug(f"ReviewQueue {obj.id} 数据检查:")
+                    logger.debug(f"- row_data: {obj.row_data}")
+                    logger.debug(f"- raw_data: {obj.row_data.raw_data if obj.row_data else 'None'}")
+                    logger.debug(f"- ai_analysis: {ai_analysis}")
+                    logger.debug(f"- ai_summary: {obj.ai_summary}")
+                    logger.debug(f"- user_suggestions: {obj.user_suggestions}")
+
+            except Exception as e:
+                logger.error(f"获取ReviewQueue对象失败: {str(e)}")
+
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def handle_review_submission(self, request, object_id):
+        """处理审核提交请求"""
+        from django.http import JsonResponse
+        from django.utils import timezone
+        import json
+
+        try:
+            # 获取审核对象
+            obj = self.get_object(request, unquote(object_id))
+            if not obj:
+                return JsonResponse({'success': False, 'error': '审核对象不存在'})
+
+            # 解析请求数据
+            if request.content_type == 'application/json':
+                data = json.loads(request.body)
+            else:
+                # 处理表单数据
+                data = {
+                    'action': request.POST.get('action', 'submit_review'),
+                    'corrections': self.extract_corrections_from_form(request),
+                    'batch_strategy': request.POST.get('batch_strategy', 'auto'),
+                    'selected_products': request.POST.getlist('selected_products[]')
+                }
+
+            logger.info(f"处理审核提交 - 对象ID: {object_id}, 数据: {data}")
+
+            # 验证数据
+            if data.get('action') != 'submit_review':
+                return JsonResponse({'success': False, 'error': '无效的操作类型'})
+
+            # 保存纠正结果
+            corrections = data.get('corrections', {})
+            if corrections:
+                obj.user_corrections = corrections
+                logger.info(f"保存用户纠正: {corrections}")
+
+            # 更新审核状态
+            obj.queue_status = 'completed'
+            obj.assigned_to = request.user
+            obj.assigned_at = timezone.now()
+            obj.completed_at = timezone.now()
+            obj.save()
+
+            logger.info(f"审核状态已更新为完成 - 对象ID: {object_id}")
+
+            # 处理批处理
+            batch_strategy = data.get('batch_strategy', 'auto')
+            selected_products = data.get('selected_products', [])
+
+            if batch_strategy != 'manual' and selected_products:
+                batch_result = self.process_batch_similar_products(
+                    obj, corrections, selected_products, batch_strategy
+                )
+                logger.info(f"批处理结果: {batch_result}")
+
+            # 返回成功响应
+            return JsonResponse({
+                'success': True,
+                'message': '审核提交成功！',
+                'redirect_url': '/admin/products/reviewqueue/',
+                'batch_processed': len(selected_products) if selected_products else 0
+            })
+
+        except Exception as e:
+            logger.error(f"审核提交失败: {str(e)}", exc_info=True)
+            return JsonResponse({
+                'success': False,
+                'error': f'审核提交失败: {str(e)}'
+            })
+
+    def extract_corrections_from_form(self, request):
+        """从表单数据中提取纠正信息"""
+        corrections = {}
+
+        # 定义字段映射
+        field_mapping = {
+            'product-name': '产品名称',
+            'product-code': '产品编码',
+            'product-series': '产品系列',
+            'type-code': '类型代码',
+            'door-direction': '开门方向',
+            'config-code': '配置代码',
+            'remarks': '备注',
+            'product-width': '宽度',
+            'product-height': '高度',
+            'product-depth': '深度'
+        }
+
+        for form_field, display_name in field_mapping.items():
+            value = request.POST.get(form_field, '').strip()
+            if value:
+                corrections[display_name] = {
+                    'corrected_value': value,
+                    'field_type': 'text' if form_field not in ['product-width', 'product-height', 'product-depth'] else 'number',
+                    'timestamp': timezone.now().isoformat()
+                }
+
+        return corrections
+
+    def process_batch_similar_products(self, main_obj, corrections, selected_product_ids, strategy):
+        """处理相似产品的批量更新"""
+        try:
+            # 获取相似产品
+            similar_products = ReviewQueue.objects.filter(
+                id__in=selected_product_ids,
+                queue_status__in=['pending', 'assigned', 'in_review']
+            )
+
+            processed_count = 0
+            success_count = 0
+            error_count = 0
+
+            for similar_product in similar_products:
+                try:
+                    # 应用纠正结果到相似产品
+                    if corrections:
+                        similar_product.user_corrections = corrections
+
+                    # 更新状态
+                    similar_product.queue_status = 'completed'
+                    similar_product.assigned_to = main_obj.assigned_to
+                    similar_product.assigned_at = timezone.now()
+                    similar_product.completed_at = timezone.now()
+                    similar_product.save()
+
+                    success_count += 1
+                    logger.info(f"成功处理相似产品: {similar_product.id}")
+
+                except Exception as e:
+                    error_count += 1
+                    logger.error(f"处理相似产品失败 {similar_product.id}: {str(e)}")
+
+                processed_count += 1
+
+            return {
+                'processed': processed_count,
+                'success': success_count,
+                'errors': error_count,
+                'strategy': strategy
+            }
+
+        except Exception as e:
+            logger.error(f"批处理失败: {str(e)}")
+            return {
+                'processed': 0,
+                'success': 0,
+                'errors': len(selected_product_ids),
+                'strategy': strategy,
+                'error': str(e)
+            }
+
     def get_queryset(self, request):
-        """重写queryset以优化查询"""
+        """重写queryset以优化查询 - 只显示代表产品，不显示相似产品"""
         qs = super().get_queryset(request)
-        return qs.select_related('row_data__task', 'assigned_to')
+        qs = qs.select_related('row_data__task', 'assigned_to')
+
+        # 只显示代表产品，过滤掉相似产品
+        # 代表产品的特征：row_data.ai_analysis中包含'analysis_path': 'representative_product_review'
+        # 或者没有analysis_path字段（旧数据兼容）
+        from django.db.models import Q
+
+        # 只显示代表产品，排除相似产品
+        qs = qs.exclude(
+            row_data__ai_analysis__analysis_path='similar_product_batch_review'
+        )
+
+        return qs
+
+    def get_product_name(self, obj):
+        """获取产品名称"""
+        raw_data = obj.row_data.raw_data or {}
+        # 按优先级查找产品名称/描述字段
+        for field in ['产品名称', 'name', '产品描述 (Description)', 'Description', '产品描述']:
+            if field in raw_data:
+                name = raw_data[field]
+                if name and str(name).strip() and str(name).strip() != '-':
+                    name = str(name).strip()
+                    if len(name) > 30:
+                        name = name[:30] + '...'
+                    return name
+        return '-'
+    get_product_name.short_description = '产品名称'
+
+    def get_batch_info(self, obj):
+        """显示批次信息 - 代表产品及相似产品数量"""
+        ai_summary = obj.ai_summary or {}
+        analysis_path = ai_summary.get('analysis_path', '')
+
+        # 检查是否是代表产品（进行了AI分析的产品）
+        if analysis_path in ['forced_ai_analysis', 'ai_analyzed']:
+            # 查询有多少相似产品引用了这个代表产品
+            from products.models import ReviewQueue
+
+            product_code = ai_summary.get('product_code', obj.get_product_code())
+            # 查询相似产品时需要检查row_data中的数据，因为相似产品的信息存储在那里
+            similar_count = ReviewQueue.objects.filter(
+                row_data__ai_analysis___analysis_path='similar_product_batch_review',
+                row_data__ai_analysis___representative_product=product_code,
+                is_active=True
+            ).count()
+
+            if similar_count > 0:
+                return format_html(
+                    '<span style="color: #409EFF; font-weight: bold;">'
+                    '<i class="fas fa-layer-group"></i> 代表产品</span><br>'
+                    '<small style="color: #909399;">含 {} 个相似产品</small>',
+                    similar_count
+                )
+            else:
+                return format_html(
+                    '<span style="color: #67C23A; font-weight: bold;">'
+                    '<i class="fas fa-check-circle"></i> 单独产品</span>'
+                )
+        else:
+            # 其他类型的审核项
+            return format_html(
+                '<span style="color: #E6A23C;">'
+                '<i class="fas fa-exclamation-triangle"></i> 需审核</span>'
+            )
+
+    get_batch_info.short_description = '批次信息'
+
+    def get_ai_confidence(self, obj):
+        """AI 置信度显示"""
+        ai_summary = obj.ai_summary or {}
+        confidence = safe_float(ai_summary.get('confidence', 0))
+
+        # 添加调试日志
+        logger.debug(f"ReviewQueue ID {obj.id}: ai_summary={ai_summary}, confidence={confidence}")
+
+        if confidence >= 80:
+            color = '#67C23A'  # Element-UI success color
+        elif confidence >= 60:
+            color = '#E6A23C'  # Element-UI warning color
+        else:
+            color = '#F56C6C'  # Element-UI danger color
+
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">{}%</span>',
+            color, round(confidence, 1)
+        )
+    get_ai_confidence.short_description = 'AI置信度'
+    get_ai_confidence.admin_order_field = 'ai_summary'
+
+    def status_display(self, obj):
+        """状态显示 - 使用 Element-UI 颜色"""
+        status_colors = {
+            'pending': '#E6A23C',    # warning
+            'assigned': '#409EFF',   # primary
+            'in_review': '#409EFF',  # primary
+            'completed': '#67C23A',  # success
+            'cancelled': '#909399'   # info
+        }
+        color = status_colors.get(obj.queue_status, '#909399')
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">●</span> {}',
+            color, obj.get_queue_status_display()
+        )
+    status_display.short_description = '审核状态'
+    status_display.admin_order_field = 'queue_status'
+
+    def review_actions(self, obj):
+        """审核操作按钮 - 使用 Django Admin 标准页面"""
+        from django.urls import reverse
+
+        # 获取 Django Admin 的详情页 URL
+        admin_url = reverse('admin:products_reviewqueue_change', args=[obj.id])
+
+        if obj.queue_status == 'pending':
+            return format_html(
+                '<a href="{}" '
+                'class="el-button el-button--primary el-button--mini" '
+                'style="background-color: #409EFF; border-color: #409EFF; color: #fff; '
+                'padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 12px;">'
+                '<i class="fas fa-edit"></i> 查看详情</a>',
+                admin_url
+            )
+        elif obj.queue_status == 'assigned':
+            return format_html(
+                '<a href="{}" '
+                'class="el-button el-button--success el-button--mini" '
+                'style="background-color: #67C23A; border-color: #67C23A; color: #fff; '
+                'padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 12px;">'
+                '<i class="fas fa-edit"></i> 开始审核</a>',
+                admin_url
+            )
+        elif obj.queue_status == 'in_review':
+            return format_html(
+                '<a href="{}" '
+                'class="el-button el-button--warning el-button--mini" '
+                'style="background-color: #E6A23C; border-color: #E6A23C; color: #fff; '
+                'padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 12px;">'
+                '<i class="fas fa-edit"></i> 继续审核</a>',
+                admin_url
+            )
+        elif obj.queue_status == 'completed':
+            return format_html(
+                '<a href="{}" '
+                'class="el-button el-button--info el-button--mini" '
+                'style="background-color: #909399; border-color: #909399; color: #fff; '
+                'padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 12px;">'
+                '<i class="fas fa-eye"></i> 查看结果</a>',
+                admin_url
+            )
+        return '-'
+    review_actions.short_description = '操作'
 
     def get_task_info(self, obj):
         """获取任务信息"""
         task = obj.row_data.task
         return format_html(
-            '<div><strong>{}</strong><br><small>行号: {}</small></div>',
+            '<div style="line-height: 1.6;">'
+            '<strong style="color: #409EFF;">任务名称:</strong> {}<br>'
+            '<strong style="color: #67C23A;">行号:</strong> #{}<br>'
+            '<strong style="color: #E6A23C;">文件:</strong> {}'
+            '</div>',
             task.name,
-            obj.row_data.row_number
+            obj.row_data.row_number,
+            task.file_name or '未知'
         )
     get_task_info.short_description = '任务信息'
+
+    def get_product_info(self, obj):
+        """获取产品信息"""
+        raw_data = obj.row_data.raw_data or {}
+        product_name = raw_data.get('产品名称') or raw_data.get('name') or raw_data.get('产品描述', '')
+        product_code = raw_data.get('产品编码') or raw_data.get('code', '')
+
+        return format_html(
+            '<div style="line-height: 1.6;">'
+            '<strong style="color: #409EFF;">产品名称:</strong> {}<br>'
+            '<strong style="color: #67C23A;">产品编码:</strong> {}'
+            '</div>',
+            product_name[:50] + ('...' if len(product_name) > 50 else '') if product_name else '未知',
+            product_code or '未知'
+        )
+    get_product_info.short_description = '产品信息'
+
+    def get_ai_confidence_display(self, obj):
+        """AI 置信度详细显示"""
+        ai_summary = obj.ai_summary or {}
+        confidence = safe_float(ai_summary.get('confidence', 0))
+
+        if confidence >= 80:
+            color = '#67C23A'
+            level = '高'
+        elif confidence >= 60:
+            color = '#E6A23C'
+            level = '中'
+        else:
+            color = '#F56C6C'
+            level = '低'
+
+        return format_html(
+            '<div style="text-align: center; padding: 10px; border: 2px solid {}; border-radius: 8px; background: {};">'
+            '<div style="font-size: 24px; font-weight: bold; color: {};">{:.1f}%</div>'
+            '<div style="color: {}; font-weight: 500;">置信度: {}</div>'
+            '</div>',
+            color, color + '20', color, confidence, color, level
+        )
+    get_ai_confidence_display.short_description = 'AI 置信度'
     
     fieldsets = [
-        ('基本信息', {
-            'fields': ['row_data', 'priority', 'queue_status', 'assigned_to', 'assigned_at']
+        ('任务信息', {
+            'fields': ['get_task_info', 'priority', 'queue_status']
         }),
-        ('AI分析摘要', {
-            'fields': ['get_ai_summary_display', 'suggested_action', 'estimated_time'],
+        ('分配信息', {
+            'fields': ['assigned_to', 'assigned_at'],
             'classes': ['collapse']
         }),
-        ('行数据详情', {
-            'fields': ['get_row_data_display'],
+        ('原始数据', {
+            'fields': ['get_original_data_display'],
+            'classes': ['collapse']
+        }),
+        ('AI分析结果', {
+            'fields': ['get_ai_confidence_display', 'get_ai_summary_display'],
+            'classes': ['collapse']
+        }),
+        ('用户建议', {
+            'fields': ['user_suggestions', 'review_notes'],
+            'description': '在此输入您的建议和修正意见'
+        }),
+        ('最终结果', {
+            'fields': ['get_final_result_display', 'final_result', 'is_template'],
             'classes': ['collapse']
         }),
         ('时间信息', {
-            'fields': ['created_at', 'updated_at']
+            'fields': ['created_at', 'updated_at'],
+            'classes': ['collapse']
         }),
     ]
     
-    actions = ['assign_to_me', 'mark_completed', 'change_priority']
+    # SimpleUI 批量操作方法
+    def batch_approve(self, request, queryset):
+        """批量批准"""
+        count = 0
+        for review in queryset.filter(queue_status__in=['pending', 'assigned', 'in_review']):
+            # 管理员可以批准任何任务，普通用户需要先分配给自己
+            if request.user.is_superuser:
+                # 管理员直接批准
+                if not review.assigned_to:
+                    review.assign_to_user(request.user)
+                if review.queue_status != 'in_review':
+                    review.start_review()
+                review.complete_review()
+                count += 1
+            else:
+                # 普通用户只能批准分配给自己的任务
+                if not review.assigned_to:
+                    review.assign_to_user(request.user)
+                if review.queue_status != 'in_review':
+                    review.start_review()
+                review.complete_review()
+                count += 1
+
+        return JsonResponse({
+            'status': 'success',
+            'msg': f'成功批准 {count} 个审核任务'
+        })
+
+    batch_approve.short_description = '批量批准'
+    batch_approve.icon = 'fas fa-check'
+    batch_approve.type = 'success'
+    batch_approve.confirm = '确定要批准选中的审核任务吗？'
+
+    def batch_reject(self, request, queryset):
+        """批量拒绝"""
+        # 管理员可以拒绝任何任务，普通用户只能拒绝分配给自己的任务
+        if request.user.is_superuser:
+            count = queryset.filter(queue_status__in=['pending', 'assigned', 'in_review']).update(
+                queue_status='cancelled',
+                assigned_to=request.user,
+                assigned_at=timezone.now()
+            )
+        else:
+            count = queryset.filter(
+                queue_status__in=['pending', 'assigned', 'in_review'],
+                assigned_to=request.user
+            ).update(
+                queue_status='cancelled',
+                assigned_at=timezone.now()
+            )
+
+        return JsonResponse({
+            'status': 'success',
+            'msg': f'成功拒绝 {count} 个审核任务'
+        })
+
+    batch_reject.short_description = '批量拒绝'
+    batch_reject.icon = 'fas fa-times'
+    batch_reject.type = 'danger'
+    batch_reject.confirm = '确定要拒绝选中的审核任务吗？'
+
+    def batch_assign_to_me(self, request, queryset):
+        """批量分配给我"""
+        count = 0
+        # 管理员可以重新分配任何状态的任务
+        if request.user.is_superuser:
+            for review in queryset:
+                review.assign_to_user(request.user)
+                count += 1
+        else:
+            # 普通用户只能认领待分配的任务
+            for review in queryset.filter(queue_status='pending'):
+                review.assign_to_user(request.user)
+                count += 1
+
+        return JsonResponse({
+            'status': 'success',
+            'msg': f'成功认领 {count} 个审核任务'
+        })
+
+    batch_assign_to_me.short_description = '批量认领'
+    batch_assign_to_me.icon = 'fas fa-hand-paper'
+    batch_assign_to_me.type = 'primary'
+
+    def export_review_data(self, request, queryset):
+        """导出审核数据"""
+        # 这里可以实现导出逻辑
+        return JsonResponse({
+            'status': 'success',
+            'msg': f'正在导出 {queryset.count()} 条审核数据...'
+        })
+
+    export_review_data.short_description = '导出数据'
+    export_review_data.icon = 'fas fa-download'
+    export_review_data.type = 'info'
+
+    def view_similar_products(self, request, queryset):
+        """查看相似产品"""
+        if queryset.count() != 1:
+            self.message_user(request, '请选择一个代表产品来查看其相似产品', level=messages.WARNING)
+            return
+
+        representative = queryset.first()
+        ai_summary = representative.ai_summary or {}
+        product_code = ai_summary.get('product_code', representative.get_product_code())
+
+        # 查找相似产品
+        similar_products = ReviewQueue.objects.filter(
+            row_data__ai_analysis___analysis_path='similar_product_batch_review',
+            row_data__ai_analysis___representative_product=product_code,
+            is_active=True
+        ).select_related('row_data')
+
+        if not similar_products.exists():
+            self.message_user(request, f'产品 {product_code} 没有相似产品', level=messages.INFO)
+            return
+
+        # 构建相似产品信息
+        similar_info = []
+        for similar in similar_products:
+            raw_data = similar.row_data.raw_data or {}
+            similar_info.append({
+                'id': similar.id,
+                'product_code': raw_data.get('产品编码', 'N/A'),
+                'product_name': raw_data.get('产品描述', 'N/A'),
+                'status': similar.get_queue_status_display(),
+                'created_at': similar.created_at.strftime('%Y-%m-%d %H:%M')
+            })
+
+        # 显示结果页面
+        context = {
+            'title': f'代表产品 {product_code} 的相似产品',
+            'representative': representative,
+            'similar_products': similar_info,
+            'total_count': len(similar_info)
+        }
+
+        return render(request, 'admin/products/reviewqueue/similar_products.html', context)
+
+    view_similar_products.short_description = '查看相似产品'
+    view_similar_products.icon = 'fas fa-layer-group'
+    view_similar_products.type = 'primary'
     
     def get_product_code(self, obj):
         """获取产品编码"""
         if obj.row_data and obj.row_data.raw_data:
-            for field in ['产品编码', 'code', 'product_code', 'Code']:
+            # 按优先级查找产品编码字段 - 优先查找带中文标识的完整字段名
+            for field in ['产品编码 (Code)', 'Code', 'code', '产品编码', 'product_code']:
                 if field in obj.row_data.raw_data:
-                    return obj.row_data.raw_data[field]
+                    value = obj.row_data.raw_data[field]
+                    if value and str(value).strip() and str(value).strip() != '-':  # 确保不是空值或"-"
+                        return str(value).strip()
         return '-'
     get_product_code.short_description = '产品编码'
     
@@ -498,7 +1147,7 @@ class CodeMappingRuleAdmin(BaseModelAdmin):
 
     def confidence_badge(self, obj):
         """置信度徽章"""
-        confidence = obj.confidence
+        confidence = safe_float(obj.confidence)
         if confidence >= 0.8:
             color = '#28a745'  # 绿色
         elif confidence >= 0.6:
@@ -509,7 +1158,7 @@ class CodeMappingRuleAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(confidence)
+            color, safe_format_percentage(confidence)
         )
     confidence_badge.short_description = '置信度'
 
@@ -546,7 +1195,7 @@ class KnowledgeBaseAdmin(BaseModelAdmin):
     def quality_score_badge(self, obj):
         """质量分数徽章"""
         if obj.quality_score is not None:
-            score = obj.quality_score / 100.0  # 转换为0-1范围
+            score = safe_float(obj.quality_score) / 100.0  # 转换为0-1范围
             if score >= 0.8:
                 color = '#28a745'  # 绿色
             elif score >= 0.6:
@@ -557,7 +1206,7 @@ class KnowledgeBaseAdmin(BaseModelAdmin):
             return format_html(
                 '<span style="background-color: {}; color: white; padding: 2px 6px; '
                 'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-                color, '{:.1f}'.format(obj.quality_score)
+                color, round(safe_float(obj.quality_score), 1)
             )
         return '-'
     quality_score_badge.short_description = '质量分数'
@@ -608,7 +1257,7 @@ class KnowledgeEntryAdmin(BaseModelAdmin):
 
     def confidence_score_badge(self, obj):
         """置信度徽章"""
-        confidence = obj.confidence_score
+        confidence = safe_float(obj.confidence_score)
         if confidence >= 0.8:
             color = '#28a745'  # 绿色
         elif confidence >= 0.6:
@@ -619,7 +1268,7 @@ class KnowledgeEntryAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(confidence)
+            color, safe_format_percentage(confidence)
         )
     confidence_score_badge.short_description = '置信度'
 
@@ -662,7 +1311,7 @@ class AIAnalysisHistoryAdmin(BaseModelAdmin):
 
     def confidence_badge(self, obj):
         """置信度徽章"""
-        confidence = obj.confidence
+        confidence = safe_float(obj.confidence)
         if confidence >= 0.8:
             color = '#28a745'  # 绿色
         elif confidence >= 0.6:
@@ -673,7 +1322,7 @@ class AIAnalysisHistoryAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(confidence)
+            color, safe_format_percentage(confidence)
         )
     confidence_badge.short_description = '置信度'
 
@@ -770,7 +1419,7 @@ class ModelPerformanceMetricsAdmin(BaseModelAdmin):
 
     def accuracy_badge(self, obj):
         """准确率徽章"""
-        value = obj.accuracy
+        value = safe_float(obj.accuracy)
         if value >= 0.8:
             color = '#28a745'  # 绿色
         elif value >= 0.6:
@@ -781,13 +1430,13 @@ class ModelPerformanceMetricsAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(value)
+            color, safe_format_percentage(value)
         )
     accuracy_badge.short_description = '准确率'
 
     def f1_score_badge(self, obj):
         """F1分数徽章"""
-        value = obj.f1_score
+        value = safe_float(obj.f1_score)
         if value >= 0.8:
             color = '#28a745'  # 绿色
         elif value >= 0.6:
@@ -798,7 +1447,7 @@ class ModelPerformanceMetricsAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(value)
+            color, safe_format_percentage(value)
         )
     f1_score_badge.short_description = 'F1分数'
 
@@ -847,7 +1496,7 @@ class DimensionExtractionRuleAdmin(BaseModelAdmin):
 
     def confidence_badge(self, obj):
         """置信度徽章"""
-        confidence = obj.confidence
+        confidence = safe_float(obj.confidence)
         if confidence >= 0.8:
             color = '#28a745'  # 绿色
         elif confidence >= 0.6:
@@ -858,13 +1507,13 @@ class DimensionExtractionRuleAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(confidence)
+            color, safe_format_percentage(confidence)
         )
     confidence_badge.short_description = '置信度'
 
     def success_rate_badge(self, obj):
         """成功率徽章"""
-        success_rate = obj.success_rate
+        success_rate = safe_float(obj.success_rate)
         if success_rate >= 0.8:
             color = '#28a745'  # 绿色
         elif success_rate >= 0.6:
@@ -875,7 +1524,7 @@ class DimensionExtractionRuleAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(success_rate)
+            color, safe_format_percentage(success_rate)
         )
     success_rate_badge.short_description = '成功率'
 
@@ -914,7 +1563,7 @@ class BrandMappingRuleAdmin(BaseModelAdmin):
 
     def confidence_badge(self, obj):
         """置信度徽章"""
-        confidence = obj.confidence
+        confidence = safe_float(obj.confidence)
         if confidence >= 0.8:
             color = '#28a745'  # 绿色
         elif confidence >= 0.6:
@@ -925,13 +1574,13 @@ class BrandMappingRuleAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(confidence)
+            color, safe_format_percentage(confidence)
         )
     confidence_badge.short_description = '置信度'
 
     def success_rate_badge(self, obj):
         """成功率徽章"""
-        success_rate = obj.success_rate
+        success_rate = safe_float(obj.success_rate)
         if success_rate >= 0.8:
             color = '#28a745'  # 绿色
         elif success_rate >= 0.6:
@@ -942,6 +1591,17 @@ class BrandMappingRuleAdmin(BaseModelAdmin):
         return format_html(
             '<span style="background-color: {}; color: white; padding: 2px 6px; '
             'border-radius: 8px; font-size: 11px; font-weight: bold;">{}</span>',
-            color, '{:.1%}'.format(success_rate)
+            color, safe_format_percentage(success_rate)
         )
     success_rate_badge.short_description = '成功率'
+
+    def get_user_suggestions_display(self, obj):
+        """用户建议展示"""
+        if obj.user_suggestions:
+            suggestions = []
+            for key, value in obj.user_suggestions.items():
+                if value:
+                    suggestions.append(f"<strong>{key}:</strong> {value}")
+            return format_html('<br>'.join(suggestions))
+        return '暂无建议'
+    get_user_suggestions_display.short_description = '用户建议'

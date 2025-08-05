@@ -357,17 +357,34 @@ def enhanced_ai_analysis(self, row_id: int, raw_data: Dict[str, Any], use_rag: b
         # 使用AI分析管理器
         ai_manager = AIAnalysisManager()
 
+        # 修复：正确读取原始Excel数据
+        # 原始Excel列名：Description, code, II, III, IV, V, Remarks
+        input_code = raw_data.get('code', '')
+        description = raw_data.get('Description', '')  # 注意大写D
+
+        # 构建完整的上下文，包含所有原始数据
+        context = {
+            'raw_data': raw_data,  # 传递完整原始数据
+            'price_levels': {
+                'II': raw_data.get('II', ''),
+                'III': raw_data.get('III', ''),
+                'IV': raw_data.get('IV', ''),
+                'V': raw_data.get('V', '')
+            },
+            'remarks': raw_data.get('Remarks', ''),
+            'row_id': row_id,
+            'use_rag': use_rag,
+            'template_type': 'royana_excel'  # 标识数据来源
+        }
+
+        logger.info(f"AI分析输入数据: code='{input_code}', description='{description[:50]}...', 价格等级数量={len([v for v in context['price_levels'].values() if v])}")
+
         # 执行分析
         result = ai_manager.analyze(
-            input_code=raw_data.get('产品编码', '') or raw_data.get('code', ''),
-            description=raw_data.get('产品描述', '') or raw_data.get('description', ''),
-            context={
-                'brand': raw_data.get('品牌', '') or raw_data.get('brand', ''),
-                'series': raw_data.get('系列', '') or raw_data.get('series', ''),
-                'row_id': row_id,
-                'use_rag': use_rag
-            },
-            analysis_type='code_matching'
+            input_code=input_code,
+            description=description,
+            context=context,
+            analysis_type='royana_excel_analysis'  # 更具体的分析类型
         )
 
         # 更新行数据
@@ -526,17 +543,47 @@ def create_review_queue_item(row_data: ImportRowData, ai_result: Dict[str, Any],
         row_data.review_required = True
         row_data.save()
 
+        # 准备AI摘要数据
+        confidence = ai_result.get('confidence', 0.0)
+        mapping = ai_result.get('suggested_mapping', {})
+
+        # 构建增强的AI摘要
+        ai_summary = {
+            'confidence': confidence,
+            'suggested_mapping': mapping,
+            'reasoning': ai_result.get('reasoning', ''),
+            'service_used': ai_result.get('model_used', 'ai_analysis_service'),
+            'risk_level': 'high' if confidence < 0.6 else 'medium',
+            'analysis_type': ai_result.get('analysis_type', 'code_matching'),
+            'processing_time': ai_result.get('processing_time', 0.0),
+            'knowledge_used': ai_result.get('knowledge_used', 0)
+        }
+
+        # 如果是Royana Excel分析，添加额外信息
+        if mapping.get('analysis_type') == 'royana_excel':
+            ai_summary.update({
+                'product_name': mapping.get('product_name', ''),
+                'series': mapping.get('series', ''),
+                'dimensions': {
+                    'width': mapping.get('width', 0),
+                    'height': mapping.get('height', 0),
+                    'depth': mapping.get('depth', 0)
+                },
+                'price_levels': {
+                    'II': mapping.get('price_level_ii', ''),
+                    'III': mapping.get('price_level_iii', ''),
+                    'IV': mapping.get('price_level_iv', ''),
+                    'V': mapping.get('price_level_v', '')
+                },
+                'door_direction': mapping.get('door_direction', ''),
+                'extracted_dimensions': ai_result.get('extracted_dimensions', {})
+            })
+
         # 创建审核队列项
         ReviewQueue.objects.create(
             row_data=row_data,
             priority=priority,
-            ai_summary={
-                'confidence': ai_result.get('confidence', 0.0),
-                'suggested_mapping': ai_result.get('suggested_mapping', {}),
-                'reasoning': ai_result.get('reasoning', ''),
-                'service_used': ai_result.get('service_used', 'unknown'),
-                'risk_level': 'high' if ai_result.get('confidence', 0.0) < 0.6 else 'medium'
-            },
+            ai_summary=ai_summary,
             suggested_action='review_required',
             estimated_time=5  # 预估5分钟审核时间
         )

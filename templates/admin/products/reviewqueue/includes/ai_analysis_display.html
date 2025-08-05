@@ -1,0 +1,142 @@
+<!-- 🤖 AI分析结果显示模块 - 真实数据 -->
+{% if original.row_data.ai_analysis or original.ai_summary %}
+<div class="el-card">
+    <div class="el-card__header">
+        <h3>
+            <i class="fas fa-robot"></i>
+            AI分析结果
+        </h3>
+        <div style="display: flex; gap: 8px;">
+            {% if original.row_data.ai_confidence %}
+            <span class="el-tag el-tag--success">
+                <i class="fas fa-check-circle"></i>
+                置信度 {{ original.row_data.ai_confidence|floatformat:1 }}%
+            </span>
+            {% endif %}
+            {% if original.ai_summary.analysis_path %}
+            <span class="el-tag el-tag--primary">
+                {{ original.ai_summary.analysis_path }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="el-card__body">
+        <!-- AI分析的产品信息 -->
+        {% if original.row_data.ai_analysis %}
+        <div style="margin-bottom: 24px;">
+            <h5 style="margin: 0 0 16px 0; color: var(--el-text-color-primary); display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-tags" style="color: var(--el-color-primary);"></i>
+                AI识别的产品信息
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                {% for key, value in original.row_data.ai_analysis.items %}
+                {% if key.0 != '_' %}
+                <div style="background: var(--el-fill-color-extra-light); padding: 16px; border-radius: var(--el-border-radius-base); border-left: 4px solid var(--el-color-primary);">
+                    <div style="font-size: 12px; color: var(--el-text-color-secondary); margin-bottom: 4px;">{{ key }}</div>
+                    <div style="font-weight: 600; color: var(--el-text-color-primary);">
+                        {% if value %}
+                            {{ value }}
+                        {% else %}
+                            <span style="color: var(--el-text-color-placeholder);">未识别</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- AI推理过程 -->
+        {% if original.row_data.ai_reasoning %}
+        <div style="margin-bottom: 24px;">
+            <h5 style="margin: 0 0 16px 0; color: var(--el-text-color-primary); display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-brain" style="color: var(--el-color-primary);"></i>
+                AI推理过程
+            </h5>
+            <div style="background: var(--el-fill-color-light); padding: 16px; border-radius: var(--el-border-radius-base); border: 1px solid var(--el-border-color-lighter);">
+                <div style="color: var(--el-text-color-regular); line-height: 1.6;">
+                    {{ original.row_data.ai_reasoning }}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- AI分析摘要信息 -->
+        {% if original.ai_summary %}
+        <div style="margin-bottom: 24px;">
+            <h5 style="margin: 0 0 16px 0; color: var(--el-text-color-primary); display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-clipboard-list" style="color: var(--el-color-primary);"></i>
+                分析摘要
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                {% if original.ai_summary.review_reason %}
+                <div style="background: var(--el-fill-color-extra-light); padding: 16px; border-radius: var(--el-border-radius-base); border-left: 4px solid var(--el-color-warning);">
+                    <div style="font-size: 12px; color: var(--el-text-color-secondary); margin-bottom: 4px;">审核原因</div>
+                    <div style="font-weight: 500; color: var(--el-color-warning);">{{ original.ai_summary.review_reason }}</div>
+                </div>
+                {% endif %}
+                
+                {% if original.ai_summary.confidence %}
+                <div style="background: var(--el-fill-color-extra-light); padding: 16px; border-radius: var(--el-border-radius-base); border-left: 4px solid var(--el-color-success);">
+                    <div style="font-size: 12px; color: var(--el-text-color-secondary); margin-bottom: 4px;">AI置信度</div>
+                    <div style="font-weight: 600; color: var(--el-color-success);">{{ original.ai_summary.confidence|floatformat:1 }}%</div>
+                </div>
+                {% endif %}
+                
+                {% if original.ai_summary.dimension_completeness %}
+                <div style="background: var(--el-fill-color-extra-light); padding: 16px; border-radius: var(--el-border-radius-base); border-left: 4px solid var(--el-color-info);">
+                    <div style="font-size: 12px; color: var(--el-text-color-secondary); margin-bottom: 4px;">数据完整性</div>
+                    <div style="font-weight: 600; color: var(--el-color-info);">{{ original.ai_summary.dimension_completeness|floatformat:1 }}%</div>
+                </div>
+                {% endif %}
+                
+                {% if original.ai_summary.service_status %}
+                <div style="background: var(--el-fill-color-extra-light); padding: 16px; border-radius: var(--el-border-radius-base); border-left: 4px solid var(--el-color-primary);">
+                    <div style="font-size: 12px; color: var(--el-text-color-secondary); margin-bottom: 4px;">服务状态</div>
+                    <div style="font-weight: 500; color: var(--el-text-color-primary);">{{ original.ai_summary.service_status }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 快速操作按钮 -->
+        <div style="display: flex; gap: 12px; padding-top: 16px; border-top: 1px solid var(--el-border-color-lighter);">
+            <button class="el-button el-button--primary" onclick="copyAIToSuggestions()">
+                <i class="fas fa-copy"></i>
+                复制AI建议到审核表单
+            </button>
+            <button class="el-button el-button--text" onclick="reanalyzeWithAI()">
+                <i class="fas fa-redo"></i>
+                重新AI分析
+            </button>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- 无AI分析数据时的提示 -->
+<div class="el-card">
+    <div class="el-card__header">
+        <h3>
+            <i class="fas fa-robot"></i>
+            AI分析结果
+        </h3>
+        <span class="el-tag el-tag--warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            无AI分析数据
+        </span>
+    </div>
+    <div class="el-card__body">
+        <div style="text-align: center; padding: 40px 20px; color: var(--el-text-color-secondary);">
+            <i class="fas fa-robot" style="font-size: 48px; color: var(--el-border-color-light); margin-bottom: 16px;"></i>
+            <p style="margin: 0 0 16px 0; font-size: 16px;">暂无AI分析数据</p>
+            <p style="margin: 0 0 24px 0; font-size: 14px;">该产品可能未经过AI分析，或分析数据丢失</p>
+            <button class="el-button el-button--primary" onclick="triggerAIAnalysis()">
+                <i class="fas fa-play"></i>
+                立即进行AI分析
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}

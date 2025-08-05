@@ -41,6 +41,8 @@ class AIProductAnalyzer:
         # 检查OpenAI库是否可用
         if not OPENAI_AVAILABLE:
             logger.warning("OpenAI库未安装，AI分析功能将使用备用解析器")
+            self.client = None
+            self.fallback_mode = True
             return
 
         # 初始化DeepSeek客户端
@@ -50,6 +52,8 @@ class AIProductAnalyzer:
 
         if not api_key:
             logger.warning("DeepSeek API密钥未配置，AI分析功能将使用备用解析器")
+            self.client = None
+            self.fallback_mode = True
             return
 
         try:
@@ -58,10 +62,12 @@ class AIProductAnalyzer:
                 base_url="https://api.deepseek.com",
                 timeout=300.0  # 设置5分钟超时，适应DeepSeek服务器繁忙时的等待
             )
+            self.fallback_mode = False
             logger.info(f"AI产品分析器初始化完成，品牌: {self.brand_analyzer.brand_name}")
         except Exception as e:
             logger.error(f"初始化DeepSeek客户端失败: {e}")
             self.client = None
+            self.fallback_mode = True
     
     def analyze_product_batch(self, products: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
@@ -138,6 +144,8 @@ class AIProductAnalyzer:
                 'match_score': pattern_match_result.match_score,
                 'match_type': pattern_match_result.match_type
             }
+            # 模式匹配的置信度基于匹配分数
+            analyzed_data['_ai_confidence'] = pattern_match_result.match_score
             return analyzed_data
 
         elif force_ai_analysis or dimension_check_result['requires_ai_analysis']:
@@ -183,6 +191,18 @@ class AIProductAnalyzer:
             analyzed_data['_review_reason'] = dimension_check_result.get('reason', '尺寸不完整')
             analyzed_data['_dimension_check'] = dimension_check_result
             analyzed_data['_service_status'] = 'ai_analyzed'
+            analyzed_data['_ai_analyzed'] = True
+
+            # 保存AI分析的原始结果到单独字段
+            ai_result = {k: v for k, v in analyzed_data.items() if not k.startswith('_')}
+            analyzed_data['_ai_analysis_result'] = ai_result
+
+            # 确保AI分析结果被正确保存 - 修复置信度检查逻辑
+            if '_ai_confidence' not in analyzed_data or analyzed_data.get('_ai_confidence') is None:
+                analyzed_data['_ai_confidence'] = 0.5  # 默认置信度
+                logger.warning(f"AI置信度未设置，使用默认值: {code}")
+
+            logger.info(f"AI分析完成: {code}, 置信度: {analyzed_data.get('_ai_confidence', 'N/A')}")
 
         else:
             # 尺寸完整，可以使用备用解析器或AI分析
@@ -297,7 +317,50 @@ class AIProductAnalyzer:
             result["_dimension_confidence"] = dimension_result['total_confidence']
             result["_dimension_sources"] = dimension_result.get('fusion_details', [])
 
+        # 计算备用分析器的置信度
+        fallback_confidence = self._calculate_fallback_confidence(result, dimension_result)
+        result["_ai_confidence"] = fallback_confidence
+
         return result
+
+    def _calculate_fallback_confidence(self, result: Dict[str, Any], dimension_result: Dict[str, Any]) -> float:
+        """计算备用分析器的置信度"""
+        confidence_score = 0.0
+
+        # 1. 基础字段完整性 (30%)
+        required_fields = ["产品描述", "产品编码", "系列", "类型代码"]
+        filled_required = sum(1 for field in required_fields if result.get(field))
+        base_score = (filled_required / len(required_fields)) * 0.3
+
+        # 2. 尺寸信息质量 (50%) - 备用分析器的主要优势
+        dimension_confidence = dimension_result.get('total_confidence', 0.0)
+        dimension_score = dimension_confidence * 0.5
+
+        # 如果尺寸提取成功但total_confidence为0，给予基础分数
+        if dimension_confidence == 0.0:
+            dimensions = dimension_result.get('dimensions', {})
+            if dimensions.get('width', 0) > 0 and dimensions.get('height', 0) > 0 and dimensions.get('depth', 0) > 0:
+                dimension_score = 0.4  # 给予80%的尺寸分数
+                logger.info(f"尺寸提取成功但置信度为0，给予基础分数: {dimension_score}")
+
+        # 3. 代码解析质量 (20%)
+        code_quality = 0.0
+        if result.get("类型代码"):
+            code_quality += 0.1
+        if result.get("开门方向"):
+            code_quality += 0.1
+
+        confidence_score = base_score + dimension_score + code_quality
+
+        # 备用分析器的置信度上限为0.7（因为没有AI语义理解）
+        confidence_score = max(0.0, min(0.7, confidence_score))
+
+        logger.info(f"备用分析器置信度计算: 基础={base_score:.2f}, 尺寸={dimension_score:.2f}, "
+                   f"代码={code_quality:.2f}, 总计={confidence_score:.2f}")
+        logger.info(f"尺寸数据: {dimension_result.get('dimensions', {})}")
+        logger.info(f"原始置信度: {dimension_result.get('total_confidence', 'N/A')}")
+
+        return confidence_score
 
     def _call_deepseek_api(self, prompt: str, max_retries: int = 2) -> str:
         """
@@ -411,22 +474,74 @@ class AIProductAnalyzer:
             json_match = re.search(r'\{.*\}', response, re.DOTALL)
             if json_match:
                 json_str = json_match.group()
-                return json.loads(json_str)
+                parsed_data = json.loads(json_str)
             else:
                 # 如果没有找到JSON，尝试直接解析整个响应
-                return json.loads(response)
-                
+                parsed_data = json.loads(response)
+
+            # 计算AI分析置信度
+            confidence = self._calculate_ai_confidence(parsed_data, response)
+            parsed_data['_ai_confidence'] = confidence
+
+            return parsed_data
+
         except json.JSONDecodeError as e:
             logger.error(f"解析AI响应失败: {e}")
             logger.error(f"原始响应: {response}")
-            
+
             # 返回基本的解析结果
             return self._fallback_parse(response)
     
+    def _calculate_ai_confidence(self, parsed_data: Dict[str, Any], response: str) -> float:
+        """计算AI分析置信度"""
+        confidence_score = 0.0
+
+        # 添加调试日志
+        logger.info(f"计算AI置信度，输入数据: {list(parsed_data.keys())}")
+
+        # 1. 基础字段完整性检查 (40%)
+        required_fields = ["产品描述", "产品编码", "系列", "类型代码"]
+        filled_required = sum(1 for field in required_fields if parsed_data.get(field))
+        base_score = (filled_required / len(required_fields)) * 0.4
+        logger.info(f"基础字段检查: {filled_required}/{len(required_fields)} = {base_score:.2f}")
+
+        # 2. 尺寸信息完整性检查 (30%)
+        dimension_fields = ["宽度", "高度", "深度"]
+        filled_dimensions = sum(1 for field in dimension_fields
+                              if parsed_data.get(field) and self._safe_int(parsed_data.get(field, 0)) > 0)
+        dimension_score = (filled_dimensions / len(dimension_fields)) * 0.3
+        logger.info(f"尺寸字段检查: {filled_dimensions}/{len(dimension_fields)} = {dimension_score:.2f}")
+
+        # 3. 响应质量评估 (20%)
+        response_quality = 0.0
+        if len(response) > 50:  # 响应长度合理
+            response_quality += 0.1
+        if '"' in response and '{' in response:  # 包含JSON格式
+            response_quality += 0.1
+        logger.info(f"响应质量评估: {response_quality:.2f}")
+
+        # 4. 特殊字段加分 (10%)
+        bonus_score = 0.0
+        if parsed_data.get("开门方向"):
+            bonus_score += 0.05
+        if parsed_data.get("配置代码"):
+            bonus_score += 0.05
+        logger.info(f"特殊字段加分: {bonus_score:.2f}")
+
+        confidence_score = base_score + dimension_score + response_quality + bonus_score
+
+        # 确保置信度在0-1之间
+        confidence_score = max(0.0, min(1.0, confidence_score))
+
+        logger.info(f"AI置信度计算完成: 基础={base_score:.2f}, 尺寸={dimension_score:.2f}, "
+                   f"质量={response_quality:.2f}, 加分={bonus_score:.2f}, 总计={confidence_score:.2f}")
+
+        return confidence_score
+
     def _fallback_parse(self, response: str) -> Dict[str, Any]:
         """备用解析方法，当JSON解析失败时使用"""
         logger.warning("使用备用解析方法")
-        
+
         # 基本的文本解析逻辑
         result = {
             "产品描述": "",
@@ -438,40 +553,36 @@ class AIProductAnalyzer:
             "深度": 0,
             "配置代码": "",
             "开门方向": "",
-            "备注": f"AI解析失败，原始响应: {response[:200]}..."
+            "备注": f"AI解析失败，原始响应: {response[:200]}...",
+            "_ai_confidence": 0.1  # 备用解析的置信度很低
         }
-        
+
         return result
     
     def _merge_product_data(self, original: Dict[str, Any], analyzed: Dict[str, Any]) -> Dict[str, Any]:
         """合并原始数据和AI分析结果"""
-        # 创建标准化的产品数据结构
-        result = {
-            # 标准字段（与现有导入系统兼容）
-            "产品描述 (Description)": analyzed.get("产品描述", original.get('Description', '')),
-            "产品编码 (Code)": analyzed.get("产品编码", original.get('code', '')),
-            "系列 (Series)": analyzed.get("系列", ''),
-            "类型代码 (Type_Code)": analyzed.get("类型代码", ''),
-            "宽度 (Width_cm)": self._safe_int(analyzed.get("宽度", 0)),
-            "高度 (Height_cm)": self._safe_int(analyzed.get("高度", 0)),
-            "深度 (Depth_cm)": self._safe_int(analyzed.get("深度", 0)),
-            "配置代码 (Config_Code)": analyzed.get("配置代码", ''),
-            "开门方向 (Door_Swing)": analyzed.get("开门方向", ''),
-            "备注 (Remarks)": analyzed.get("备注", ''),
-            
-            # 价格等级（从原始数据复制）
-            "等级Ⅰ": original.get('Ⅰ', ''),
-            "等级Ⅱ": original.get('Ⅱ', ''),
-            "等级Ⅲ": original.get('Ⅲ', ''),
-            "等级Ⅳ": original.get('Ⅳ', ''),
-            "等级Ⅴ": original.get('Ⅴ', ''),
+        # 保留原始Excel数据结构，不创建新的字段名
+        result = original.copy()
+
+        # 将AI分析结果存储在单独的字段中，不污染原始数据
+        result['_ai_analysis_result'] = {
+            "产品描述": analyzed.get("产品描述", ''),
+            "产品编码": analyzed.get("产品编码", ''),
+            "系列": analyzed.get("系列", ''),
+            "类型代码": analyzed.get("类型代码", ''),
+            "宽度": self._safe_int(analyzed.get("宽度", 0)),
+            "高度": self._safe_int(analyzed.get("高度", 0)),
+            "深度": self._safe_int(analyzed.get("深度", 0)),
+            "配置代码": analyzed.get("配置代码", ''),
+            "开门方向": analyzed.get("开门方向", ''),
+            "备注": analyzed.get("备注", ''),
         }
-        
-        # 添加元数据
+
+        # 添加AI分析元数据
         result['_ai_analyzed'] = True
         result['_brand'] = self.brand_analyzer.brand_code
-        result['_original_data'] = original
-        
+        result['_ai_confidence'] = analyzed.get('_ai_confidence', 0.0)
+
         return result
     
     def _create_error_product(self, original: Dict[str, Any], error_msg: str) -> Dict[str, Any]:
@@ -675,7 +786,9 @@ class AIProductAnalyzer:
             "_dimension_check": dimension_check_result,
             "_service_status": "ai_force_required_but_unavailable",
             "_analysis_method": "none",  # 表示没有使用任何分析方法
-            "_error": "AI服务不可用，无法完成强制AI分析"
+            "_error": "AI服务不可用，无法完成强制AI分析",
+            "_ai_confidence": 0.0,  # AI不可用时置信度为0
+            "_ai_analyzed": False
         }
 
         # 尝试从编码中提取基础信息（不依赖AI）

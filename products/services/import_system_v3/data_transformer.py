@@ -99,10 +99,8 @@ class DataTransformer:
 
     def _has_multiline_content(self, data: str) -> bool:
         """检测是否包含多行内容"""
-        # 检查是否包含<br>标签
-        if '<br>' in data:
-            logger.debug("检测到<br>标签，判定为多行内容")
-            return True
+        # 注意：仅仅包含<br>标签不代表是多行内容
+        # <br>标签通常用于Description字段内的换行，不应该拆分成多个产品记录
 
         # 检查是否有单元格包含多行编码格式
         lines = data.strip().split('\n')
@@ -115,24 +113,37 @@ class DataTransformer:
                         logger.debug("检测到多个产品编码，判定为多行内容")
                         return True
 
+                    # 检查是否有真正的多行产品数据（同一个单元格包含多个独立的产品信息）
+                    # 例如：单元格包含多个完整的产品编码，用空格或换行分隔
+                    cell_content = cell.strip()
+                    if cell_content:
+                        # 检查是否包含多个独立的产品编码（不是Description中的<br>）
+                        product_code_pattern = r'[A-Z]-[A-Z0-9]+-[0-9]+'
+                        product_codes = re.findall(product_code_pattern, cell_content)
+                        if len(product_codes) > 1:
+                            logger.debug(f"检测到多个产品编码在同一单元格: {product_codes}")
+                            return True
+
+        logger.debug("未检测到真正的多行内容，使用标准Markdown表格解析")
         return False
     
     def _parse_markdown_table(self, data: str) -> List[Dict[str, Any]]:
-        """解析Markdown表格"""
+        """解析Markdown表格 - 修复版：正确处理合并单元格"""
         lines = data.strip().split('\n')
         parsed_data = []
         headers = []
-        
+        last_description = ""  # 用于处理Description字段的合并单元格
+
         for i, line in enumerate(lines):
             line = line.strip()
             if not line:
                 continue
-            
+
             # 跳过分隔符行（支持多种格式）
             if ('---' in line or ':---' in line or
                 (line.count('--') >= 3 and line.count('|') >= 2)):  # 支持 |--|--|--| 格式
                 continue
-            
+
             if '|' in line:
                 # 处理表格行
                 cells = [cell.strip() for cell in line.split('|')]
@@ -141,21 +152,42 @@ class DataTransformer:
                     cells = cells[1:]
                 if cells and not cells[-1]:
                     cells = cells[:-1]
-                
+
                 if not headers:
                     # 第一行作为表头
                     headers = cells
                     logger.debug(f"检测到表头: {headers}")
                 else:
-                    # 数据行
+                    # 数据行 - 修复合并单元格处理逻辑
                     if len(cells) >= len(headers):
                         row_data = {}
                         for j, header in enumerate(headers):
                             if j < len(cells):
-                                row_data[header] = self._clean_cell_value(cells[j])
-                        parsed_data.append(row_data)
-        
-        logger.info(f"Markdown表格解析完成，共{len(parsed_data)}行数据")
+                                cell_value = self._clean_cell_value(cells[j])
+
+                                # 特殊处理Description字段的合并单元格
+                                if header.lower() in ['description', '产品描述']:
+                                    if cell_value:  # 如果当前行有Description值
+                                        last_description = cell_value
+                                        row_data[header] = cell_value
+                                    else:  # 如果当前行Description为空，使用上一行的值
+                                        row_data[header] = last_description
+                                        logger.debug(f"行{i}: Description为空，使用上一行内容: {last_description}")
+                                else:
+                                    # 其他字段（包括code）保持原值，不继承
+                                    row_data[header] = cell_value
+
+                        # 只有当code字段不为空时才添加到结果中
+                        code_fields = ['code', 'Code', '产品编码', '编码']
+                        has_valid_code = any(row_data.get(field) for field in code_fields)
+
+                        if has_valid_code:
+                            parsed_data.append(row_data)
+                            logger.debug(f"添加有效数据行: {row_data.get('code', row_data.get('Code', 'N/A'))}")
+                        else:
+                            logger.debug(f"跳过无效数据行（缺少产品编码）: {row_data}")
+
+        logger.info(f"Markdown表格解析完成，共{len(parsed_data)}行有效数据")
         return parsed_data
     
     def _parse_csv_data(self, data: str) -> List[Dict[str, Any]]:

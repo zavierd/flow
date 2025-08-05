@@ -1,0 +1,338 @@
+"""
+产品数据存储服务
+
+将审核通过的数据格式化并存储到SPU/SKU数据库
+创建日期：2025-01-08
+"""
+
+import logging
+from typing import Dict, List, Any, Optional, Tuple
+from django.db import transaction
+from django.utils import timezone
+from django.contrib.auth.models import User
+from decimal import Decimal
+
+from products.models import (
+    SPU, SKU, Category, Brand, Attribute, AttributeValue,
+    ReviewQueue, ImportRowData, ProductImage
+)
+
+logger = logging.getLogger(__name__)
+
+
+class ProductDataStorageService:
+    """产品数据存储服务类"""
+    
+    def __init__(self):
+        self.logger = logger
+    
+    def store_reviewed_product(self, 
+                             review_id: int,
+                             corrected_data: Dict[str, Any],
+                             user: User) -> Dict[str, Any]:
+        """
+        存储审核通过的产品数据
+        
+        Args:
+            review_id: 审核ID
+            corrected_data: 纠正后的数据
+            user: 审核用户
+            
+        Returns:
+            存储结果
+        """
+        try:
+            with transaction.atomic():
+                # 获取审核记录
+                review = ReviewQueue.objects.select_related(
+                    'row_data', 'row_data__task'
+                ).get(id=review_id)
+                
+                # 解析纠正后的数据
+                parsed_data = self._parse_corrected_data(corrected_data, review)
+                
+                # 创建或更新SPU
+                spu_result = self._create_or_update_spu(parsed_data, user)
+                
+                # 创建或更新SKU
+                sku_result = self._create_or_update_sku(parsed_data, spu_result['spu'], user)
+                
+                # 更新审核状态
+                review.row_data.status = 'imported'
+                review.row_data.final_mapping = parsed_data
+                review.row_data.save()
+                
+                # 记录存储结果
+                storage_result = {
+                    'success': True,
+                    'review_id': review_id,
+                    'spu_id': spu_result['spu'].id,
+                    'sku_id': sku_result['sku'].id,
+                    'spu_created': spu_result['created'],
+                    'sku_created': sku_result['created'],
+                    'stored_at': timezone.now().isoformat(),
+                    'stored_by': user.username
+                }
+                
+                logger.info(f"产品数据存储成功: 审核ID {review_id}, SPU ID {spu_result['spu'].id}, SKU ID {sku_result['sku'].id}")
+                
+                return storage_result
+                
+        except Exception as e:
+            logger.error(f"产品数据存储失败: {e}")
+            return {
+                'success': False,
+                'error': str(e),
+                'review_id': review_id
+            }
+    
+    def _parse_corrected_data(self, corrected_data: Dict[str, Any], review: ReviewQueue) -> Dict[str, Any]:
+        """解析纠正后的数据"""
+        try:
+            # 获取原始数据和AI分析结果
+            original_data = review.row_data.raw_data
+            ai_analysis = review.ai_summary
+            
+            # 合并数据：优先使用纠正数据，其次AI分析，最后原始数据
+            parsed = {
+                'spu': {
+                    'name': corrected_data.get('产品名称') or ai_analysis.get('产品名称') or original_data.get('产品描述', ''),
+                    'code': corrected_data.get('产品编码') or ai_analysis.get('产品编码') or original_data.get('产品编码', ''),
+                    'brand_name': corrected_data.get('产品系列') or ai_analysis.get('产品系列') or original_data.get('产品系列', ''),
+                    'category_name': corrected_data.get('类型代码') or ai_analysis.get('类型代码') or original_data.get('类型代码', ''),
+                    'description': corrected_data.get('产品描述') or ai_analysis.get('产品描述') or original_data.get('产品描述', ''),
+                    'specifications': {
+                        'series': corrected_data.get('产品系列') or ai_analysis.get('产品系列', ''),
+                        'type_code': corrected_data.get('类型代码') or ai_analysis.get('类型代码', ''),
+                        'original_code': original_data.get('产品编码', ''),
+                        'ai_confidence': ai_analysis.get('confidence', 0.95)
+                    }
+                },
+                'sku': {
+                    'name': corrected_data.get('产品名称') or ai_analysis.get('产品名称') or original_data.get('产品描述', ''),
+                    'dimensions': self._parse_dimensions(corrected_data, ai_analysis, original_data),
+                    'attributes': self._parse_attributes(corrected_data, ai_analysis, original_data),
+                    'pricing': self._parse_pricing(corrected_data, ai_analysis, original_data)
+                },
+                'metadata': {
+                    'import_task_id': review.row_data.task.id,
+                    'review_id': review.id,
+                    'corrected_fields': list(corrected_data.keys()),
+                    'correction_count': len(corrected_data),
+                    'reviewer': review.assigned_to.username if review.assigned_to else 'system',
+                    'review_time': timezone.now().isoformat()
+                }
+            }
+            
+            return parsed
+            
+        except Exception as e:
+            logger.error(f"解析纠正数据失败: {e}")
+            raise
+    
+    def _parse_dimensions(self, corrected_data: Dict, ai_analysis: Dict, original_data: Dict) -> Dict[str, Any]:
+        """解析尺寸信息"""
+        dimensions = {
+            'width': 0,
+            'height': 0,
+            'depth': 0,
+            'unit': 'cm'
+        }
+        
+        # 尝试从各个数据源解析尺寸
+        for source in [corrected_data, ai_analysis, original_data]:
+            if '宽度' in source:
+                try:
+                    dimensions['width'] = float(source['宽度'])
+                except (ValueError, TypeError):
+                    pass
+            if '高度' in source:
+                try:
+                    dimensions['height'] = float(source['高度'])
+                except (ValueError, TypeError):
+                    pass
+            if '深度' in source:
+                try:
+                    dimensions['depth'] = float(source['深度'])
+                except (ValueError, TypeError):
+                    pass
+        
+        return dimensions
+    
+    def _parse_attributes(self, corrected_data: Dict, ai_analysis: Dict, original_data: Dict) -> Dict[str, Any]:
+        """解析属性信息"""
+        attributes = {}
+        
+        # 开门方向
+        door_direction = (corrected_data.get('开门方向') or 
+                         ai_analysis.get('开门方向') or 
+                         original_data.get('开门方向', ''))
+        if door_direction:
+            attributes['door_direction'] = door_direction
+        
+        # 备注信息
+        remarks = (corrected_data.get('备注') or 
+                  ai_analysis.get('备注') or 
+                  original_data.get('备注', ''))
+        if remarks:
+            attributes['remarks'] = remarks
+        
+        return attributes
+    
+    def _parse_pricing(self, corrected_data: Dict, ai_analysis: Dict, original_data: Dict) -> Dict[str, Any]:
+        """解析价格信息"""
+        pricing = {
+            'tier_2': 0,
+            'tier_3': 0,
+            'tier_4': 0,
+            'tier_5': 0,
+            'currency': 'CNY'
+        }
+        
+        # 尝试解析各级价格
+        for tier in ['tier_2', 'tier_3', 'tier_4', 'tier_5']:
+            for source in [corrected_data, ai_analysis, original_data]:
+                price_key = f'{tier}_price'
+                if price_key in source:
+                    try:
+                        pricing[tier] = float(source[price_key])
+                        break
+                    except (ValueError, TypeError):
+                        pass
+        
+        return pricing
+    
+    def _create_or_update_spu(self, parsed_data: Dict[str, Any], user: User) -> Dict[str, Any]:
+        """创建或更新SPU"""
+        spu_data = parsed_data['spu']
+        
+        # 获取或创建品牌
+        brand = self._get_or_create_brand(spu_data['brand_name'])
+        
+        # 获取或创建分类
+        category = self._get_or_create_category(spu_data['category_name'])
+        
+        # 检查SPU是否已存在
+        spu, created = SPU.objects.get_or_create(
+            code=spu_data['code'],
+            defaults={
+                'name': spu_data['name'],
+                'brand': brand,
+                'category': category,
+                'description': spu_data['description'],
+                'specifications': spu_data['specifications'],
+                'is_active': True
+            }
+        )
+        
+        if not created:
+            # 更新现有SPU
+            spu.name = spu_data['name']
+            spu.brand = brand
+            spu.category = category
+            spu.description = spu_data['description']
+            spu.specifications = spu_data['specifications']
+            spu.save()
+        
+        return {'spu': spu, 'created': created}
+    
+    def _create_or_update_sku(self, parsed_data: Dict[str, Any], spu: SPU, user: User) -> Dict[str, Any]:
+        """创建或更新SKU"""
+        sku_data = parsed_data['sku']
+        
+        # 生成SKU编码（基于SPU编码和尺寸）
+        dimensions = sku_data['dimensions']
+        sku_code = f"{spu.code}-{dimensions['width']}x{dimensions['height']}x{dimensions['depth']}"
+        
+        # 检查SKU是否已存在
+        sku, created = SKU.objects.get_or_create(
+            code=sku_code,
+            spu=spu,
+            defaults={
+                'name': sku_data['name'],
+                'dimensions': dimensions,
+                'attributes': sku_data['attributes'],
+                'pricing': sku_data['pricing'],
+                'is_active': True
+            }
+        )
+        
+        if not created:
+            # 更新现有SKU
+            sku.name = sku_data['name']
+            sku.dimensions = dimensions
+            sku.attributes = sku_data['attributes']
+            sku.pricing = sku_data['pricing']
+            sku.save()
+        
+        return {'sku': sku, 'created': created}
+    
+    def _get_or_create_brand(self, brand_name: str) -> Brand:
+        """获取或创建品牌"""
+        if not brand_name:
+            brand_name = '未分类'
+        
+        brand, created = Brand.objects.get_or_create(
+            name=brand_name,
+            defaults={
+                'description': f'自动创建的品牌: {brand_name}',
+                'is_active': True
+            }
+        )
+        
+        return brand
+    
+    def _get_or_create_category(self, category_name: str) -> Category:
+        """获取或创建分类"""
+        if not category_name:
+            category_name = '未分类'
+        
+        category, created = Category.objects.get_or_create(
+            name=category_name,
+            defaults={
+                'description': f'自动创建的分类: {category_name}',
+                'is_active': True
+            }
+        )
+        
+        return category
+    
+    def batch_store_products(self, 
+                           review_ids: List[int],
+                           user: User) -> Dict[str, Any]:
+        """批量存储产品数据"""
+        results = {
+            'success_count': 0,
+            'failed_count': 0,
+            'success_items': [],
+            'failed_items': [],
+            'total_count': len(review_ids)
+        }
+        
+        for review_id in review_ids:
+            try:
+                # 获取审核记录的纠正数据
+                review = ReviewQueue.objects.get(id=review_id)
+                corrected_data = review.user_suggestions or {}
+                
+                # 存储产品数据
+                result = self.store_reviewed_product(review_id, corrected_data, user)
+                
+                if result['success']:
+                    results['success_count'] += 1
+                    results['success_items'].append(result)
+                else:
+                    results['failed_count'] += 1
+                    results['failed_items'].append(result)
+                    
+            except Exception as e:
+                logger.error(f"批量存储产品 {review_id} 失败: {e}")
+                results['failed_count'] += 1
+                results['failed_items'].append({
+                    'review_id': review_id,
+                    'error': str(e)
+                })
+        
+        logger.info(f"批量存储完成: 成功 {results['success_count']}, 失败 {results['failed_count']}")
+        
+        return results

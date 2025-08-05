@@ -1,0 +1,275 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% comment %}
+SimpleUI 标准基础模板
+基于 Django SimpleUI 官方标准规范
+提供统一的 Element-UI 风格界面
+{% endcomment %}
+
+{% block title %}
+    {% block page_title %}{{ title }}{% endblock %} - Flow 产品管理系统
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<!-- SimpleUI 标准样式文件 -->
+<link rel="stylesheet" href="{% static 'admin/css/simpleui_standard.css' %}">
+
+<!-- Element-UI 设计变量 -->
+<style>
+:root {
+    /* Element-UI 主色调 */
+    --el-color-primary: #409EFF;
+    --el-color-success: #67C23A;
+    --el-color-warning: #E6A23C;
+    --el-color-danger: #F56C6C;
+    --el-color-info: #909399;
+    
+    /* 边框颜色 */
+    --el-border-color-base: #DCDFE6;
+    --el-border-color-light: #E4E7ED;
+    --el-border-color-lighter: #EBEEF5;
+    
+    /* 文字颜色 */
+    --el-text-color-primary: #303133;
+    --el-text-color-regular: #606266;
+    --el-text-color-secondary: #909399;
+    --el-text-color-placeholder: #C0C4CC;
+    
+    /* 背景颜色 */
+    --el-bg-color-page: #F2F3F5;
+    --el-fill-color-light: #F5F7FA;
+    
+    /* 阴影和圆角 */
+    --el-box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+    --el-border-radius-base: 4px;
+}
+
+/* SimpleUI 页面容器优化 */
+#content {
+    background: var(--el-bg-color-page);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* SimpleUI 面包屑导航 */
+.breadcrumbs {
+    background: #fff;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--el-border-radius-base);
+    padding: 12px 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--el-box-shadow-light);
+}
+
+.breadcrumbs a {
+    color: var(--el-color-primary);
+    text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+    color: #66b1ff;
+}
+
+/* SimpleUI 页面头部 */
+.page-header {
+    background: #fff;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--el-border-radius-base);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--el-box-shadow-light);
+}
+
+.page-header h1 {
+    margin: 0;
+    color: var(--el-text-color-primary);
+    font-size: 24px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+
+.page-header h1 i {
+    margin-right: 12px;
+    color: var(--el-color-primary);
+}
+
+.page-subtitle {
+    margin: 8px 0 0 0;
+    color: var(--el-text-color-secondary);
+    font-size: 14px;
+}
+
+/* SimpleUI 操作按钮组 */
+.page-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+/* SimpleUI 响应式设计 */
+@media (max-width: 768px) {
+    #content {
+        padding: 16px;
+    }
+    
+    .breadcrumbs,
+    .page-header {
+        padding: 16px;
+    }
+    
+    .page-header h1 {
+        font-size: 20px;
+    }
+    
+    .page-actions {
+        flex-direction: column;
+    }
+}
+</style>
+
+{% block extra_css %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+<!-- SimpleUI 面包屑导航 -->
+{% block breadcrumbs %}
+{% if breadcrumbs %}
+<div class="breadcrumbs">
+    {% for breadcrumb in breadcrumbs %}
+        {% if not forloop.last %}
+            <a href="{{ breadcrumb.url }}">{{ breadcrumb.title }}</a>
+            <span style="margin: 0 8px; color: var(--el-text-color-secondary);">/</span>
+        {% else %}
+            <span style="color: var(--el-text-color-primary);">{{ breadcrumb.title }}</span>
+        {% endif %}
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+<!-- SimpleUI 页面头部 -->
+{% block page_header %}
+<div class="page-header">
+    <h1>
+        {% block page_icon %}<i class="fas fa-file-alt"></i>{% endblock %}
+        {% block page_heading %}{{ title }}{% endblock %}
+    </h1>
+    {% block page_subtitle %}
+    {% if subtitle %}
+    <div class="page-subtitle">{{ subtitle }}</div>
+    {% endif %}
+    {% endblock %}
+    
+    {% block page_actions %}
+    {% if page_actions %}
+    <div class="page-actions">
+        {% for action in page_actions %}
+        <a href="{{ action.url }}" class="el-button {{ action.type|default:'el-button--default' }}">
+            {% if action.icon %}<i class="{{ action.icon }}"></i>{% endif %}
+            {{ action.title }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endblock %}
+</div>
+{% endblock %}
+
+<!-- SimpleUI 主要内容区域 -->
+<div class="main-content-area">
+    {% block main_content %}
+    {% block simpleui_content %}
+    <!-- 子模板在这里定义具体内容 -->
+    {% endblock %}
+    {% endblock %}
+</div>
+
+<!-- SimpleUI 页面底部 -->
+{% block page_footer %}
+{% if show_footer %}
+<div class="page-footer" style="margin-top: 40px; padding: 20px; text-align: center; color: var(--el-text-color-secondary); font-size: 12px;">
+    <div style="border-top: 1px solid var(--el-border-color-lighter); padding-top: 20px;">
+        Flow 整木定制产品库管理系统 - 基于 Django SimpleUI
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+{% endblock %}
+
+{% block extrajs %}
+{{ block.super }}
+<!-- SimpleUI 增强功能 -->
+<script src="{% static 'admin/js/simpleui_enhancements.js' %}"></script>
+
+<!-- SimpleUI 通用功能 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // SimpleUI 卡片悬停效果
+    const cards = document.querySelectorAll('.el-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = 'var(--el-box-shadow)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = 'var(--el-box-shadow-light)';
+        });
+    });
+    
+    // SimpleUI 按钮点击效果
+    const buttons = document.querySelectorAll('.el-button');
+    buttons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            // 创建波纹效果
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+            
+            ripple.style.cssText = `
+                position: absolute;
+                width: ${size}px;
+                height: ${size}px;
+                left: ${x}px;
+                top: ${y}px;
+                background: rgba(255, 255, 255, 0.3);
+                border-radius: 50%;
+                transform: scale(0);
+                animation: ripple 0.6s linear;
+                pointer-events: none;
+            `;
+            
+            this.style.position = 'relative';
+            this.style.overflow = 'hidden';
+            this.appendChild(ripple);
+            
+            setTimeout(() => {
+                if (ripple.parentNode) {
+                    ripple.parentNode.removeChild(ripple);
+                }
+            }, 600);
+        });
+    });
+});
+
+// 添加波纹动画
+const rippleStyle = document.createElement('style');
+rippleStyle.textContent = `
+    @keyframes ripple {
+        to {
+            transform: scale(4);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(rippleStyle);
+</script>
+
+{% block extra_js %}{% endblock %}
+{% endblock %}

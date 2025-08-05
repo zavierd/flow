@@ -1,0 +1,298 @@
+<!-- 🧠 SimpleUI 标准 RAG学习反馈模块 -->
+<div class="el-card rag-learning-module">
+    <div class="el-card__header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                <i class="fas fa-brain" style="color: var(--el-color-success); margin-right: 8px;"></i>
+                RAG学习反馈系统
+            </h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="el-tag el-tag--success">
+                    <i class="fas fa-graduation-cap"></i>
+                    渐进式学习
+                </span>
+                <span class="el-tag el-tag--info" id="learning-value">
+                    <i class="fas fa-star"></i>
+                    学习价值 <strong>0</strong>分
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="el-card__body">
+        <!-- 学习价值评估 -->
+        <div class="learning-assessment-section">
+            <h4>
+                <i class="fas fa-chart-line"></i>
+                学习价值评估
+            </h4>
+            <div class="assessment-grid">
+                <div class="assessment-item">
+                    <div class="assessment-icon">
+                        <i class="fas fa-edit" style="color: var(--el-color-primary);"></i>
+                    </div>
+                    <div class="assessment-content">
+                        <div class="assessment-title">纠正质量</div>
+                        <div class="assessment-desc">用户纠正的准确性和完整性</div>
+                        <div class="assessment-score">
+                            <div class="score-bar">
+                                <div class="score-fill" id="correction-quality-fill" style="width: 0%;"></div>
+                            </div>
+                            <span class="score-text" id="correction-quality-score">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="assessment-item">
+                    <div class="assessment-icon">
+                        <i class="fas fa-database" style="color: var(--el-color-success);"></i>
+                    </div>
+                    <div class="assessment-content">
+                        <div class="assessment-title">数据丰富度</div>
+                        <div class="assessment-desc">纠正数据对知识库的贡献度</div>
+                        <div class="assessment-score">
+                            <div class="score-bar">
+                                <div class="score-fill" id="data-richness-fill" style="width: 0%;"></div>
+                            </div>
+                            <span class="score-text" id="data-richness-score">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="assessment-item">
+                    <div class="assessment-icon">
+                        <i class="fas fa-sync" style="color: var(--el-color-warning);"></i>
+                    </div>
+                    <div class="assessment-content">
+                        <div class="assessment-title">模式识别</div>
+                        <div class="assessment-desc">对AI模式识别能力的改进</div>
+                        <div class="assessment-score">
+                            <div class="score-bar">
+                                <div class="score-fill" id="pattern-recognition-fill" style="width: 0%;"></div>
+                            </div>
+                            <span class="score-text" id="pattern-recognition-score">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="assessment-item">
+                    <div class="assessment-icon">
+                        <i class="fas fa-users" style="color: var(--el-color-info);"></i>
+                    </div>
+                    <div class="assessment-content">
+                        <div class="assessment-title">批量影响</div>
+                        <div class="assessment-desc">对相似产品的学习影响范围</div>
+                        <div class="assessment-score">
+                            <div class="score-bar">
+                                <div class="score-fill" id="batch-impact-fill" style="width: 0%;"></div>
+                            </div>
+                            <span class="score-text" id="batch-impact-score">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学习数据预览 -->
+        <div class="learning-data-section">
+            <h4>
+                <i class="fas fa-eye"></i>
+                学习数据预览
+            </h4>
+            <div class="learning-data-container">
+                <div class="data-tabs">
+                    <button class="data-tab active" data-tab="corrections" onclick="switchLearningTab('corrections')">
+                        纠正数据
+                    </button>
+                    <button class="data-tab" data-tab="patterns" onclick="switchLearningTab('patterns')">
+                        模式数据
+                    </button>
+                    <button class="data-tab" data-tab="context" onclick="switchLearningTab('context')">
+                        上下文数据
+                    </button>
+                </div>
+                
+                <div class="data-content">
+                    <!-- 纠正数据面板 -->
+                    <div class="data-panel active" id="corrections-panel">
+                        <div class="data-preview">
+                            <h5>用户纠正记录</h5>
+                            <div class="correction-records" id="correction-records-preview">
+                                <div class="record-item">
+                                    <div class="record-field">产品名称</div>
+                                    <div class="record-change">
+                                        <span class="before">AI: 待更新...</span>
+                                        <i class="fas fa-arrow-right"></i>
+                                        <span class="after">用户: 待更新...</span>
+                                    </div>
+                                    <div class="record-confidence">置信度提升: +15%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 模式数据面板 -->
+                    <div class="data-panel" id="patterns-panel">
+                        <div class="data-preview">
+                            <h5>识别模式改进</h5>
+                            <div class="pattern-improvements">
+                                <div class="pattern-item">
+                                    <div class="pattern-type">编码解析模式</div>
+                                    <div class="pattern-desc">NOVO系列编码规则优化</div>
+                                    <div class="pattern-impact">影响相似产品: <strong>12</strong> 个</div>
+                                </div>
+                                <div class="pattern-item">
+                                    <div class="pattern-type">尺寸提取模式</div>
+                                    <div class="pattern-desc">尺寸信息提取准确性提升</div>
+                                    <div class="pattern-impact">影响相似产品: <strong>8</strong> 个</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 上下文数据面板 -->
+                    <div class="data-panel" id="context-panel">
+                        <div class="data-preview">
+                            <h5>上下文关联数据</h5>
+                            <div class="context-data">
+                                <div class="context-item">
+                                    <div class="context-type">产品系列上下文</div>
+                                    <div class="context-value">NOVO系列特征库</div>
+                                </div>
+                                <div class="context-item">
+                                    <div class="context-type">编码规则上下文</div>
+                                    <div class="context-value">底柜类型识别规则</div>
+                                </div>
+                                <div class="context-item">
+                                    <div class="context-type">尺寸规范上下文</div>
+                                    <div class="context-value">标准尺寸规格库</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学习效果预测 -->
+        <div class="learning-prediction-section">
+            <h4>
+                <i class="fas fa-crystal-ball"></i>
+                学习效果预测
+            </h4>
+            <div class="prediction-grid">
+                <div class="prediction-item">
+                    <div class="prediction-metric">
+                        <div class="metric-title">AI准确率提升</div>
+                        <div class="metric-value">
+                            <span class="value-number" id="accuracy-improvement">+0%</span>
+                            <div class="value-trend">
+                                <i class="fas fa-arrow-up text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="prediction-item">
+                    <div class="prediction-metric">
+                        <div class="metric-title">处理效率提升</div>
+                        <div class="metric-value">
+                            <span class="value-number" id="efficiency-improvement">+0%</span>
+                            <div class="value-trend">
+                                <i class="fas fa-arrow-up text-success"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="prediction-item">
+                    <div class="prediction-metric">
+                        <div class="metric-title">相似产品受益</div>
+                        <div class="metric-value">
+                            <span class="value-number" id="similar-benefit">0</span>
+                            <div class="value-unit">个产品</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="prediction-item">
+                    <div class="prediction-metric">
+                        <div class="metric-title">知识库增长</div>
+                        <div class="metric-value">
+                            <span class="value-number" id="knowledge-growth">+0</span>
+                            <div class="value-unit">条规则</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 反馈配置 -->
+        <div class="feedback-config-section">
+            <h4>
+                <i class="fas fa-cogs"></i>
+                反馈配置
+            </h4>
+            <div class="config-options">
+                <div class="config-group">
+                    <label class="config-label">
+                        <input type="checkbox" id="enable-auto-learning" checked>
+                        <span class="checkmark"></span>
+                        启用自动学习
+                    </label>
+                    <div class="config-desc">自动将纠正数据加入RAG知识库</div>
+                </div>
+                
+                <div class="config-group">
+                    <label class="config-label">
+                        <input type="checkbox" id="enable-pattern-extraction" checked>
+                        <span class="checkmark"></span>
+                        启用模式提取
+                    </label>
+                    <div class="config-desc">从纠正数据中提取新的识别模式</div>
+                </div>
+                
+                <div class="config-group">
+                    <label class="config-label">
+                        <input type="checkbox" id="enable-similarity-update">
+                        <span class="checkmark"></span>
+                        更新相似度算法
+                    </label>
+                    <div class="config-desc">基于纠正结果优化相似度计算</div>
+                </div>
+                
+                <div class="config-group">
+                    <label class="config-label">
+                        <input type="checkbox" id="enable-feedback-notification" checked>
+                        <span class="checkmark"></span>
+                        学习反馈通知
+                    </label>
+                    <div class="config-desc">学习完成后发送反馈通知</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学习反馈工具栏 -->
+        <div class="learning-toolbar">
+            <div class="toolbar-left">
+                <button class="el-button el-button--success" onclick="submitLearningFeedback()">
+                    <i class="fas fa-paper-plane"></i>
+                    提交学习反馈
+                </button>
+                <button class="el-button el-button--primary" onclick="previewLearningImpact()">
+                    <i class="fas fa-chart-bar"></i>
+                    预览学习影响
+                </button>
+            </div>
+            <div class="toolbar-right">
+                <div class="learning-stats">
+                    <span class="stat-item">
+                        学习价值: <strong id="total-learning-value">0</strong> 分
+                    </span>
+                    <span class="stat-item">
+                        预计改进: <strong id="estimated-improvement">0%</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

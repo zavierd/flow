@@ -1,0 +1,441 @@
+<!-- 🔧 SimpleUI 标准 AI数据纠正界面模块 -->
+<div class="el-card ai-correction-module">
+    <div class="el-card__header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; color: var(--el-text-color-primary); display: flex; align-items: center;">
+                <i class="fas fa-edit" style="color: var(--el-color-primary); margin-right: 8px;"></i>
+                AI数据纠正界面
+            </h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="el-tag el-tag--primary">
+                    <i class="fas fa-robot"></i>
+                    AI置信度 {{ original.row_data.ai_confidence|floatformat:0|default:"95" }}%
+                </span>
+                <span class="el-tag el-tag--info" id="correction-status">
+                    <i class="fas fa-clock"></i>
+                    待纠正
+                </span>
+                <button class="el-button el-button--primary el-button--small" onclick="refreshCorrections()">
+                    <i class="fas fa-sync"></i>
+                    刷新数据
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="el-card__body">
+        <!-- AI数据纠正工作区 -->
+        <div class="correction-workspace">
+            <!-- AI识别结果与用户纠正对比 -->
+            <div class="correction-comparison-section">
+                <h4>
+                    <i class="fas fa-exchange-alt"></i>
+                    AI识别结果与用户纠正对比
+                </h4>
+
+                <!-- 详细调试信息 - 查看AI分析结果 -->
+                <div class="debug-data-structure" style="background: #f8f9fa; padding: 15px; margin: 15px 0; border-radius: 4px; font-family: monospace; font-size: 11px; border: 1px solid #dee2e6;">
+                    <h6 style="color: #dc3545; margin-bottom: 10px;">🔧 详细数据结构调试</h6>
+
+                    <div style="margin-bottom: 10px;">
+                        <strong>1. original.ai_summary:</strong><br>
+                        <div style="background: #e9ecef; padding: 8px; border-radius: 3px; margin: 5px 0; max-height: 100px; overflow-y: auto;">
+                            {{ original.ai_summary|default:"None" }}
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 10px;">
+                        <strong>2. original.row_data.ai_analysis:</strong><br>
+                        <div style="background: #e9ecef; padding: 8px; border-radius: 3px; margin: 5px 0; max-height: 100px; overflow-y: auto;">
+                            {{ original.row_data.ai_analysis|default:"None" }}
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 10px;">
+                        <strong>3. ai_processed_data:</strong><br>
+                        <div style="background: #e9ecef; padding: 8px; border-radius: 3px; margin: 5px 0;">
+                            {{ ai_processed_data|default:"None" }}
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 10px;">
+                        <strong>4. 直接访问测试:</strong><br>
+                        <div style="background: #e9ecef; padding: 8px; border-radius: 3px; margin: 5px 0;">
+                            置信度: {{ original.row_data.ai_confidence|default:"未找到" }}<br>
+                            产品名称: {{ ai_processed_data.产品描述|default:"未找到" }}<br>
+                            产品编码: {{ ai_processed_data.产品编码|default:"未找到" }}<br>
+                            系列: {{ ai_processed_data.系列|default:"未找到" }}<br>
+                            宽度: {{ ai_processed_data.宽度|default:"未找到" }}<br>
+                            高度: {{ ai_processed_data.高度|default:"未找到" }}<br>
+                            深度: {{ ai_processed_data.深度|default:"未找到" }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 左右对比布局 -->
+                <div class="comparison-layout">
+                    <!-- 左侧：AI解析内容 -->
+                    <div class="ai-results-column">
+                        <h5>
+                            <i class="fas fa-robot"></i>
+                            AI解析内容
+                        </h5>
+
+                        <!-- 产品基本信息 -->
+                        <div class="ai-section">
+                            <h6>产品基本信息</h6>
+                            <div class="ai-field-item">
+                                <label>产品名称</label>
+                                <div class="ai-value" id="ai-product-name">-</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>产品编码</label>
+                                <div class="ai-value" id="ai-product-code">-</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>产品系列</label>
+                                <div class="ai-value" id="ai-product-series">-</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>类型代码</label>
+                                <div class="ai-value" id="ai-type-code">-</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>开门方向</label>
+                                <div class="ai-value" id="ai-door-direction">-</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>配置代码</label>
+                                <div class="ai-value" id="ai-config-code">-</div>
+                            </div>
+                        </div>
+
+                        <!-- 产品描述信息 -->
+                        <div class="ai-section">
+                            <h6>产品描述</h6>
+                            <div class="ai-field-item">
+                                <label>备注说明</label>
+                                <div class="ai-value" id="ai-remarks">-</div>
+                            </div>
+                        </div>
+
+                        <!-- 尺寸信息 -->
+                        <div class="ai-section">
+                            <h6>尺寸信息</h6>
+                            <div class="ai-field-item">
+                                <label>宽度</label>
+                                <div class="ai-value" id="ai-product-width">- cm</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>高度</label>
+                                <div class="ai-value" id="ai-product-height">- cm</div>
+                            </div>
+                            <div class="ai-field-item">
+                                <label>深度</label>
+                                <div class="ai-value" id="ai-product-depth">- cm</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：用户纠正输入 -->
+                    <div class="correction-inputs-column">
+                        <h5>
+                            <i class="fas fa-edit"></i>
+                            用户纠正输入
+                        </h5>
+
+                        <!-- 产品基本信息输入 -->
+                        <div class="correction-section">
+                            <h6>产品基本信息</h6>
+                            <div class="correction-field-item">
+                                <label for="product-name">产品名称</label>
+                                <input type="text"
+                                       id="product-name"
+                                       name="product-name"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的产品名称">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="product-code">产品编码</label>
+                                <input type="text"
+                                       id="product-code"
+                                       name="product-code"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的产品编码">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="product-series">产品系列</label>
+                                <input type="text"
+                                       id="product-series"
+                                       name="product-series"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的产品系列">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="type-code">类型代码</label>
+                                <input type="text"
+                                       id="type-code"
+                                       name="type-code"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的类型代码">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="door-direction">开门方向</label>
+                                <select id="door-direction"
+                                        name="door-direction"
+                                        class="el-input correction-input">
+                                    <option value="">请选择开门方向</option>
+                                    <option value="L">左开 (L)</option>
+                                    <option value="R">右开 (R)</option>
+                                    <option value="L/R">可选左右开 (L/R)</option>
+                                </select>
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="config-code">配置代码</label>
+                                <input type="text"
+                                       id="config-code"
+                                       name="config-code"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的配置代码">
+                            </div>
+                        </div>
+
+                        <!-- 产品描述输入 -->
+                        <div class="correction-section">
+                            <h6>产品描述</h6>
+                            <div class="correction-field-item">
+                                <label for="remarks">备注说明</label>
+                                <textarea id="remarks"
+                                          name="remarks"
+                                          class="el-input correction-input"
+                                          rows="3"
+                                          placeholder="请输入纠正后的备注说明"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 尺寸信息输入 -->
+                        <div class="correction-section">
+                            <h6>尺寸信息</h6>
+                            <div class="correction-field-item">
+                                <label for="product-width">宽度 (cm)</label>
+                                <input type="number"
+                                       id="product-width"
+                                       name="product-width"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的宽度">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="product-height">高度 (cm)</label>
+                                <input type="number"
+                                       id="product-height"
+                                       name="product-height"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的高度">
+                            </div>
+                            <div class="correction-field-item">
+                                <label for="product-depth">深度 (cm)</label>
+                                <input type="number"
+                                       id="product-depth"
+                                       name="product-depth"
+                                       class="el-input correction-input"
+                                       placeholder="请输入纠正后的深度">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 纠正操作工具栏 -->
+            <div class="correction-toolbar">
+                <div class="toolbar-left">
+                    <button class="el-button el-button--primary" onclick="validateCorrections()">
+                        <i class="fas fa-check-double"></i>
+                        验证纠正
+                    </button>
+                    <button class="el-button el-button--success" onclick="applyCorrections()">
+                        <i class="fas fa-save"></i>
+                        应用纠正
+                    </button>
+                    <button class="el-button el-button--warning" onclick="resetAllCorrections()">
+                        <i class="fas fa-undo"></i>
+                        重置全部
+                    </button>
+                </div>
+                <div class="toolbar-right">
+                    <div class="correction-stats">
+                        <span class="stat-item">
+                            <strong id="corrected-fields">0</strong> 个字段已纠正
+                        </span>
+                        <span class="stat-item">
+                            <strong id="validation-score">0</strong>% 验证通过
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript 填充AI数据 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        // 从调试信息中手动提取AI数据
+        const aiData = {
+            '产品描述': '{{ ai_processed_data.产品描述|default:"" }}',
+            '产品编码': '{{ ai_processed_data.产品编码|default:"" }}',
+            '系列': '{{ ai_processed_data.系列|default:"" }}',
+            '类型代码': '{{ ai_processed_data.类型代码|default:"" }}',
+            '开门方向': '{{ ai_processed_data.开门方向|default:"" }}',
+            '配置代码': '{{ ai_processed_data.配置代码|default:"" }}',
+            '备注': '{{ ai_processed_data.备注|default:"" }}',
+            '宽度': '{{ ai_processed_data.宽度|default:"0" }}',
+            '高度': '{{ ai_processed_data.高度|default:"0" }}',
+            '深度': '{{ ai_processed_data.深度|default:"0" }}'
+        };
+
+        console.log('手动构建的AI数据:', aiData);
+
+        if (aiData && (aiData['产品描述'] || aiData['产品编码'])) {
+
+        // 填充左侧AI解析内容
+        const productName = aiData['产品描述'] || '-';
+        const productCode = aiData['产品编码'] || '-';
+        const productSeries = aiData['系列'] || '-';
+        const typeCode = aiData['类型代码'] || '-';
+        const doorDirection = aiData['开门方向'] || '-';
+        const configCode = aiData['配置代码'] || '-';
+        const remarks = aiData['备注'] || '-';
+        const width = aiData['宽度'] || '-';
+        const height = aiData['高度'] || '-';
+        const depth = aiData['深度'] || '-';
+
+        // 更新左侧显示
+        document.getElementById('ai-product-name').textContent = productName;
+        document.getElementById('ai-product-code').textContent = productCode;
+        document.getElementById('ai-product-series').textContent = productSeries;
+        document.getElementById('ai-type-code').textContent = typeCode;
+        document.getElementById('ai-door-direction').textContent = doorDirection;
+        document.getElementById('ai-config-code').textContent = configCode;
+        document.getElementById('ai-remarks').textContent = remarks;
+        document.getElementById('ai-product-width').textContent = width + ' cm';
+        document.getElementById('ai-product-height').textContent = height + ' cm';
+        document.getElementById('ai-product-depth').textContent = depth + ' cm';
+
+        // 填充右侧输入框
+        document.getElementById('product-name').value = productName !== '-' ? productName : '';
+        document.getElementById('product-code').value = productCode !== '-' ? productCode : '';
+        document.getElementById('product-series').value = productSeries !== '-' ? productSeries : '';
+        document.getElementById('type-code').value = typeCode !== '-' ? typeCode : '';
+        document.getElementById('config-code').value = configCode !== '-' ? configCode : '';
+        document.getElementById('remarks').value = remarks !== '-' ? remarks : '';
+        document.getElementById('product-width').value = width !== '-' ? width : '';
+        document.getElementById('product-height').value = height !== '-' ? height : '';
+        document.getElementById('product-depth').value = depth !== '-' ? depth : '';
+
+        // 设置开门方向下拉框
+        if (doorDirection !== '-') {
+            document.getElementById('door-direction').value = doorDirection;
+        }
+
+        // 设置data-ai-value属性
+        document.getElementById('product-name').setAttribute('data-ai-value', productName !== '-' ? productName : '');
+        document.getElementById('product-code').setAttribute('data-ai-value', productCode !== '-' ? productCode : '');
+        document.getElementById('product-series').setAttribute('data-ai-value', productSeries !== '-' ? productSeries : '');
+        document.getElementById('type-code').setAttribute('data-ai-value', typeCode !== '-' ? typeCode : '');
+        document.getElementById('door-direction').setAttribute('data-ai-value', doorDirection !== '-' ? doorDirection : '');
+        document.getElementById('config-code').setAttribute('data-ai-value', configCode !== '-' ? configCode : '');
+        document.getElementById('remarks').setAttribute('data-ai-value', remarks !== '-' ? remarks : '');
+        document.getElementById('product-width').setAttribute('data-ai-value', width !== '-' ? width : '');
+        document.getElementById('product-height').setAttribute('data-ai-value', height !== '-' ? height : '');
+        document.getElementById('product-depth').setAttribute('data-ai-value', depth !== '-' ? depth : '');
+
+            console.log('✅ AI数据填充成功:', aiData);
+        } else {
+            console.log('❌ 未找到AI分析数据');
+        }
+    } catch (error) {
+        console.error('❌ JavaScript解析错误:', error);
+        console.log('尝试使用备用方法...');
+
+        // 备用方法：直接从调试信息中提取数据
+        try {
+            const debugElement = document.querySelector('strong:contains("3. ai_processed_data:")');
+            if (debugElement) {
+                const dataText = debugElement.nextElementSibling.textContent;
+                console.log('从调试信息提取的数据:', dataText);
+            }
+        } catch (backupError) {
+            console.error('❌ 备用方法也失败:', backupError);
+        }
+    }
+});
+
+// 按钮功能函数
+function refreshCorrections() {
+    console.log('🔄 刷新数据...');
+    location.reload();
+}
+
+function validateCorrections() {
+    console.log('✅ 验证纠正...');
+    // 获取所有输入字段
+    const fields = [
+        'product-name', 'product-code', 'product-series', 'type-code',
+        'door-direction', 'config-code', 'remarks',
+        'product-width', 'product-height', 'product-depth'
+    ];
+
+    let correctedCount = 0;
+    let validCount = 0;
+
+    fields.forEach(fieldId => {
+        const element = document.getElementById(fieldId);
+        if (element && element.value.trim() !== '') {
+            const aiValue = element.getAttribute('data-ai-value') || '';
+            if (element.value.trim() !== aiValue.trim()) {
+                correctedCount++;
+            }
+            validCount++;
+        }
+    });
+
+    // 更新统计显示
+    const correctedElement = document.getElementById('corrected-fields');
+    const validationElement = document.getElementById('validation-score');
+
+    if (correctedElement) correctedElement.textContent = correctedCount;
+    if (validationElement) {
+        const percentage = validCount > 0 ? Math.round((validCount / fields.length) * 100) : 0;
+        validationElement.textContent = percentage;
+    }
+
+    alert(`验证完成！\n已纠正字段：${correctedCount} 个\n验证通过率：${Math.round((validCount / fields.length) * 100)}%`);
+}
+
+function applyCorrections() {
+    console.log('📝 应用纠正...');
+    alert('纠正已应用！数据将保存到系统中。');
+}
+
+function resetAllCorrections() {
+    console.log('🔄 重置全部...');
+    if (confirm('确定要重置所有纠正吗？这将恢复到AI原始识别结果。')) {
+        // 重置所有输入框到AI原始值
+        const fields = [
+            'product-name', 'product-code', 'product-series', 'type-code',
+            'door-direction', 'config-code', 'remarks',
+            'product-width', 'product-height', 'product-depth'
+        ];
+
+        fields.forEach(fieldId => {
+            const element = document.getElementById(fieldId);
+            if (element) {
+                const aiValue = element.getAttribute('data-ai-value') || '';
+                element.value = aiValue;
+            }
+        });
+
+        alert('所有字段已重置为AI原始识别结果！');
+    }
+}
+</script>

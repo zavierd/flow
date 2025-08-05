@@ -1,9 +1,16 @@
-{% extends "review/base.html" %}
+{% extends "admin/base_site.html" %}
 {% load static %}
 
 {% block title %}{{ page_title }} - {{ block.super }}{% endblock %}
 
-{% block review_content %}
+{% block extrahead %}
+{{ block.super }}
+<!-- SimpleUI 标准样式 -->
+<link rel="stylesheet" href="{% static 'admin/css/simpleui_standard.css' %}">
+<link rel="stylesheet" href="{% static 'admin/css/review_simpleui.css' %}">
+{% endblock %}
+
+{% block content %}
 <!-- 页面头部 -->
 <div class="review-header">
     <h1><i class="fas fa-list"></i> 审核队列</h1>
@@ -221,64 +228,4 @@
     {% endif %}
 </div>
 {% endif %}
-
-<script>
-function toggleFilters() {
-    const panel = document.getElementById('filters-panel');
-    if (panel.style.display === 'none') {
-        panel.style.display = 'block';
-    } else {
-        panel.style.display = 'none';
-    }
-}
-
-function refreshQueue() {
-    window.location.reload();
-}
-
-// 自动提交筛选表单
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('filter-form');
-    const inputs = form.querySelectorAll('select, input[type="text"]');
-    
-    inputs.forEach(input => {
-        input.addEventListener('change', function() {
-            if (this.type === 'text') {
-                // 文本输入延迟提交
-                clearTimeout(this.searchTimeout);
-                this.searchTimeout = setTimeout(() => {
-                    form.submit();
-                }, 500);
-            } else {
-                // 选择框立即提交
-                form.submit();
-            }
-        });
-    });
-    
-    // 复选框变化时立即提交
-    const checkbox = form.querySelector('input[type="checkbox"]');
-    if (checkbox) {
-        checkbox.addEventListener('change', function() {
-            form.submit();
-        });
-    }
-});
-
-// 批量操作确认
-document.addEventListener('click', function(e) {
-    if (e.target.closest('form[action*="assign"]') || e.target.closest('form[action*="start"]')) {
-        const action = e.target.closest('form').action;
-        if (action.includes('assign')) {
-            if (!confirm('确定要认领这个审核任务吗？')) {
-                e.preventDefault();
-            }
-        } else if (action.includes('start')) {
-            if (!confirm('确定要开始审核这个任务吗？')) {
-                e.preventDefault();
-            }
-        }
-    }
-});
-</script>
 {% endblock %}

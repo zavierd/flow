@@ -422,9 +422,10 @@
         <h2>2. 导入产品数据</h2>
         <div class="module-content">
             <form id="importForm">
+                {% csrf_token %}
                 <div class="form-group">
                     <label for="taskName">任务名称</label>
-                    <input type="text" id="taskName" name="name" class="form-control"
+                    <input type="text" id="taskName" name="task_name" class="form-control"
                            placeholder="请输入导入任务名称" required>
                 </div>
 
@@ -505,7 +506,12 @@
             document.querySelectorAll('.brand-option').forEach(option => {
                 option.classList.remove('selected');
             });
-            event.currentTarget.classList.add('selected');
+
+            // 找到对应的品牌选项并添加选中样式
+            const targetOption = document.querySelector(`#brand_${brandCode}`).closest('.brand-option');
+            if (targetOption) {
+                targetOption.classList.add('selected');
+            }
 
             // 更新radio按钮
             document.getElementById('brand_' + brandCode).checked = true;
@@ -696,6 +702,14 @@
             const formData = new FormData(this);
             formData.append('brand_code', selectedBrand);
 
+            // 调试信息
+            console.log('表单数据:', {
+                task_name: formData.get('task_name'),
+                csv_data: formData.get('csv_data')?.substring(0, 100) + '...',
+                brand_code: formData.get('brand_code'),
+                csrf_token: getCsrfToken()
+            });
+
             addProcessStep('📝 准备请求数据', 'info', '正在构建请求参数...');
 
             // 获取UI元素
@@ -769,7 +783,9 @@
                 progressText.textContent = '处理完成！';
 
                 if (!response.ok) {
-                    addProcessStep('❌ 请求失败', 'error', `HTTP错误: ${response.status} ${response.statusText}`);
+                    const errorText = await response.text();
+                    console.error('服务器错误响应:', errorText);
+                    addProcessStep('❌ 请求失败', 'error', `HTTP错误: ${response.status} ${response.statusText}<br>响应内容: ${errorText.substring(0, 200)}`);
                     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                 }
 
@@ -888,6 +904,14 @@
             const now = new Date();
             const timestamp = now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
             document.getElementById('taskName').value = `产品导入3.0_${timestamp}`;
+
+            // 初始化品牌选择
+            const defaultBrandOption = document.querySelector('.brand-option input[checked]');
+            if (defaultBrandOption) {
+                const brandCode = defaultBrandOption.value;
+                selectedBrand = brandCode;
+                defaultBrandOption.closest('.brand-option').classList.add('selected');
+            }
 
             // 监听详细过程开关
             document.getElementById('showDetailProcess').addEventListener('change', function() {

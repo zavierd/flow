@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
-from .views import review_views, monitoring_views, continuous_learning_views
+from .views import review_views, monitoring_views, continuous_learning_views, review_ajax_views, enhanced_review_submission
 from .view_modules.system_status_view import system_status_view, system_status_api
 
 app_name = 'products'
@@ -95,6 +95,30 @@ urlpatterns = [
         path('api/stats/', review_views.api_review_stats, name='api_stats'),
         path('api/queue/<int:review_id>/submit/', review_views.api_submit_review, name='api_submit'),
     ], 'review'), namespace='review')),
+
+    # 审核AJAX接口 - 新的优化审核功能
+    path('admin/products/reviewqueue/<int:review_id>/save_suggestions/',
+         review_ajax_views.save_suggestions, name='save_suggestions'),
+    path('admin/products/reviewqueue/<int:review_id>/reanalyze/',
+         review_ajax_views.reanalyze_with_suggestions, name='reanalyze'),
+    path('admin/products/reviewqueue/<int:review_id>/submit/',
+         review_ajax_views.submit_final_result, name='submit_final_result'),
+    path('admin/products/reviewqueue/<int:review_id>/smart_suggestions/',
+         review_ajax_views.smart_suggestions, name='smart_suggestions'),
+    path('admin/products/reviewqueue/<int:review_id>/save_ai_result/',
+         review_ajax_views.save_ai_result, name='save_ai_result'),
+    path('admin/products/reviewqueue/<int:review_id>/preview_similar/',
+         review_ajax_views.preview_similar_data, name='preview_similar_data'),
+
+    # 增强的审核提交接口
+    path('admin/products/review/<int:review_id>/submit_complete/',
+         enhanced_review_submission.submit_complete_review, name='submit_complete_review'),
+    path('admin/products/review/<int:review_id>/similar_products/',
+         enhanced_review_submission.get_similar_products, name='get_similar_products'),
+    path('admin/products/review/<int:review_id>/preview_batch_changes/',
+         enhanced_review_submission.preview_batch_changes, name='preview_batch_changes'),
+    path('admin/products/review/<int:review_id>/validate_corrections/',
+         enhanced_review_submission.validate_corrections, name='validate_corrections'),
 
     # 实时监控系统
     path('monitoring/', include([
