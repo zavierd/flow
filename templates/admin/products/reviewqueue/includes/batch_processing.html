@@ -73,7 +73,10 @@
                 <i class="fas fa-clone"></i>
                 相似产品列表
                 <span class="similarity-threshold">
-                    相似度阈值: <strong>80%</strong>
+                    相似度阈值:
+                    <input type="range" id="similarity-threshold" min="50" max="100" value="80"
+                           onchange="updateSimilarityThreshold(this.value)" style="width: 100px; margin: 0 8px;">
+                    <strong id="threshold-display">80%</strong>
                     <button class="el-button el-button--text" onclick="adjustSimilarityThreshold()">
                         <i class="fas fa-sliders-h"></i>
                     </button>
@@ -94,61 +97,10 @@
                 </div>
                 
                 <div class="table-body" id="similar-products-list">
-                    <!-- 模拟相似产品数据 -->
-                    <div class="table-row" data-product-id="453">
-                        <div class="table-cell checkbox-cell">
-                            <input type="checkbox" class="similar-product-checkbox" value="453" checked>
-                        </div>
-                        <div class="table-cell">
-                            <code>N-U30-7256-L</code>
-                        </div>
-                        <div class="table-cell">
-                            <span class="product-desc">NOVO系列单门底柜 左开门</span>
-                        </div>
-                        <div class="table-cell">
-                            <div class="similarity-score high">
-                                <span class="score-value">95%</span>
-                                <div class="score-bar">
-                                    <div class="score-fill" style="width: 95%;"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="table-cell">
-                            <span class="status-badge pending">待处理</span>
-                        </div>
-                        <div class="table-cell">
-                            <button class="el-button el-button--text" onclick="previewSimilarProduct(453)">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="table-row" data-product-id="454">
-                        <div class="table-cell checkbox-cell">
-                            <input type="checkbox" class="similar-product-checkbox" value="454" checked>
-                        </div>
-                        <div class="table-cell">
-                            <code>N-U30-7256-R</code>
-                        </div>
-                        <div class="table-cell">
-                            <span class="product-desc">NOVO系列单门底柜 右开门</span>
-                        </div>
-                        <div class="table-cell">
-                            <div class="similarity-score high">
-                                <span class="score-value">93%</span>
-                                <div class="score-bar">
-                                    <div class="score-fill" style="width: 93%;"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="table-cell">
-                            <span class="status-badge pending">待处理</span>
-                        </div>
-                        <div class="table-cell">
-                            <button class="el-button el-button--text" onclick="previewSimilarProduct(454)">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
+                    <!-- 相似产品数据将通过JavaScript动态加载 -->
+                    <div class="loading-placeholder" style="text-align: center; padding: 40px; color: #909399;">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+                        <div>正在加载相似产品...</div>
                     </div>
                     
                     <div class="table-row" data-product-id="455">

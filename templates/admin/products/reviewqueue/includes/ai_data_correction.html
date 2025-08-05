@@ -9,7 +9,7 @@
             <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="el-tag el-tag--primary">
                     <i class="fas fa-robot"></i>
-                    AI置信度 {{ original.row_data.ai_confidence|floatformat:0|default:"95" }}%
+                    AI置信度 {{ original.ai_summary.confidence|floatformat:0|default:original.row_data.ai_confidence|floatformat:0|default:"未知" }}%
                 </span>
                 <span class="el-tag el-tag--info" id="correction-status">
                     <i class="fas fa-clock"></i>
