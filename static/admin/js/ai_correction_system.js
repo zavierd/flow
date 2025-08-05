@@ -177,18 +177,17 @@ function extractAIDataFromPage() {
 
             // 从原始数据获取产品编码
             const codeElement = document.querySelector('code');
-            if (codeElement && codeElement.textContent.includes('N-U30-7256-L/R')) {
-                aiData.productCode = codeElement.textContent.trim();
-                aiData.productSeries = 'NOVO';
-                aiData.typeCode = 'U';
-                aiData.width = 30;
-                aiData.height = 72;
-                aiData.depth = 56;
-                aiData.doorDirection = 'L/R';
-                aiData.productName = 'NOVO系列单门底柜';
-                aiData.confidenceScore = 0.95;
+            if (codeElement && codeElement.textContent.trim()) {
+                const productCode = codeElement.textContent.trim();
 
-                console.log('✅ 从编码解析提取数据:', aiData);
+                // 动态解析产品编码，而不是硬编码特定值
+                const parseResult = parseProductCodeDynamically(productCode);
+                if (parseResult.success) {
+                    Object.assign(aiData, parseResult.data);
+                    console.log('✅ 从编码解析提取数据:', aiData);
+                } else {
+                    console.log('⚠️ 无法解析产品编码:', productCode);
+                }
             }
         }
 
@@ -209,6 +208,66 @@ function extractAIDataFromPage() {
         remarks: aiData.remarks || '',
         confidenceScore: aiData.confidenceScore || 0.95
     };
+}
+
+/**
+ * 动态解析产品编码
+ */
+function parseProductCodeDynamically(productCode) {
+    try {
+        if (!productCode) {
+            return { success: false, data: {} };
+        }
+
+        // ROYANA编码模式：N-U30-7256-L/R
+        const royanaPattern = /^([NTLHG])-([A-Z]+)(\d{2,3})-(\d{4,5})-?([LR/]*)$/i;
+        const match = productCode.match(royanaPattern);
+
+        if (match) {
+            const [, seriesCode, typeCode, widthStr, dimensionCode, doorDirection] = match;
+
+            // 解析系列
+            const seriesMap = { 'N': 'NOVO', 'T': 'TOSCANA', 'L': 'LUNA', 'H': 'HERA', 'G': 'GALAXY' };
+            const productSeries = seriesMap[seriesCode.toUpperCase()] || seriesCode;
+
+            // 解析尺寸
+            const width = parseInt(widthStr) || 0;
+            const height = dimensionCode.length === 4 ? parseInt(dimensionCode.substring(0, 2)) : parseInt(dimensionCode.substring(0, 3)) || 72;
+            const depth = dimensionCode.length === 4 ? parseInt(dimensionCode.substring(2)) : parseInt(dimensionCode.substring(3)) || 56;
+
+            // 解析柜体类型
+            const typeMap = {
+                'U': '底柜',
+                'US': '带外部抽屉的底柜',
+                'UC': '带内置抽屉的底柜',
+                'H': '高柜',
+                'HK': '高柜电器柜',
+                'W': '吊柜'
+            };
+            const cabinetType = typeMap[typeCode] || typeCode;
+
+            return {
+                success: true,
+                data: {
+                    productCode: productCode,
+                    productSeries: productSeries,
+                    typeCode: typeCode,
+                    width: width,
+                    height: height,
+                    depth: depth,
+                    doorDirection: doorDirection || '',
+                    productName: `${productSeries}系列${cabinetType}`,
+                    confidenceScore: 0.85 // 动态解析的置信度稍低
+                }
+            };
+        }
+
+        return { success: false, data: {} };
+
+    } catch (error) {
+        console.error('解析产品编码失败:', error);
+        return { success: false, data: {} };
+    }
 }
 
 /**

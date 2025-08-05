@@ -4,7 +4,7 @@
  */
 
 // 全局变量
-let currentProductCode = 'N-U30-7256-L/R';
+let currentProductCode = null; // 不设置默认值，从页面动态获取
 
 // 从页面中获取产品编码的函数
 function getProductCodeFromPage() {
@@ -39,8 +39,8 @@ function getProductCodeFromPage() {
         }
     }
 
-    // 4. 默认值
-    return 'N-U30-7256-L/R';
+    // 4. 如果都没找到，返回null
+    return null;
 }
 
 // 产品编码解析函数
