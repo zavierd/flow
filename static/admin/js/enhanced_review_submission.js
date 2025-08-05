@@ -121,7 +121,7 @@ class EnhancedReviewSubmissionSystem {
         try {
             this.showLoading('正在验证纠正数据...');
             
-            const response = await fetch(`/admin/products/review/${this.reviewId}/validate_corrections/`, {
+            const response = await fetch(`/api/admin/products/review/${this.reviewId}/validate_corrections/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -182,7 +182,7 @@ class EnhancedReviewSubmissionSystem {
         try {
             const threshold = document.getElementById('similarity-threshold')?.value || 80;
             
-            const response = await fetch(`/admin/products/review/${this.reviewId}/similar_products/?threshold=${threshold/100}`);
+            const response = await fetch(`/api/admin/products/review/${this.reviewId}/similar_products/?threshold=${threshold/100}`);
             const result = await response.json();
             
             if (result.success) {
@@ -276,7 +276,7 @@ class EnhancedReviewSubmissionSystem {
             
             this.showLoading('正在生成预览...');
             
-            const response = await fetch(`/admin/products/review/${this.reviewId}/preview_batch_changes/`, {
+            const response = await fetch(`/api/admin/products/review/${this.reviewId}/preview_batch_changes/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -473,7 +473,7 @@ class EnhancedReviewSubmissionSystem {
                 store_to_database: document.getElementById('store-to-database')?.checked || false
             };
             
-            const response = await fetch(`/admin/products/review/${this.reviewId}/submit_complete/`, {
+            const response = await fetch(`/api/admin/products/review/${this.reviewId}/submit_complete/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
