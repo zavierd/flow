@@ -220,13 +220,16 @@ class RAGKnowledgeService:
             # 构建学习数据
             learning_data = self._build_learning_data(review, corrected_data, user)
 
+            # 获取或创建映射规则
+            mapping_rule = self._get_or_create_mapping_rule(review, corrected_data)
+
             # 创建学习反馈记录
             feedback = LearningFeedback.objects.create(
-                review_queue=review,
+                mapping_rule=mapping_rule,
                 feedback_type='correction',
-                feedback_data=learning_data,
-                quality_score=self._calculate_learning_quality(learning_data),
-                user=user
+                user=user,
+                comments=f"审核ID {review_id} 的纠正反馈",
+                suggested_correction=corrected_data
             )
 
             # 更新知识库
@@ -238,10 +241,13 @@ class RAGKnowledgeService:
             else:
                 vector_result = {'success': True, 'message': '向量索引未启用'}
 
+            # 计算学习价值
+            learning_value = self._calculate_learning_quality(learning_data)
+
             result = {
                 'success': True,
                 'feedback_id': feedback.id,
-                'learning_value': feedback.quality_score,
+                'learning_value': learning_value,
                 'knowledge_update': knowledge_result,
                 'vector_update': vector_result,
                 'submitted_at': feedback.created_at.isoformat()
@@ -258,6 +264,51 @@ class RAGKnowledgeService:
                 'error': str(e),
                 'review_id': review_id
             }
+
+    def _get_or_create_mapping_rule(self, review: 'ReviewQueue', corrected_data: Dict[str, Any]) -> 'CodeMappingRule':
+        """获取或创建映射规则"""
+        try:
+            from products.models import CodeMappingRule
+
+            # 从审核数据中提取产品编码
+            product_code = corrected_data.get('产品编码') or review.row_data.raw_data.get('产品编码', '')
+
+            # 尝试找到现有的映射规则
+            existing_rule = CodeMappingRule.objects.filter(
+                input_pattern__icontains=product_code[:10] if product_code else 'unknown'
+            ).first()
+
+            if existing_rule:
+                return existing_rule
+
+            # 创建新的映射规则
+            rule = CodeMappingRule.objects.create(
+                input_pattern=product_code or 'unknown_pattern',
+                output_mapping=corrected_data,
+                confidence=0.8,
+                source='learned',
+                metadata={
+                    'created_from_review': review.id,
+                    'created_at': review.created_at.isoformat(),
+                    'reviewer': review.assigned_to.username if review.assigned_to else 'system'
+                }
+            )
+
+            return rule
+
+        except Exception as e:
+            logger.error(f"创建映射规则失败: {e}")
+            # 返回一个默认规则，避免创建LearningFeedback失败
+            from products.models import CodeMappingRule
+            rule, created = CodeMappingRule.objects.get_or_create(
+                input_pattern='default_fallback',
+                defaults={
+                    'output_mapping': {},
+                    'confidence': 0.5,
+                    'source': 'fallback'
+                }
+            )
+            return rule
 
     def _build_learning_data(self,
                            review: 'ReviewQueue',

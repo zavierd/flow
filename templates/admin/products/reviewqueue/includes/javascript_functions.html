@@ -418,52 +418,90 @@ function startBatchProcessing() {
 
     const strategy = document.querySelector('input[name="batch_strategy"]:checked').value;
     const correctionData = collectCorrectionData();
+    const batchConfig = collectBatchConfig();
 
-    if (confirm(`确定要对 ${selectedProducts.length} 个相似产品执行批处理吗？`)) {
-        performBatchProcessing(selectedProducts, strategy, correctionData);
+    if (confirm(`确定要对 ${selectedProducts.length} 个相似产品执行批处理吗？\n\n这将应用当前的纠正结果到所有选中的相似产品。`)) {
+        performBatchProcessing(selectedProducts, strategy, correctionData, batchConfig);
     }
 }
 
-function performBatchProcessing(productIds, strategy, corrections) {
-    const progressSection = document.querySelector('.batch-progress');
+function performBatchProcessing(productIds, strategy, corrections, batchConfig) {
+    const progressSection = document.getElementById('batch-progress-section');
     const progressFill = document.getElementById('progress-fill');
     const successCount = document.getElementById('success-count');
     const errorCount = document.getElementById('error-count');
     const skipCount = document.getElementById('skip-count');
+    const processedCount = document.getElementById('processed-count');
+    const totalCount = document.getElementById('total-count');
 
     // 显示进度条
     progressSection.style.display = 'block';
+    totalCount.textContent = productIds.length;
 
-    let processed = 0;
-    let success = 0;
-    let errors = 0;
-    let skipped = 0;
+    // 准备批处理数据
+    const batchData = {
+        selected_products: productIds,
+        strategy: strategy,
+        correction_data: corrections,
+        batch_config: batchConfig
+    };
 
-    // 模拟批处理过程
-    productIds.forEach((productId, index) => {
-        setTimeout(() => {
-            // 模拟处理结果 - 基于实际处理逻辑
-            const isSuccess = Math.random() > 0.05; // 95% 成功率（更符合实际情况）
+    console.log('🚀 开始批处理:', batchData);
 
-            if (isSuccess) {
-                success++;
-                successCount.textContent = success;
-            } else {
-                errors++;
-                errorCount.textContent = errors;
-            }
+    // 调用真实的批处理API
+    const reviewId = window.location.pathname.match(/\/(\d+)\/change\//)[1];
+    const apiUrl = `/admin/products/review/${reviewId}/similar_products/`;
 
-            processed++;
-            const progress = (processed / productIds.length) * 100;
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify(batchData)
+    })
+    .then(response => response.json())
+    .then(result => {
+        console.log('✅ 批处理API响应:', result);
+
+        if (result.success) {
+            // 更新进度显示
+            processedCount.textContent = result.processed || 0;
+            successCount.textContent = result.success_count || 0;
+            errorCount.textContent = result.error_count || 0;
+            skipCount.textContent = result.skipped_count || 0;
+
+            const progress = result.total_targets > 0 ? (result.processed / result.total_targets) * 100 : 100;
             progressFill.style.width = progress + '%';
 
-            if (processed === productIds.length) {
-                setTimeout(() => {
-                    alert(`批处理完成！成功: ${success}, 失败: ${errors}, 跳过: ${skipped}`);
-                    progressSection.style.display = 'none';
-                }, 500);
-            }
-        }, index * 1000); // 每秒处理一个
+            // 显示详细结果
+            setTimeout(() => {
+                const successRate = result.success_rate || 0;
+                alert(`批处理完成！\n\n` +
+                      `总计: ${result.total_targets} 个产品\n` +
+                      `成功: ${result.success_count} 个\n` +
+                      `失败: ${result.error_count} 个\n` +
+                      `成功率: ${successRate.toFixed(1)}%\n\n` +
+                      `策略: ${strategy}\n` +
+                      `处理时间: ${calculateProcessingTime(result.start_time, result.end_time)}`);
+
+                // 隐藏进度条
+                progressSection.style.display = 'none';
+
+                // 刷新相似产品列表
+                loadSimilarProducts();
+
+            }, 1000);
+
+        } else {
+            alert(`批处理失败: ${result.error}`);
+            progressSection.style.display = 'none';
+        }
+    })
+    .catch(error => {
+        console.error('❌ 批处理API调用失败:', error);
+        alert(`批处理失败: ${error.message}`);
+        progressSection.style.display = 'none';
     });
 }
 
@@ -489,6 +527,42 @@ function adjustSimilarityThreshold() {
 }
 
 // 这个函数已移动到下面，避免重复定义
+
+function collectBatchConfig() {
+    /**
+     * 收集批处理配置
+     */
+    return {
+        similarity_threshold: parseFloat(document.getElementById('similarity-threshold')?.value || 80) / 100,
+        batch_mode: document.getElementById('batch-mode')?.value || 'immediate',
+        error_handling: document.getElementById('error-handling')?.value || 'skip',
+        notify_completion: document.getElementById('notify-completion')?.checked || false,
+        notify_errors: document.getElementById('notify-errors')?.checked || false,
+        create_review_queue: true  // 是否为相似产品创建审核队列记录
+    };
+}
+
+function calculateProcessingTime(startTime, endTime) {
+    /**
+     * 计算处理时间
+     */
+    try {
+        const start = new Date(startTime);
+        const end = new Date(endTime);
+        const diffMs = end - start;
+        const diffSeconds = Math.round(diffMs / 1000);
+
+        if (diffSeconds < 60) {
+            return `${diffSeconds}秒`;
+        } else {
+            const minutes = Math.floor(diffSeconds / 60);
+            const seconds = diffSeconds % 60;
+            return `${minutes}分${seconds}秒`;
+        }
+    } catch (error) {
+        return '未知';
+    }
+}
 
 function previewSimilarProduct(productId) {
     alert(`预览产品 ID: ${productId} 的详细信息`);

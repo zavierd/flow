@@ -319,12 +319,33 @@ class ImportRowDataAdmin(BaseModelAdmin):
     
     def get_ai_analysis_display(self, obj):
         """显示AI分析结果"""
-        if obj.ai_analysis_result:
-            return format_html(
-                '<pre style="max-height: 200px; overflow-y: auto;">{}</pre>',
-                json.dumps(obj.ai_analysis_result, indent=2, ensure_ascii=False)
-            )
-        return '-'
+        import json
+
+        try:
+            # 添加调试信息
+            debug_info = f"对象ID: {obj.id}, AI分析字段存在: {hasattr(obj, 'ai_analysis')}, AI分析数据类型: {type(obj.ai_analysis)}"
+
+            if hasattr(obj, 'ai_analysis') and obj.ai_analysis:
+                # 确保数据是字典格式
+                if isinstance(obj.ai_analysis, str):
+                    ai_data = json.loads(obj.ai_analysis)
+                else:
+                    ai_data = obj.ai_analysis
+
+                return format_html(
+                    '<div style="margin-bottom: 10px; color: #666; font-size: 12px;">{}</div>'
+                    '<pre style="max-height: 400px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 4px;">{}</pre>',
+                    debug_info,
+                    json.dumps(ai_data, indent=2, ensure_ascii=False)
+                )
+            else:
+                return format_html(
+                    '<div style="color: #999;">{}<br/>暂无AI分析结果</div>',
+                    debug_info
+                )
+        except Exception as e:
+            debug_info = debug_info if 'debug_info' in locals() else f"对象ID: {obj.id}"
+            return format_html('<span style="color: #dc3545;">AI分析结果解析错误: {} (调试: {})</span>', str(e), debug_info)
     get_ai_analysis_display.short_description = 'AI分析结果'
 
 

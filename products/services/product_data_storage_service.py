@@ -239,34 +239,63 @@ class ProductDataStorageService:
     def _create_or_update_sku(self, parsed_data: Dict[str, Any], spu: SPU, user: User) -> Dict[str, Any]:
         """创建或更新SKU"""
         sku_data = parsed_data['sku']
-        
+
         # 生成SKU编码（基于SPU编码和尺寸）
         dimensions = sku_data['dimensions']
         sku_code = f"{spu.code}-{dimensions['width']}x{dimensions['height']}x{dimensions['depth']}"
-        
+
+        # 从attributes中提取备注信息
+        attributes = sku_data.get('attributes', {})
+        remarks = attributes.get('remarks', '')
+
+        # 从pricing中提取价格信息
+        pricing = sku_data.get('pricing', {})
+        price = pricing.get('tier_2', 0)  # 使用tier_2作为默认价格
+
         # 检查SKU是否已存在
         sku, created = SKU.objects.get_or_create(
             code=sku_code,
             spu=spu,
             defaults={
                 'name': sku_data['name'],
-                'dimensions': dimensions,
-                'attributes': sku_data['attributes'],
-                'pricing': sku_data['pricing'],
+                'brand': spu.brand,  # 使用SPU的品牌
+                'price': price,
+                'remarks': remarks,
                 'is_active': True
             }
         )
-        
+
         if not created:
             # 更新现有SKU
             sku.name = sku_data['name']
-            sku.dimensions = dimensions
-            sku.attributes = sku_data['attributes']
-            sku.pricing = sku_data['pricing']
+            sku.price = price
+            sku.remarks = remarks
             sku.save()
-        
+
+        # 设置SKU的属性值（使用关系表）
+        self._set_sku_attributes(sku, dimensions, attributes)
+
         return {'sku': sku, 'created': created}
-    
+
+    def _set_sku_attributes(self, sku: SKU, dimensions: Dict[str, Any], attributes: Dict[str, Any]):
+        """设置SKU的属性值（使用关系表存储）"""
+        try:
+            # 设置尺寸属性
+            if dimensions.get('width'):
+                sku.set_relational_attribute_value('width', str(dimensions['width']))
+            if dimensions.get('height'):
+                sku.set_relational_attribute_value('height', str(dimensions['height']))
+            if dimensions.get('depth'):
+                sku.set_relational_attribute_value('depth', str(dimensions['depth']))
+
+            # 设置其他属性
+            if attributes.get('door_direction'):
+                sku.set_relational_attribute_value('door_direction', attributes['door_direction'])
+
+        except Exception as e:
+            logger.warning(f"设置SKU属性失败: {e}")
+            # 不抛出异常，允许SKU创建成功，属性可以后续手动设置
+
     def _get_or_create_brand(self, brand_name: str) -> Brand:
         """获取或创建品牌"""
         if not brand_name:

@@ -189,29 +189,80 @@ def process_batch_similar_products(review_id, batch_config, user, batch_service)
 
 
 @staff_member_required
-@require_http_methods(["GET"])
+@require_http_methods(["GET", "POST"])
 def get_similar_products(request, review_id):
+    """获取相似产品列表或执行批处理"""
+    if request.method == "GET":
+        return _get_similar_products_list(request, review_id)
+    elif request.method == "POST":
+        return _execute_batch_processing(request, review_id)
+
+
+def _get_similar_products_list(request, review_id):
     """获取相似产品列表"""
     try:
         similarity_threshold = float(request.GET.get('threshold', 0.8))
         max_results = int(request.GET.get('max_results', 50))
-        
+
         batch_service = EnhancedBatchProcessingService()
-        
+
         result = batch_service.find_similar_products(
             review_id=review_id,
             similarity_threshold=similarity_threshold,
             max_results=max_results
         )
-        
+
         return JsonResponse(result)
-        
+
     except Exception as e:
         logger.error(f"获取相似产品失败: {e}")
         return JsonResponse({
             'success': False,
             'error': str(e)
         })
+
+
+def _execute_batch_processing(request, review_id):
+    """执行批处理：将代表产品的纠正结果应用到相似产品"""
+    try:
+        import json
+        data = json.loads(request.body)
+
+        # 获取批处理参数
+        selected_products = data.get('selected_products', [])
+        strategy = data.get('strategy', 'auto')
+        correction_data = data.get('correction_data', {})
+        batch_config = data.get('batch_config', {})
+
+        if not selected_products:
+            return JsonResponse({
+                'success': False,
+                'error': '请选择要处理的相似产品'
+            }, status=400)
+
+        # 使用增强的批处理服务
+        batch_service = EnhancedBatchProcessingService()
+        result = batch_service.apply_corrections_to_similar_products(
+            base_review_id=review_id,
+            target_product_ids=selected_products,
+            correction_data=correction_data,
+            strategy=strategy,
+            config=batch_config
+        )
+
+        return JsonResponse(result)
+
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'success': False,
+            'error': '无效的JSON数据'
+        }, status=400)
+    except Exception as e:
+        logger.error(f"批处理执行失败: {e}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
 
 
 @staff_member_required
@@ -276,6 +327,54 @@ def preview_batch_changes(request, review_id):
             'success': False,
             'error': str(e)
         })
+
+
+@staff_member_required
+@require_http_methods(["POST"])
+def execute_batch_processing(request, review_id):
+    """专门的批处理执行端点"""
+    try:
+        import json
+        data = json.loads(request.body)
+
+        # 获取批处理参数
+        selected_products = data.get('selected_products', [])
+        strategy = data.get('strategy', 'auto')
+        correction_data = data.get('correction_data', {})
+        batch_config = data.get('batch_config', {})
+
+        if not selected_products:
+            return JsonResponse({
+                'success': False,
+                'error': '请选择要处理的相似产品'
+            }, status=400)
+
+        logger.info(f"开始批处理: 审核ID {review_id}, 选中产品数量 {len(selected_products)}")
+
+        # 使用增强的批处理服务
+        batch_service = EnhancedBatchProcessingService()
+        result = batch_service.apply_corrections_to_similar_products(
+            base_review_id=review_id,
+            target_product_ids=selected_products,
+            correction_data=correction_data,
+            strategy=strategy,
+            config=batch_config
+        )
+
+        logger.info(f"批处理完成: 审核ID {review_id}, 结果 {result.get('success', False)}")
+        return JsonResponse(result)
+
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'success': False,
+            'error': '无效的JSON数据'
+        }, status=400)
+    except Exception as e:
+        logger.error(f"批处理执行失败: {e}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
 
 
 @staff_member_required

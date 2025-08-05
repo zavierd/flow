@@ -31,70 +31,119 @@ class EnhancedBatchProcessingService:
         self.storage_service = ProductDataStorageService()
         self.rag_service = RAGKnowledgeService()
     
-    def find_similar_products(self, 
+    def find_similar_products(self,
                             review_id: int,
                             similarity_threshold: float = 0.8,
                             max_results: int = 50) -> Dict[str, Any]:
         """
-        查找相似产品
-        
+        查找相似产品 - 基于分组信息的正确实现
+
+        根据您的原始需求：
+        1. 代表产品已完成AI分析，存储在ReviewQueue中
+        2. 相似产品在同一导入任务中，等待批处理应用代表产品的纠正结果
+
         Args:
-            review_id: 基准审核ID
+            review_id: 基准审核ID（代表产品）
             similarity_threshold: 相似度阈值
             max_results: 最大结果数量
-            
+
         Returns:
             相似产品列表和统计信息
         """
         try:
-            # 获取基准审核记录
+            from products.models import ImportRowData
+            from difflib import SequenceMatcher
+
+            # 获取基准审核记录（代表产品）
             base_review = ReviewQueue.objects.select_related(
                 'row_data', 'row_data__task'
             ).get(id=review_id)
-            
+
             base_data = base_review.row_data.raw_data
             base_ai_analysis = base_review.ai_summary
-            
-            # 构建相似性查询条件
-            similar_reviews = self._build_similarity_query(
-                base_data, base_ai_analysis, similarity_threshold
-            )
-            
-            # 计算相似度分数
+            base_task = base_review.row_data.task
+
+            # 验证这是代表产品
+            analysis_path = base_ai_analysis.get('analysis_path', '')
+            if analysis_path != 'representative_product_review':
+                logger.warning(f"审核ID {review_id} 不是代表产品，analysis_path: {analysis_path}")
+
+            # 提取基准产品的关键特征
+            base_code = base_data.get('code', '')
+            base_description = base_data.get('Description', '')
+
+            logger.info(f"查找相似产品 - 代表产品: {base_code}, 任务: {base_task.name}")
+
             similar_products = []
-            for review in similar_reviews[:max_results]:
-                similarity_score = self._calculate_similarity_score(
-                    base_data, base_ai_analysis,
-                    review.row_data.raw_data, review.ai_summary
-                )
-                
-                if similarity_score >= similarity_threshold:
-                    similar_products.append({
-                        'review_id': review.id,
-                        'product_code': review.ai_summary.get('product_code', ''),
-                        'product_name': review.row_data.raw_data.get('产品描述', ''),
-                        'similarity_score': similarity_score,
-                        'status': review.queue_status,
-                        'created_at': review.created_at.isoformat(),
-                        'raw_data': review.row_data.raw_data
-                    })
-            
-            # 按相似度排序
-            similar_products.sort(key=lambda x: x['similarity_score'], reverse=True)
-            
+
+            # 核心逻辑：在同一导入任务中查找所有未处理的数据
+            # 这些数据应该是与代表产品相似的产品，等待批处理
+            import_rows = ImportRowData.objects.filter(
+                task=base_task,  # 同一导入任务
+                status__in=['pending', 'waiting_review', 'ai_analyzing'],  # 未完成处理的状态
+            ).exclude(
+                id=base_review.row_data.id  # 排除代表产品自己
+            ).exclude(
+                ai_analysis__isnull=False,  # 排除已有AI分析的数据（其他代表产品）
+                ai_analysis__analysis_path='representative_product_review'
+            )
+
+            logger.info(f"在同一导入任务中找到 {import_rows.count()} 条待处理数据")
+
+            # 对每个产品计算与代表产品的相似度
+            for row in import_rows:
+                try:
+                    row_code = row.raw_data.get('code', '')
+                    row_description = row.raw_data.get('Description', '')
+
+                    # 使用更智能的相似度计算
+                    similarity_score = self._calculate_product_similarity(
+                        base_code, base_description,
+                        row_code, row_description
+                    )
+
+                    if similarity_score >= similarity_threshold:
+                        similar_products.append({
+                            'id': row.id,
+                            'type': 'import_row',
+                            'code': row_code,
+                            'description': row_description[:100] if row_description else '',
+                            'similarity': similarity_score,
+                            'status': row.status,
+                            'status_display': row.get_status_display(),
+                            'created_at': row.created_at.isoformat(),
+                            'row_number': row.row_number
+                        })
+
+                        logger.info(f"发现相似产品: {row_code} (行号: {row.row_number}, 相似度: {similarity_score:.3f})")
+
+                except Exception as e:
+                    logger.error(f"处理导入行数据失败 - ID: {row.id}, 错误: {str(e)}")
+                    continue
+
+            # 按相似度排序并限制结果数量
+            similar_products.sort(key=lambda x: x['similarity'], reverse=True)
+            similar_products = similar_products[:max_results]
+
             result = {
                 'success': True,
                 'base_review_id': review_id,
+                'base_task_name': base_task.name,
                 'similarity_threshold': similarity_threshold,
                 'total_found': len(similar_products),
                 'similar_products': similar_products,
-                'statistics': self._generate_similarity_statistics(similar_products)
+                'statistics': self._generate_enhanced_similarity_statistics(similar_products),
+                'analysis_info': {
+                    'is_representative_product': analysis_path == 'representative_product_review',
+                    'total_rows_in_task': ImportRowData.objects.filter(task=base_task).count(),
+                    'pending_rows': import_rows.count()
+                }
             }
-            
+
             logger.info(f"找到 {len(similar_products)} 个相似产品，阈值: {similarity_threshold}")
-            
+
             return result
-            
+
         except Exception as e:
             logger.error(f"查找相似产品失败: {e}")
             return {
@@ -469,9 +518,16 @@ class EnhancedBatchProcessingService:
         """生成相似度统计"""
         if not similar_products:
             return {}
-        
-        scores = [p['similarity_score'] for p in similar_products]
-        
+
+        # 兼容两种字段名：similarity_score 和 similarity
+        scores = []
+        for p in similar_products:
+            score = p.get('similarity_score') or p.get('similarity', 0)
+            scores.append(score)
+
+        if not scores:
+            return {}
+
         return {
             'count': len(similar_products),
             'avg_similarity': sum(scores) / len(scores),
@@ -492,3 +548,501 @@ class EnhancedBatchProcessingService:
             'products_stored': len(results['storage_results']),
             'rag_feedbacks_submitted': len(results['rag_feedback_results'])
         }
+
+    def _generate_enhanced_similarity_statistics(self, similar_products: List[Dict]) -> Dict[str, Any]:
+        """生成增强的相似度统计信息（支持混合数据源）"""
+        if not similar_products:
+            return {
+                'total_count': 0,
+                'avg_similarity': 0.0,
+                'similarity_distribution': {},
+                'status_distribution': {},
+                'source_distribution': {}
+            }
+
+        # 计算平均相似度
+        avg_similarity = sum(p['similarity'] for p in similar_products) / len(similar_products)
+
+        # 相似度分布
+        similarity_ranges = {
+            '0.9-1.0': 0,
+            '0.8-0.9': 0,
+            '0.7-0.8': 0,
+            '0.6-0.7': 0,
+            'below_0.6': 0
+        }
+
+        for product in similar_products:
+            score = product['similarity']
+            if score >= 0.9:
+                similarity_ranges['0.9-1.0'] += 1
+            elif score >= 0.8:
+                similarity_ranges['0.8-0.9'] += 1
+            elif score >= 0.7:
+                similarity_ranges['0.7-0.8'] += 1
+            elif score >= 0.6:
+                similarity_ranges['0.6-0.7'] += 1
+            else:
+                similarity_ranges['below_0.6'] += 1
+
+        # 状态分布
+        status_distribution = {}
+        for product in similar_products:
+            status = product['status']
+            status_distribution[status] = status_distribution.get(status, 0) + 1
+
+        # 数据源分布
+        source_distribution = {}
+        for product in similar_products:
+            source = product['type']
+            source_distribution[source] = source_distribution.get(source, 0) + 1
+
+        return {
+            'total_count': len(similar_products),
+            'avg_similarity': round(avg_similarity, 3),
+            'similarity_distribution': similarity_ranges,
+            'status_distribution': status_distribution,
+            'source_distribution': source_distribution
+        }
+
+    def _calculate_product_similarity(self, base_code: str, base_description: str,
+                                    target_code: str, target_description: str) -> float:
+        """
+        计算产品相似度 - 针对您的产品数据优化
+
+        基于产品编码和描述的智能相似度计算，特别适用于：
+        - T-H30A-20456-L/R 类型的产品编码
+        - 开门高柜等产品描述
+        """
+        from difflib import SequenceMatcher
+        import re
+
+        # 1. 产品编码相似度（权重70%）
+        code_similarity = 0.0
+        if base_code and target_code:
+            # 提取编码的核心部分（去除L/R等变体）
+            base_core = re.sub(r'-[LR]/?[LR]?$', '', base_code.upper())
+            target_core = re.sub(r'-[LR]/?[LR]?$', '', target_code.upper())
+
+            # 计算核心编码相似度
+            code_similarity = SequenceMatcher(None, base_core, target_core).ratio()
+
+            # 如果核心编码完全相同，给予额外加分
+            if base_core == target_core:
+                code_similarity = min(1.0, code_similarity + 0.1)
+
+        # 2. 产品描述相似度（权重30%）
+        desc_similarity = 0.0
+        if base_description and target_description:
+            # 提取关键词进行比较
+            base_keywords = self._extract_product_keywords(base_description)
+            target_keywords = self._extract_product_keywords(target_description)
+
+            # 计算关键词重叠度
+            if base_keywords and target_keywords:
+                common_keywords = base_keywords.intersection(target_keywords)
+                total_keywords = base_keywords.union(target_keywords)
+                desc_similarity = len(common_keywords) / len(total_keywords) if total_keywords else 0.0
+
+        # 综合相似度
+        total_similarity = code_similarity * 0.7 + desc_similarity * 0.3
+
+        return round(total_similarity, 3)
+
+    def _extract_product_keywords(self, description: str) -> set:
+        """从产品描述中提取关键词"""
+        import re
+
+        if not description:
+            return set()
+
+        # 转换为小写并提取关键词
+        desc_lower = description.lower()
+
+        # 定义关键词模式
+        keywords = set()
+
+        # 产品类型关键词
+        type_patterns = [
+            r'高柜', r'地柜', r'吊柜', r'tall unit', r'base unit', r'wall unit',
+            r'开门', r'抽屉', r'door', r'drawer'
+        ]
+
+        # 尺寸关键词
+        size_patterns = [
+            r'h\.?\d+', r'w\.?\d+', r'd\.?\d+',  # H.2040, W.600, D.560
+            r'\d+cm', r'\d+mm'  # 30cm, 560mm
+        ]
+
+        # 系列关键词
+        series_patterns = [
+            r'塔洛斯', r'罗亚纳', r'talos', r'royana'
+        ]
+
+        all_patterns = type_patterns + size_patterns + series_patterns
+
+        for pattern in all_patterns:
+            matches = re.findall(pattern, desc_lower)
+            keywords.update(matches)
+
+        return keywords
+
+    def apply_corrections_to_similar_products(self,
+                                            base_review_id: int,
+                                            target_product_ids: List[int],
+                                            correction_data: Dict[str, Any],
+                                            strategy: str = 'auto',
+                                            config: Dict[str, Any] = None) -> Dict[str, Any]:
+        """
+        将代表产品的纠正结果应用到相似产品
+
+        这是您原始需求的核心功能：
+        1. 获取代表产品的纠正结果
+        2. 将纠正结果应用到同组的相似产品
+        3. 更新相似产品的状态和数据
+        4. 记录批处理结果
+
+        Args:
+            base_review_id: 代表产品的审核ID
+            target_product_ids: 要应用纠正的相似产品ID列表
+            correction_data: 用户的纠正数据
+            strategy: 批处理策略 ('auto', 'selective', 'manual')
+            config: 批处理配置
+
+        Returns:
+            批处理结果
+        """
+        try:
+            from products.models import ImportRowData
+            from django.utils import timezone
+
+            config = config or {}
+
+            # 获取代表产品的审核记录
+            base_review = ReviewQueue.objects.select_related(
+                'row_data', 'row_data__task'
+            ).get(id=base_review_id)
+
+            # 验证这是代表产品
+            analysis_path = base_review.ai_summary.get('analysis_path', '')
+            if analysis_path != 'representative_product_review':
+                return {
+                    'success': False,
+                    'error': f'审核ID {base_review_id} 不是代表产品'
+                }
+
+            logger.info(f"开始批处理 - 代表产品: {base_review_id}, 目标产品: {len(target_product_ids)} 个")
+
+            # 批处理结果统计
+            results = {
+                'success': True,
+                'base_review_id': base_review_id,
+                'strategy': strategy,
+                'total_targets': len(target_product_ids),
+                'processed': 0,
+                'success_count': 0,
+                'error_count': 0,
+                'skipped_count': 0,
+                'details': [],
+                'start_time': timezone.now().isoformat()
+            }
+
+            # 处理每个目标产品
+            for product_id in target_product_ids:
+                try:
+                    result = self._apply_correction_to_single_product(
+                        base_review, product_id, correction_data, config
+                    )
+
+                    results['details'].append(result)
+                    results['processed'] += 1
+
+                    if result['success']:
+                        results['success_count'] += 1
+                        logger.info(f"成功处理产品 {product_id}: {result.get('message', '')}")
+                    else:
+                        results['error_count'] += 1
+                        logger.error(f"处理产品 {product_id} 失败: {result.get('error', '')}")
+
+                except Exception as e:
+                    error_msg = f"处理产品 {product_id} 时发生异常: {str(e)}"
+                    logger.error(error_msg)
+
+                    results['details'].append({
+                        'product_id': product_id,
+                        'success': False,
+                        'error': error_msg
+                    })
+                    results['error_count'] += 1
+                    results['processed'] += 1
+
+            # 完成时间和总结
+            results['end_time'] = timezone.now().isoformat()
+            results['success_rate'] = (results['success_count'] / results['total_targets'] * 100) if results['total_targets'] > 0 else 0
+
+            logger.info(f"批处理完成 - 成功: {results['success_count']}, 失败: {results['error_count']}, 成功率: {results['success_rate']:.1f}%")
+
+            return results
+
+        except Exception as e:
+            logger.error(f"批处理执行失败: {e}")
+            return {
+                'success': False,
+                'error': str(e),
+                'base_review_id': base_review_id
+            }
+
+    def _apply_correction_to_single_product(self,
+                                          base_review: 'ReviewQueue',
+                                          target_product_id: int,
+                                          correction_data: Dict[str, Any],
+                                          config: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        将纠正结果应用到单个相似产品
+
+        Args:
+            base_review: 代表产品的审核记录
+            target_product_id: 目标产品ID
+            correction_data: 纠正数据
+            config: 配置参数
+
+        Returns:
+            单个产品的处理结果
+        """
+        try:
+            from products.models import ImportRowData
+            from django.utils import timezone
+
+            # 获取目标产品数据
+            target_row = ImportRowData.objects.get(id=target_product_id)
+
+            # 验证目标产品在同一任务中
+            if target_row.task != base_review.row_data.task:
+                return {
+                    'product_id': target_product_id,
+                    'success': False,
+                    'error': '目标产品不在同一导入任务中'
+                }
+
+            # 获取原始数据
+            original_data = target_row.raw_data.copy()
+
+            # 应用纠正数据到目标产品
+            corrected_data = self._merge_correction_data(
+                original_data, correction_data, base_review, target_row
+            )
+
+            # 创建AI分析结果
+            ai_analysis_result = self._create_ai_analysis_for_similar_product(
+                base_review, target_row, corrected_data
+            )
+
+            # 更新目标产品的数据
+            target_row.ai_analysis = ai_analysis_result
+            target_row.ai_confidence = base_review.ai_confidence
+            target_row.status = 'ai_analyzed'
+            target_row.updated_at = timezone.now()
+            target_row.save()
+
+            # 创建审核队列记录（如果需要）
+            if config.get('create_review_queue', True):
+                review_queue = self._create_review_queue_for_similar_product(
+                    target_row, base_review, ai_analysis_result
+                )
+                review_queue_id = review_queue.id if review_queue else None
+            else:
+                review_queue_id = None
+
+            return {
+                'product_id': target_product_id,
+                'success': True,
+                'message': '成功应用纠正结果',
+                'review_queue_id': review_queue_id,
+                'original_code': original_data.get('code', ''),
+                'corrected_code': corrected_data.get('产品编码', ''),
+                'confidence': base_review.ai_confidence
+            }
+
+        except ImportRowData.DoesNotExist:
+            return {
+                'product_id': target_product_id,
+                'success': False,
+                'error': '目标产品不存在'
+            }
+        except Exception as e:
+            logger.error(f"应用纠正到产品 {target_product_id} 失败: {e}")
+            return {
+                'product_id': target_product_id,
+                'success': False,
+                'error': str(e)
+            }
+
+    def _merge_correction_data(self,
+                             original_data: Dict[str, Any],
+                             correction_data: Dict[str, Any],
+                             base_review: 'ReviewQueue',
+                             target_row: 'ImportRowData') -> Dict[str, Any]:
+        """
+        合并纠正数据到目标产品
+
+        智能合并策略：
+        1. 保留目标产品的特有属性（如尺寸差异）
+        2. 应用代表产品的纠正结果（如系列、类型等）
+        3. 根据产品编码差异调整相关字段
+        """
+        try:
+            # 获取基础纠正数据
+            base_ai_result = base_review.row_data.ai_analysis.get('ai_analysis_result', {}).get('_ai_analysis_result', {})
+
+            # 开始合并
+            merged_data = base_ai_result.copy()
+
+            # 分析目标产品的编码，提取差异信息
+            target_code = original_data.get('code', '')
+            base_code = base_ai_result.get('产品编码', '')
+
+            if target_code and base_code:
+                # 提取编码差异（如宽度、款式等）
+                code_diff = self._analyze_code_differences(base_code, target_code)
+
+                # 根据编码差异调整数据
+                if 'width' in code_diff:
+                    merged_data['宽度'] = code_diff['width']
+                    # 更新产品描述中的宽度信息
+                    if '宽度' in merged_data.get('产品描述', ''):
+                        merged_data['产品描述'] = merged_data['产品描述'].replace(
+                            f"宽度{base_ai_result.get('宽度', '')}cm",
+                            f"宽度{code_diff['width']}cm"
+                        )
+
+                if 'style' in code_diff:
+                    merged_data['备注'] = f"{code_diff['style']}款设计"
+
+                # 保持目标产品的编码
+                merged_data['产品编码'] = target_code
+
+            # 应用用户的纠正数据
+            if correction_data:
+                for field, value in correction_data.items():
+                    if value is not None and value != '':
+                        merged_data[field] = value
+
+            return merged_data
+
+        except Exception as e:
+            logger.error(f"合并纠正数据失败: {e}")
+            # 返回基础数据作为后备
+            return base_review.row_data.ai_analysis.get('ai_analysis_result', {}).get('_ai_analysis_result', {})
+
+    def _analyze_code_differences(self, base_code: str, target_code: str) -> Dict[str, Any]:
+        """
+        分析产品编码差异
+
+        例如：
+        - T-H30A-20456-L/R vs T-H50A-20456-L/R -> 宽度差异 30 vs 50
+        - T-H30A-20456-L/R vs T-H30B-20456-L/R -> 款式差异 A vs B
+        """
+        import re
+
+        differences = {}
+
+        try:
+            # 提取宽度信息 (H30, H50, H60等)
+            base_width_match = re.search(r'H(\d+)', base_code)
+            target_width_match = re.search(r'H(\d+)', target_code)
+
+            if base_width_match and target_width_match:
+                base_width = int(base_width_match.group(1))
+                target_width = int(target_width_match.group(1))
+
+                if base_width != target_width:
+                    differences['width'] = target_width
+
+            # 提取款式信息 (A, B等)
+            base_style_match = re.search(r'H\d+([AB])', base_code)
+            target_style_match = re.search(r'H\d+([AB])', target_code)
+
+            if base_style_match and target_style_match:
+                base_style = base_style_match.group(1)
+                target_style = target_style_match.group(1)
+
+                if base_style != target_style:
+                    differences['style'] = target_style
+
+        except Exception as e:
+            logger.error(f"分析编码差异失败: {e}")
+
+        return differences
+
+    def _create_ai_analysis_for_similar_product(self,
+                                              base_review: 'ReviewQueue',
+                                              target_row: 'ImportRowData',
+                                              corrected_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        为相似产品创建AI分析结果
+        """
+        try:
+            from django.utils import timezone
+
+            # 基于代表产品的分析结果创建
+            base_analysis = base_review.row_data.ai_analysis.copy()
+
+            # 更新分析路径，标记为批处理产品
+            base_analysis['analysis_path'] = 'similar_product_batch_processed'
+            base_analysis['representative_product_id'] = base_review.id
+            base_analysis['batch_processed_at'] = timezone.now().isoformat()
+            base_analysis['review_reason'] = '基于代表产品的批处理结果'
+
+            # 更新AI分析结果
+            if 'ai_analysis_result' in base_analysis:
+                base_analysis['ai_analysis_result']['_ai_analysis_result'] = corrected_data
+                base_analysis['ai_analysis_result']['_ai_analyzed'] = True
+                base_analysis['ai_analysis_result']['_ai_confidence'] = base_review.ai_confidence
+                base_analysis['ai_analysis_result']['_batch_processed'] = True
+
+            return base_analysis
+
+        except Exception as e:
+            logger.error(f"创建相似产品AI分析失败: {e}")
+            return {}
+
+    def _create_review_queue_for_similar_product(self,
+                                               target_row: 'ImportRowData',
+                                               base_review: 'ReviewQueue',
+                                               ai_analysis_result: Dict[str, Any]) -> 'ReviewQueue':
+        """
+        为相似产品创建审核队列记录（可选）
+        """
+        try:
+            from django.utils import timezone
+
+            # 创建AI摘要
+            ai_summary = {
+                'confidence': base_review.ai_confidence,
+                'product_code': ai_analysis_result.get('ai_analysis_result', {}).get('_ai_analysis_result', {}).get('产品编码', ''),
+                'analysis_path': 'similar_product_batch_processed',
+                'representative_product_id': base_review.id,
+                'batch_processed': True,
+                'requires_attention': False,  # 批处理的产品通常不需要人工审核
+                'service_status': 'batch_processed'
+            }
+
+            # 创建审核队列记录
+            review_queue = ReviewQueue.objects.create(
+                row_data=target_row,
+                queue_status='completed',  # 直接标记为完成
+                priority='low',
+                ai_summary=ai_summary,
+                ai_confidence=base_review.ai_confidence,
+                assigned_to=base_review.assigned_to,
+                assigned_at=timezone.now(),
+                created_at=timezone.now()
+            )
+
+            logger.info(f"为相似产品 {target_row.id} 创建审核队列记录 {review_queue.id}")
+
+            return review_queue
+
+        except Exception as e:
+            logger.error(f"创建相似产品审核队列失败: {e}")
+            return None

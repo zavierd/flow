@@ -115,6 +115,8 @@ urlpatterns = [
          enhanced_review_submission.submit_complete_review, name='submit_complete_review'),
     path('admin/products/review/<int:review_id>/similar_products/',
          enhanced_review_submission.get_similar_products, name='get_similar_products'),
+    path('admin/products/review/<int:review_id>/batch_processing/',
+         enhanced_review_submission.execute_batch_processing, name='execute_batch_processing'),
     path('admin/products/review/<int:review_id>/preview_batch_changes/',
          enhanced_review_submission.preview_batch_changes, name='preview_batch_changes'),
     path('admin/products/review/<int:review_id>/validate_corrections/',
