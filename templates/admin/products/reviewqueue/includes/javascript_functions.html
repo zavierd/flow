@@ -44,7 +44,15 @@ function initializePage() {
     console.log('审核页面初始化完成');
     console.log('Review ID:', reviewId);
     console.log('CSRF Token:', csrfToken ? '已设置' : '未找到');
-    
+
+    // 初始化增强审核提交系统
+    if (reviewId && csrfToken) {
+        console.log('🚀 初始化增强审核提交系统...');
+        window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+    } else {
+        console.warn('⚠️ 无法初始化增强审核提交系统：缺少reviewId或csrfToken');
+    }
+
     // 初始化相似度策略控制
     initializeSimilarityControls();
 }
@@ -480,23 +488,7 @@ function adjustSimilarityThreshold() {
     }
 }
 
-function updateSimilarityThreshold(value) {
-    document.getElementById('similarity-threshold').value = value;
-    document.querySelector('.similarity-threshold strong').textContent = value + '%';
-
-    // 根据阈值过滤显示的相似产品
-    const rows = document.querySelectorAll('.table-row[data-product-id]');
-    rows.forEach(row => {
-        const scoreElement = row.querySelector('.score-value');
-        const score = parseInt(scoreElement.textContent);
-
-        if (score >= value) {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-        }
-    });
-}
+// 这个函数已移动到下面，避免重复定义
 
 function previewSimilarProduct(productId) {
     alert(`预览产品 ID: ${productId} 的详细信息`);
