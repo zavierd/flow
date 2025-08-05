@@ -398,6 +398,34 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
     # SimpleUI 批量操作配置
     actions = ['batch_approve', 'batch_reject', 'batch_assign_to_me', 'export_review_data', 'view_similar_products']
     
+    def get_urls(self):
+        """添加自定义URL - 根据Django官方文档的标准方法"""
+        from django.urls import path
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                '<int:review_id>/submit_complete/',
+                self.admin_site.admin_view(self.submit_complete_view),
+                name='products_reviewqueue_submit_complete'
+            ),
+            path(
+                '<int:review_id>/similar_products/',
+                self.admin_site.admin_view(self.get_similar_products_view),
+                name='products_reviewqueue_similar_products'
+            ),
+        ]
+        return custom_urls + urls
+    
+    def submit_complete_view(self, request, review_id):
+        """处理审核提交的自定义视图"""
+        from ..views.enhanced_review_submission import submit_complete_review
+        return submit_complete_review(request, review_id)
+    
+    def get_similar_products_view(self, request, review_id):
+        """获取相似产品列表的视图"""
+        from ..views.enhanced_review_submission import get_similar_products_for_review
+        return get_similar_products_for_review(request, review_id)
+    
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         """重写changeform_view以提供审核页面的额外上下文和处理审核提交"""
         extra_context = extra_context or {}

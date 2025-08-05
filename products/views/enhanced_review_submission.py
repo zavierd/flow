@@ -86,8 +86,8 @@ def submit_complete_review(request, review_id):
                 else:
                     logger.error(f"产品数据存储失败: {storage_result.get('error')}")
             
-            # 步骤3: 批处理相似产品
-            if batch_config.get('enabled', False):
+            # 步骤3: 批处理相似产品 - 默认启用
+            if batch_config.get('enabled', True):
                 batch_result = process_batch_similar_products(
                     review_id, batch_config, request.user, batch_service
                 )
@@ -115,9 +115,32 @@ def submit_complete_review(request, review_id):
             # 计算处理时间
             processing_time = (timezone.now() - start_time).total_seconds()
             result['processing_time'] = processing_time
-            
-            logger.info(f"完整审核提交完成: 审核ID {review_id}, 耗时 {processing_time:.2f}秒")
-            
+
+            # 检查关键步骤是否成功
+            critical_failures = []
+
+            # 数据存储是关键步骤
+            store_to_database = data.get('store_to_database', True)
+            if store_to_database and not result.get('storage_result', {}).get('success', False):
+                critical_failures.append('数据存储失败')
+
+            # 批处理失败不是关键错误（可以后续手动处理）
+            if batch_config.get('enabled', False) and not result.get('batch_result', {}).get('success', False):
+                logger.warning(f"批处理失败，但不影响主流程: {result.get('batch_result', {}).get('error')}")
+
+            # RAG学习失败不是关键错误（可以后续手动处理）
+            if rag_config.get('enabled', True) and not result.get('rag_result', {}).get('success', False):
+                logger.warning(f"RAG学习失败，但不影响主流程: {result.get('rag_result', {}).get('error')}")
+
+            # 如果有关键步骤失败，返回失败结果
+            if critical_failures:
+                result['success'] = False
+                result['error'] = f"关键步骤失败: {', '.join(critical_failures)}"
+                result['critical_failures'] = critical_failures
+                logger.error(f"审核提交失败: {result['error']}")
+            else:
+                logger.info(f"完整审核提交成功: 审核ID {review_id}, 耗时 {processing_time:.2f}秒")
+
             return JsonResponse(result)
             
     except Exception as e:
@@ -155,8 +178,8 @@ def process_batch_similar_products(review_id, batch_config, user, batch_service)
                 if p['similarity_score'] >= batch_config.get('auto_threshold', 0.85)
             ]
         elif strategy == 'selective':
-            # 使用用户选择的产品
-            selected_ids = batch_config.get('selected_ids', [])
+            # 使用用户选择的产品 - 从前端传来的选中产品ID列表
+            selected_ids = batch_config.get('selected_review_ids', [])
         elif strategy == 'manual':
             # 手动模式，不处理其他产品
             selected_ids = []
@@ -186,6 +209,56 @@ def process_batch_similar_products(review_id, batch_config, user, batch_service)
             'success': False,
             'error': str(e)
         }
+
+
+@staff_member_required
+@require_http_methods(["GET"])
+def get_similar_products_for_review(request, review_id):
+    """获取审核页面显示的相似产品列表"""
+    try:
+        # 获取审核记录
+        review = get_object_or_404(ReviewQueue, id=review_id)
+        
+        # 创建批量处理服务
+        batch_service = EnhancedBatchProcessingService()
+        
+        # 查找相似产品
+        similarity_result = batch_service.find_similar_products(
+            review_id=review_id,
+            similarity_threshold=0.6,  # 降低阈值以显示更多候选产品
+            max_results=20
+        )
+        
+        if not similarity_result['success']:
+            return JsonResponse({
+                'success': False,
+                'error': similarity_result.get('error', '查找相似产品失败')
+            })
+        
+        similar_products = similarity_result['similar_products']
+        
+        # 标记默认选中的产品 (80%以上相似度)
+        for product in similar_products:
+            product['default_selected'] = product['similarity_score'] >= 0.8
+        
+        return JsonResponse({
+            'success': True,
+            'review_id': review_id,
+            'base_product': {
+                'code': review.product_code,
+                'name': getattr(review.row_data, 'product_name', '') if review.row_data else ''
+            },
+            'similar_products': similar_products,
+            'total_found': len(similar_products),
+            'auto_selected_count': sum(1 for p in similar_products if p['default_selected'])
+        })
+        
+    except Exception as e:
+        logger.error(f"获取相似产品失败: {e}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        })
 
 
 @staff_member_required

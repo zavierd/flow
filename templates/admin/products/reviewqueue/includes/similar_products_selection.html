@@ -1,0 +1,158 @@
+<!-- 相似产品选择界面 -->
+<div id="similar-products-section" class="module aligned" style="margin-top: 20px;">
+    <h2>相似产品批量处理</h2>
+    <div class="help">
+        选择需要应用相同纠正的相似产品。默认选中80%以上相似度的产品。
+    </div>
+    
+    <!-- 加载状态 -->
+    <div id="similar-products-loading" class="loading-indicator" style="display: none;">
+        <p>🔍 正在查找相似产品...</p>
+    </div>
+    
+    <!-- 相似产品列表 -->
+    <div id="similar-products-container" style="display: none;">
+        <div class="similar-products-header">
+            <div class="batch-controls">
+                <button type="button" id="select-all-similar" class="button">全选</button>
+                <button type="button" id="deselect-all-similar" class="button">全不选</button>
+                <button type="button" id="select-high-similarity" class="button">选择高相似度(80%+)</button>
+                <span id="selection-summary" class="selection-info"></span>
+            </div>
+        </div>
+        
+        <div id="similar-products-list" class="similar-products-grid">
+            <!-- 相似产品列表将通过JavaScript动态填充 -->
+        </div>
+        
+        <div class="batch-processing-note">
+            <p><strong>注意：</strong>只有在提交审核后，选中的相似产品才会应用当前的纠正结果。</p>
+        </div>
+    </div>
+    
+    <!-- 错误信息 -->
+    <div id="similar-products-error" class="error-message" style="display: none;">
+        <p>加载相似产品时出错，请稍后重试。</p>
+    </div>
+</div>
+
+<style>
+/* 相似产品选择界面样式 */
+.similar-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.similar-product-item {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    background: #f9f9f9;
+    transition: all 0.2s ease;
+}
+
+.similar-product-item.selected {
+    border-color: #79aec8;
+    background: #e8f4f8;
+}
+
+.similar-product-item.high-similarity {
+    border-left: 4px solid #28a745;
+}
+
+.similar-product-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.similarity-checkbox {
+    margin-right: 10px;
+}
+
+.product-code {
+    font-weight: bold;
+    color: #333;
+    font-size: 14px;
+}
+
+.similarity-score {
+    font-size: 12px;
+    color: #666;
+    margin-left: auto;
+}
+
+.similarity-score.high {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.product-description {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+    line-height: 1.4;
+}
+
+.product-details {
+    font-size: 11px;
+    color: #999;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.batch-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f0f0f0;
+    border-radius: 4px;
+}
+
+.selection-info {
+    color: #666;
+    font-size: 14px;
+    margin-left: auto;
+}
+
+.loading-indicator {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+}
+
+.error-message {
+    padding: 10px;
+    background: #ffe6e6;
+    border: 1px solid #ffcccc;
+    border-radius: 4px;
+    color: #cc0000;
+}
+
+.batch-processing-note {
+    margin-top: 15px;
+    padding: 10px;
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 4px;
+    color: #856404;
+}
+
+.button {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    background: #f8f8f8;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.button:hover {
+    background: #e8e8e8;
+}
+</style>

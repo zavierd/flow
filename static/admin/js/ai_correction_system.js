@@ -1599,3 +1599,109 @@ function checkAuxiliaryModulesVisibility() {
         console.log('🔧 开发环境检测到，可通过URL参数 ?debug=1 显示辅助功能');
     }
 }
+
+// 确保关键函数暴露到全局作用域
+window.submitFinalReview = submitFinalReview;
+window.validateCorrections = validateCorrections;
+window.applyCorrections = applyCorrections;
+window.resetAllCorrections = resetAllCorrections;
+
+// 修复提交函数中的URL路径
+if (typeof window.submitFinalReview === 'function') {
+    const originalSubmitFinalReview = window.submitFinalReview;
+    
+    // 重新定义提交函数，修复URL路径
+    window.submitFinalReview = function() {
+        console.log('🎯 使用修复后的URL路径提交审核结果');
+        
+        // 从当前URL获取review_id
+        const currentUrl = window.location.pathname;
+        const reviewIdMatch = currentUrl.match(/\/(\d+)\/change\//);
+        const reviewId = reviewIdMatch ? reviewIdMatch[1] : null;
+        
+        if (!reviewId) {
+            console.error('❌ 无法从URL中提取review_id:', currentUrl);
+            alert('错误：无法确定审核ID');
+            return;
+        }
+        
+        // 构建正确的提交URL
+        const submitUrl = `/admin/products/review/${reviewId}/submit_complete/`;
+        console.log('🔗 使用正确的提交URL:', submitUrl);
+        
+        // 收集纠正数据
+        const correctedData = {
+            '产品名称': document.querySelectorAll('input[type="text"]')[0]?.value || '',
+            '产品编码': document.querySelectorAll('input[type="text"]')[1]?.value || '',
+            '产品系列': document.querySelectorAll('input[type="text"]')[2]?.value || '',
+            '类型代码': document.querySelectorAll('input[type="text"]')[3]?.value || '',
+            '宽度': document.querySelectorAll('input[type="number"]')[0]?.value || '',
+            '高度': document.querySelectorAll('input[type="number"]')[1]?.value || '',
+            '深度': document.querySelectorAll('input[type="number"]')[2]?.value || '',
+            '开门方向': document.querySelector('select')?.value || 'L/R',
+            '备注': document.querySelector('textarea')?.value || ''
+        };
+
+        console.log('📝 收集到的纠正数据:', correctedData);
+
+        // 构建提交数据
+        // 获取选中的相似产品ID列表
+        const selectedProductIds = window.similarProductsManager ? 
+            window.similarProductsManager.getSelectedProductIds() : [];
+        
+        console.log('选中的相似产品ID:', selectedProductIds);
+        
+        const submissionData = {
+            review_id: reviewId,
+            corrections: correctedData,
+            batch_config: {
+                enabled: selectedProductIds.length > 0,  // 有选中产品时启用批处理
+                strategy: selectedProductIds.length > 0 ? 'selective' : 'manual',  // 使用选择性策略
+                selected_review_ids: selectedProductIds,  // 传递选中的产品ID
+                similarity_threshold: document.querySelector('#similarity-threshold')?.value || 80,
+                batch_mode: document.querySelector('#batch-mode')?.value || 'immediate',
+                error_handling: document.querySelector('#error-handling')?.value || 'skip'
+            },
+            rag_learning: {
+                enabled: document.querySelector('#rag-learning-enabled')?.checked || true,
+                learning_value: document.querySelector('#learning-value')?.value || 'high',
+                feedback_quality: document.querySelector('#feedback-quality')?.value || 'good'
+            },
+            store_to_database: true,
+            generate_sku: true
+        };
+
+        console.log('🚀 准备提交数据:', submissionData);
+
+        // 发送AJAX请求
+        fetch(submitUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            },
+            body: JSON.stringify(submissionData)
+        })
+        .then(response => {
+            console.log('📡 服务器响应状态:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('✅ 提交成功，服务器响应:', data);
+            if (data.success) {
+                alert(`✅ 审核提交成功！\n\n${data.message || '数据已成功存储到数据库'}`);
+                // 跳转到审核队列页面
+                window.location.href = '/admin/products/reviewqueue/';
+            } else {
+                alert(`❌ 提交失败：${data.error || '未知错误'}`);
+            }
+        })
+        .catch(error => {
+            console.error('❌ 提交失败:', error);
+            alert(`❌ 提交失败：${error.message}`);
+        });
+    };
+}

@@ -103,16 +103,31 @@ class EnhancedBatchProcessingService:
                     )
 
                     if similarity_score >= similarity_threshold:
+                        # 为相似产品创建或获取ReviewQueue记录
+                        review_queue, created = ReviewQueue.objects.get_or_create(
+                            row_data=row,
+                            defaults={
+                                'product_code': row_code,
+                                'ai_summary': base_ai_analysis,  # 使用代表产品的AI分析
+                                'queue_status': 'pending',
+                                'priority': 'medium'
+                            }
+                        )
+                        
                         similar_products.append({
                             'id': row.id,
+                            'review_id': review_queue.id,  # 添加review_id字段
+                            'product_code': row_code,      # 添加product_code字段
                             'type': 'import_row',
                             'code': row_code,
                             'description': row_description[:100] if row_description else '',
                             'similarity': similarity_score,
+                            'similarity_score': similarity_score,  # 添加similarity_score字段
                             'status': row.status,
                             'status_display': row.get_status_display(),
                             'created_at': row.created_at.isoformat(),
-                            'row_number': row.row_number
+                            'row_number': row.row_number,
+                            'review_created': created
                         })
 
                         logger.info(f"发现相似产品: {row_code} (行号: {row.row_number}, 相似度: {similarity_score:.3f})")

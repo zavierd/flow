@@ -197,6 +197,15 @@ function previewSimilarProducts() {
 
 // 提交最终审核结果
 function submitFinalReview() {
+    // 优先使用增强审核提交系统
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
+        console.log('🚀 使用增强审核提交系统');
+        enhancedReviewSystem.submitCompleteReview();
+        return;
+    }
+    
+    // 降级到传统表单提交
+    console.log('⚠️ 降级到传统表单提交');
     // 显示确认对话框
     if (window.SimpleUI && window.SimpleUI.Confirm) {
         window.SimpleUI.Confirm.show(
@@ -263,7 +272,12 @@ function performFinalSubmit() {
             )
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             // 显示成功消息
@@ -568,18 +582,6 @@ function previewSimilarProduct(productId) {
     alert(`预览产品 ID: ${productId} 的详细信息`);
 }
 
-// 最终提交审核结果
-function submitFinalReview() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.submitCompleteReview();
-    } else {
-        // 降级处理
-        if (confirm('确定要提交审核结果吗？')) {
-            showMessage('正在提交审核结果...', 'info');
-            // 这里可以添加基础的提交逻辑
-        }
-    }
-}
 
 // 保存草稿
 function saveAsDraft() {
