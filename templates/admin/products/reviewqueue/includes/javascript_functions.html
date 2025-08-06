@@ -4,7 +4,8 @@
 <!-- 按顺序加载JavaScript文件 -->
 <script src="{% static 'admin/js/product_code_parser.js' %}"></script>
 <script src="{% static 'admin/js/ai_correction_system.js' %}"></script>
-<!-- enhanced_review_submission.js 已在主模板中加载，避免重复 -->
+<script src="{% static 'admin/js/similar_products_manager.js' %}"></script>
+<script src="{% static 'admin/js/enhanced_review_submission.js' %}"></script>
 
 <script>
 // 页面特定的全局变量和初始化
@@ -48,12 +49,26 @@ function initializePage() {
     // 检查是否已经初始化过增强审核提交系统
     if (!window.enhancedReviewSystem && reviewId && csrfToken) {
         console.log('🚀 initializePage: 初始化增强审核提交系统...');
-        try {
-            window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
-            console.log('✅ 增强审核提交系统初始化成功');
-        } catch (error) {
-            console.error('❌ 增强审核提交系统初始化失败:', error);
+
+        // 等待EnhancedReviewSubmissionSystem类加载完成
+        function tryInitializeSystem(attempts = 0) {
+            if (typeof EnhancedReviewSubmissionSystem !== 'undefined') {
+                try {
+                    window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+                    console.log('✅ 增强审核提交系统初始化成功');
+                } catch (error) {
+                    console.error('❌ 增强审核提交系统初始化失败:', error);
+                }
+            } else if (attempts < 10) {
+                // 最多等待5秒（10次 * 500ms）
+                console.log(`⏳ 等待EnhancedReviewSubmissionSystem类加载... (尝试 ${attempts + 1}/10)`);
+                setTimeout(() => tryInitializeSystem(attempts + 1), 500);
+            } else {
+                console.error('❌ EnhancedReviewSubmissionSystem类加载超时');
+            }
         }
+
+        tryInitializeSystem();
     } else if (window.enhancedReviewSystem) {
         console.log('ℹ️ 增强审核提交系统已存在，跳过初始化');
     } else {
@@ -531,7 +546,7 @@ function performBatchProcessing(productIds, strategy, corrections, batchConfig) 
 
     // 调用真实的批处理API
     const reviewId = window.location.pathname.match(/\/(\d+)\/change\//)[1];
-    const apiUrl = `/admin/products/review/${reviewId}/similar_products/`;
+    const apiUrl = `/admin/products/reviewqueue/${reviewId}/similar_products/`;
 
     fetch(apiUrl, {
         method: 'POST',
