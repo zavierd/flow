@@ -1,11 +1,10 @@
 /**
  * 🚀 AI数据纠正系统 JavaScript 功能
- * 
+ *
  * 功能模块：
  * 1. AI数据纠正界面交互
- * 2. 数据格式化预览
- * 3. 批处理管理
- * 4. RAG学习反馈
+ * 2. 批处理管理
+ * 3. RAG学习反馈
  */
 
 // ===== 全局变量 =====
@@ -67,7 +66,6 @@ function initializeCorrectionSystem() {
  */
 function updateCorrectionStats() {
     updateDiffSummary();
-    updateFormattingPreview();
     updateRAGAssessment();
 }
 
@@ -487,10 +485,7 @@ function handleCorrectionInput(event) {
     
     // 实时验证
     validateField(event);
-    
-    // 更新格式化预览
-    updateFormattingPreview();
-    
+
     // 更新RAG学习评估
     updateRAGAssessment();
 }
@@ -600,8 +595,7 @@ function resetAllCorrections() {
         correctionData.changedFields.clear();
         correctionData.userCorrections = {};
         updateDiffSummary();
-        updateFormattingPreview();
-        
+
         showMessage('🔄 已重置所有纠正', 'info');
     }
 }
@@ -622,43 +616,11 @@ function acceptAllAI() {
     correctionData.changedFields.clear();
     correctionData.userCorrections = {};
     updateDiffSummary();
-    updateFormattingPreview();
-    
+
     showMessage('✅ 已接受所有AI建议', 'success');
 }
 
-// ===== 数据格式化预览功能 =====
 
-/**
- * 预览格式化
- */
-function previewFormatting() {
-    console.log('👁️ 预览数据格式化...');
-    updateFormattingPreview();
-    
-    // 滚动到预览区域
-    const previewElement = document.querySelector('.formatting-preview-module');
-    if (previewElement) {
-        previewElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
-
-/**
- * 更新格式化预览
- */
-function updateFormattingPreview() {
-    // 获取当前纠正后的数据
-    const correctedData = getCorrectedData();
-    
-    // 更新字段映射预览
-    updateFieldMappingPreview(correctedData);
-    
-    // 更新JSON预览
-    updateJSONPreview(correctedData);
-    
-    // 更新验证结果
-    updateValidationResults(correctedData);
-}
 
 /**
  * 获取纠正后的数据
@@ -675,288 +637,19 @@ function getCorrectedData() {
     return data;
 }
 
-/**
- * 更新字段映射预览
- */
-function updateFieldMappingPreview(data) {
-    // 更新SPU字段
-    const spuNameElement = document.getElementById('preview-spu-name');
-    const spuCodeElement = document.getElementById('preview-spu-code');
-    const spuBrandElement = document.getElementById('preview-spu-brand');
-    const spuCategoryElement = document.getElementById('preview-spu-category');
-    
-    if (spuNameElement) spuNameElement.textContent = data.name || '-';
-    if (spuCodeElement) spuCodeElement.textContent = data.code || '-';
-    if (spuBrandElement) spuBrandElement.textContent = data.series || '-';
-    if (spuCategoryElement) spuCategoryElement.textContent = data.type || '-';
-    
-    // 更新SKU字段
-    const skuDimensionsElement = document.getElementById('preview-sku-dimensions');
-    const skuAttributesElement = document.getElementById('preview-sku-attributes');
-    
-    if (skuDimensionsElement) {
-        const dimensions = `${data.width || 0}×${data.height || 0}×${data.depth || 0}cm`;
-        skuDimensionsElement.textContent = dimensions;
-    }
-    
-    if (skuAttributesElement) {
-        skuAttributesElement.textContent = data.door_direction || '-';
-    }
-}
 
-/**
- * 切换JSON标签页
- */
-function switchJsonTab(tabName) {
-    // 更新标签状态
-    document.querySelectorAll('.json-tab').forEach(tab => {
-        tab.classList.remove('active');
-    });
-    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
-    
-    // 更新面板显示
-    document.querySelectorAll('.json-panel').forEach(panel => {
-        panel.classList.remove('active');
-    });
-    document.getElementById(`${tabName}-json-panel`).classList.add('active');
-}
 
-/**
- * 更新JSON预览
- */
-function updateJSONPreview(data) {
-    // 更新SPU JSON
-    const spuJson = {
-        name: data.name || "待更新...",
-        code: data.code || "待更新...",
-        brand: data.series || "待更新...",
-        category: data.type || "待更新...",
-        description: data.name || "待更新...",
-        specifications: {
-            series: data.series || "待更新...",
-            type_code: data.type || "待更新..."
-        },
-        created_at: new Date().toISOString(),
-        source: "ai_enhanced_import",
-        confidence_score: 0.95
-    };
-    
-    const spuPreview = document.getElementById('spu-json-preview');
-    if (spuPreview) {
-        spuPreview.innerHTML = `<code>${JSON.stringify(spuJson, null, 2)}</code>`;
-    }
-    
-    // 更新SKU JSON
-    const skuJson = {
-        spu_code: data.code || "待更新...",
-        name: data.name || "待更新...",
-        dimensions: {
-            width: parseInt(data.width) || 0,
-            height: parseInt(data.height) || 0,
-            depth: parseInt(data.depth) || 0,
-            unit: "cm"
-        },
-        attributes: {
-            door_direction: data.door_direction || "待更新...",
-            remarks: data.remarks || "待更新..."
-        },
-        pricing: {
-            tier_2: 0,
-            tier_3: 0,
-            tier_4: 0,
-            tier_5: 0,
-            currency: "CNY"
-        },
-        inventory: {
-            stock: 0,
-            min_stock: 0
-        },
-        created_at: new Date().toISOString()
-    };
-    
-    const skuPreview = document.getElementById('sku-json-preview');
-    if (skuPreview) {
-        skuPreview.innerHTML = `<code>${JSON.stringify(skuJson, null, 2)}</code>`;
-    }
-}
 
-/**
- * 更新验证结果
- */
-function updateValidationResults(correctedData) {
-    console.log('🔍 更新验证结果...');
 
-    // 字段完整性检查
-    const completenessResult = validateFieldCompleteness(correctedData);
-    updateValidationItem('字段完整性', completenessResult.status, completenessResult.message);
 
-    // 数据格式检查
-    const formatResult = validateDataFormat(correctedData);
-    updateValidationItem('数据格式', formatResult.status, formatResult.message);
 
-    // 业务规则检查
-    const businessResult = validateBusinessRules(correctedData);
-    updateValidationItem('业务规则', businessResult.status, businessResult.message);
 
-    // 唯一性检查
-    const uniquenessResult = validateUniqueness(correctedData);
-    updateValidationItem('唯一性检查', uniquenessResult.status, uniquenessResult.message);
-}
 
-/**
- * 更新单个验证项
- */
-function updateValidationItem(itemName, status, message) {
-    // 查找验证项元素
-    const validationItems = document.querySelectorAll('.validation-item');
-    validationItems.forEach(item => {
-        const nameElement = item.querySelector('.validation-name');
-        if (nameElement && nameElement.textContent.includes(itemName)) {
-            const statusElement = item.querySelector('.validation-status');
-            const iconElement = item.querySelector('.validation-icon');
 
-            if (statusElement) {
-                statusElement.textContent = message;
-                statusElement.className = `validation-status ${status}`;
-            }
 
-            if (iconElement) {
-                iconElement.className = `validation-icon ${status}`;
-                iconElement.innerHTML = status === 'success' ? '✅' :
-                                      status === 'warning' ? '⚠️' :
-                                      status === 'error' ? '❌' : '🔍';
-            }
-        }
-    });
-}
 
-/**
- * 验证字段完整性
- */
-function validateFieldCompleteness(data) {
-    const requiredFields = ['productName', 'productCode', 'productSeries', 'typeCode'];
-    const missingFields = requiredFields.filter(field => !data[field] || data[field].trim() === '');
 
-    if (missingFields.length === 0) {
-        return { status: 'success', message: '所有必填字段完整' };
-    } else {
-        return { status: 'warning', message: `缺少 ${missingFields.length} 个必填字段` };
-    }
-}
 
-/**
- * 验证数据格式
- */
-function validateDataFormat(data) {
-    let errors = 0;
-
-    // 验证产品编码格式
-    if (data.productCode && !/^[A-Z]-[A-Z]\d+-\d+-[LR\/]+$/.test(data.productCode)) {
-        errors++;
-    }
-
-    // 验证尺寸数据
-    if (data.width && (isNaN(data.width) || data.width <= 0)) errors++;
-    if (data.height && (isNaN(data.height) || data.height <= 0)) errors++;
-    if (data.depth && (isNaN(data.depth) || data.depth <= 0)) errors++;
-
-    if (errors === 0) {
-        return { status: 'success', message: '数据格式正确' };
-    } else {
-        return { status: 'error', message: `${errors} 个格式错误` };
-    }
-}
-
-/**
- * 验证业务规则
- */
-function validateBusinessRules(data) {
-    let warnings = 0;
-
-    // 检查产品系列和类型代码的匹配
-    if (data.productSeries === 'NOVO' && data.typeCode && !['U', 'W', 'T'].includes(data.typeCode)) {
-        warnings++;
-    }
-
-    // 检查尺寸合理性
-    if (data.width && data.height && data.depth) {
-        if (data.width > 200 || data.height > 300 || data.depth > 100) {
-            warnings++;
-        }
-    }
-
-    if (warnings === 0) {
-        return { status: 'success', message: '业务规则通过' };
-    } else {
-        return { status: 'warning', message: `${warnings} 个业务警告` };
-    }
-}
-
-/**
- * 验证唯一性
- */
-function validateUniqueness(data) {
-    // 模拟唯一性检查（实际应该调用后端API）
-    if (data.productCode) {
-        return { status: 'success', message: '编码唯一性通过' };
-    } else {
-        return { status: 'warning', message: '无法验证唯一性' };
-    }
-}
-
-/**
- * 刷新预览
- */
-function refreshPreview() {
-    updateFormattingPreview();
-    showMessage('🔄 预览已刷新', 'info');
-}
-
-/**
- * 验证格式化
- */
-function validateFormatting() {
-    console.log('🔍 验证数据格式...');
-    
-    const data = getCorrectedData();
-    let totalSize = 0;
-
-    // 验证必填字段
-    const requiredFields = ['name', 'code', 'series'];
-    const completeness = requiredFields.filter(field => data[field]).length / requiredFields.length * 100;
-
-    // 更新验证结果显示
-    document.getElementById('completeness-detail').textContent = `${completeness.toFixed(0)}% 字段完整`;
-    document.getElementById('completeness-score').textContent = `${completeness.toFixed(0)}%`;
-
-    // 计算数据大小
-    totalSize = JSON.stringify(data).length / 1024; // KB
-
-    // 计算有效字段数量
-    const validFieldsCount = Object.keys(data).filter(key => data[key]).length;
-    document.getElementById('valid-fields').textContent = validFieldsCount;
-    document.getElementById('total-size').textContent = totalSize.toFixed(1);
-    
-    showMessage('✅ 格式验证完成', 'success');
-}
-
-/**
- * 导出预览
- */
-function exportPreview() {
-    const data = getCorrectedData();
-    const jsonData = JSON.stringify(data, null, 2);
-    
-    const blob = new Blob([jsonData], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `corrected_data_${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    
-    showMessage('📥 数据已导出', 'success');
-}
 
 // ===== 工具函数 =====
 

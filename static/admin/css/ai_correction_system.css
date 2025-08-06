@@ -669,250 +669,13 @@
     color: var(--correction-text-light);
 }
 
-/* ===== 数据格式化预览模块 ===== */
-.formatting-preview-module {
-    margin-bottom: 24px;
-}
 
-.formatting-workspace {
-    padding: 20px 0;
-}
 
-.mapping-section {
-    margin-bottom: 32px;
-}
 
-.mapping-section h4 {
-    margin: 0 0 20px 0;
-    color: var(--correction-text);
-    font-size: 16px;
-    font-weight: 600;
-}
 
-.mapping-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-    gap: 24px;
-}
 
-.mapping-group {
-    background: var(--correction-bg-light);
-    border-radius: var(--correction-radius);
-    padding: 20px;
-    border: 1px solid var(--correction-border);
-}
 
-.mapping-group h5 {
-    margin: 0 0 16px 0;
-    color: var(--correction-text);
-    font-size: 14px;
-    font-weight: 600;
-}
 
-.field-mappings {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.field-mapping {
-    display: grid;
-    grid-template-columns: 1fr auto 2fr auto;
-    gap: 12px;
-    align-items: center;
-    background: white;
-    padding: 12px;
-    border-radius: 4px;
-    border: 1px solid var(--correction-border);
-}
-
-.source-field {
-    font-size: 12px;
-    color: var(--correction-text-light);
-    font-weight: 500;
-}
-
-.mapping-arrow {
-    color: var(--correction-primary);
-    font-weight: bold;
-}
-
-.target-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.target-field code {
-    font-size: 12px;
-    color: var(--correction-primary);
-    background: rgba(64, 158, 255, 0.1);
-    padding: 2px 6px;
-    border-radius: 3px;
-}
-
-.field-value {
-    font-size: 12px;
-    color: var(--correction-text);
-    font-weight: 500;
-}
-
-.validation-status {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.text-success {
-    color: var(--correction-success);
-}
-
-.text-danger {
-    color: var(--correction-danger);
-}
-
-/* JSON预览 */
-.json-preview-section {
-    margin-bottom: 32px;
-}
-
-.json-preview-section h4 {
-    margin: 0 0 16px 0;
-    color: var(--correction-text);
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.json-preview-container {
-    background: white;
-    border-radius: var(--correction-radius);
-    border: 1px solid var(--correction-border);
-    overflow: hidden;
-}
-
-.json-tabs {
-    display: flex;
-    background: var(--correction-bg-light);
-    border-bottom: 1px solid var(--correction-border);
-}
-
-.json-tab {
-    padding: 12px 20px;
-    border: none;
-    background: transparent;
-    color: var(--correction-text-light);
-    cursor: pointer;
-    transition: var(--correction-transition);
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.json-tab.active {
-    background: white;
-    color: var(--correction-primary);
-    border-bottom: 2px solid var(--correction-primary);
-}
-
-.json-tab:hover:not(.active) {
-    background: rgba(64, 158, 255, 0.1);
-    color: var(--correction-primary);
-}
-
-.json-content {
-    position: relative;
-}
-
-.json-panel {
-    display: none;
-    padding: 20px;
-}
-
-.json-panel.active {
-    display: block;
-}
-
-.json-code {
-    background: #f8f9fa;
-    border-radius: 4px;
-    padding: 16px;
-    margin: 0;
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    font-size: 12px;
-    line-height: 1.5;
-    color: #333;
-    overflow-x: auto;
-}
-
-/* 验证结果 */
-.validation-results-section h4 {
-    margin: 0 0 16px 0;
-    color: var(--correction-text);
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.validation-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 16px;
-}
-
-.validation-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: white;
-    padding: 16px;
-    border-radius: var(--correction-radius);
-    border: 1px solid var(--correction-border);
-    box-shadow: var(--correction-shadow);
-}
-
-.validation-icon {
-    font-size: 20px;
-}
-
-.validation-content {
-    flex: 1;
-}
-
-.validation-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--correction-text);
-    margin-bottom: 4px;
-}
-
-.validation-detail {
-    font-size: 12px;
-    color: var(--correction-text-light);
-}
-
-.validation-score {
-    font-size: 16px;
-    font-weight: bold;
-    color: var(--correction-success);
-}
-
-/* 格式化工具栏 */
-.formatting-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 0;
-    border-top: 1px solid var(--correction-border);
-    margin-top: 20px;
-}
-
-.formatting-stats {
-    display: flex;
-    gap: 16px;
-}
-
-.stat-item {
-    font-size: 14px;
-    color: var(--correction-text-light);
-}
 
 /* ===== 批处理管理模块 ===== */
 .batch-processing-module {
@@ -1295,9 +1058,7 @@
         margin: 0 16px 0 0;
     }
 
-    .mapping-grid {
-        grid-template-columns: 1fr;
-    }
+
 
     .strategy-options {
         grid-template-columns: 1fr;
@@ -1327,7 +1088,6 @@
 
     .correction-toolbar,
     .correction-actions-toolbar,
-    .formatting-toolbar,
     .batch-toolbar {
         flex-direction: column;
         gap: 16px;

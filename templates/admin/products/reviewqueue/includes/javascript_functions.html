@@ -743,179 +743,13 @@ function previewLearningImpact() {
     }
 }
 
-// 数据格式化预览相关函数
-function refreshPreview() {
-    showMessage('正在刷新预览...', 'info');
-    // 更新预览数据
-    updateFormattingPreview();
-}
 
-function validateFormatting() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.validateCorrections().then(isValid => {
-            if (isValid) {
-                updateFormattingPreview();
-                showMessage('格式验证通过', 'success');
-            }
-        });
-    } else {
-        showMessage('格式验证功能暂不可用', 'warning');
-    }
-}
 
-function exportPreview() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        const correctedData = enhancedReviewSystem.correctedData;
-        const exportData = {
-            spu: generateSPUData(correctedData),
-            sku: generateSKUData(correctedData),
-            metadata: generateMetadata(correctedData)
-        };
 
-        // 创建下载链接
-        const dataStr = JSON.stringify(exportData, null, 2);
-        const dataBlob = new Blob([dataStr], {type: 'application/json'});
-        const url = URL.createObjectURL(dataBlob);
 
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `review_${reviewId}_export.json`;
-        link.click();
 
-        URL.revokeObjectURL(url);
-        showMessage('预览数据已导出', 'success');
-    } else {
-        showMessage('导出功能暂不可用', 'warning');
-    }
-}
 
-function updateFormattingPreview() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        const correctedData = enhancedReviewSystem.correctedData;
 
-        // 更新SPU预览
-        updateSPUPreview(correctedData);
-
-        // 更新SKU预览
-        updateSKUPreview(correctedData);
-
-        // 更新元数据预览
-        updateMetadataPreview(correctedData);
-
-        // 更新统计信息
-        updateFormattingStats(correctedData);
-    }
-}
-
-function updateSPUPreview(correctedData) {
-    const spuPreview = document.getElementById('spu-json-preview');
-    if (spuPreview) {
-        const spuData = generateSPUData(correctedData);
-        spuPreview.innerHTML = `<code>${JSON.stringify(spuData, null, 2)}</code>`;
-    }
-}
-
-function updateSKUPreview(correctedData) {
-    const skuPreview = document.getElementById('sku-json-preview');
-    if (skuPreview) {
-        const skuData = generateSKUData(correctedData);
-        skuPreview.innerHTML = `<code>${JSON.stringify(skuData, null, 2)}</code>`;
-    }
-}
-
-function updateMetadataPreview(correctedData) {
-    const metadataPreview = document.getElementById('metadata-json-preview');
-    if (metadataPreview) {
-        const metadataData = generateMetadata(correctedData);
-        metadataPreview.innerHTML = `<code>${JSON.stringify(metadataData, null, 2)}</code>`;
-    }
-}
-
-function generateSPUData(correctedData) {
-    return {
-        name: correctedData['产品名称'] || '待更新...',
-        code: correctedData['产品编码'] || '待更新...',
-        brand: correctedData['产品系列'] || '待更新...',
-        category: correctedData['类型代码'] || '待更新...',
-        description: correctedData['产品描述'] || '待更新...',
-        specifications: {
-            series: correctedData['产品系列'] || '待更新...',
-            type_code: correctedData['类型代码'] || '待更新...'
-        },
-        created_at: new Date().toISOString(),
-        source: 'ai_enhanced_import',
-        confidence_score: 0.95
-    };
-}
-
-function generateSKUData(correctedData) {
-    return {
-        spu_code: correctedData['产品编码'] || '待更新...',
-        name: correctedData['产品名称'] || '待更新...',
-        dimensions: {
-            width: parseFloat(correctedData['宽度']) || 0,
-            height: parseFloat(correctedData['高度']) || 0,
-            depth: parseFloat(correctedData['深度']) || 0,
-            unit: 'cm'
-        },
-        attributes: {
-            door_direction: correctedData['开门方向'] || '待更新...',
-            remarks: correctedData['备注'] || '待更新...'
-        },
-        pricing: {
-            tier_2: 0,
-            tier_3: 0,
-            tier_4: 0,
-            tier_5: 0,
-            currency: 'CNY'
-        },
-        inventory: {
-            stock: 0,
-            min_stock: 0
-        },
-        created_at: new Date().toISOString()
-    };
-}
-
-function generateMetadata(correctedData) {
-    return {
-        import_task_id: null,
-        review_id: reviewId,
-        ai_analysis: {
-            confidence: 0.95,
-            analysis_path: 'ai_enhanced',
-            service_status: 'completed'
-        },
-        user_corrections: {
-            corrected_fields: Object.keys(correctedData),
-            correction_count: Object.keys(correctedData).length,
-            reviewer: 'current_user',
-            review_time: new Date().toISOString()
-        },
-        quality_metrics: {
-            data_completeness: calculateCompleteness(correctedData),
-            validation_score: 0,
-            rag_learning_value: 0
-        }
-    };
-}
-
-function calculateCompleteness(correctedData) {
-    const requiredFields = ['产品名称', '产品编码', '产品系列', '类型代码'];
-    const completedFields = requiredFields.filter(field => correctedData[field]);
-    return (completedFields.length / requiredFields.length) * 100;
-}
-
-function updateFormattingStats(correctedData) {
-    const validFields = Object.keys(correctedData).length;
-    const totalSize = JSON.stringify(correctedData).length / 1024; // KB
-
-    const validFieldsElement = document.getElementById('valid-fields');
-    const totalSizeElement = document.getElementById('total-size');
-
-    if (validFieldsElement) validFieldsElement.textContent = validFields;
-    if (totalSizeElement) totalSizeElement.textContent = totalSize.toFixed(2);
-}
 
 // 批处理相关函数
 function adjustSimilarityThreshold() {
@@ -972,30 +806,7 @@ function updateSelectedCount() {
     }
 }
 
-// JSON标签页切换
-function switchJsonTab(tabName) {
-    // 隐藏所有面板
-    document.querySelectorAll('.json-panel').forEach(panel => {
-        panel.classList.remove('active');
-    });
 
-    // 移除所有标签的active类
-    document.querySelectorAll('.json-tab').forEach(tab => {
-        tab.classList.remove('active');
-    });
-
-    // 显示选中的面板
-    const targetPanel = document.getElementById(tabName + '-json-panel');
-    if (targetPanel) {
-        targetPanel.classList.add('active');
-    }
-
-    // 激活选中的标签
-    const targetTab = document.querySelector(`[data-tab="${tabName}"]`);
-    if (targetTab) {
-        targetTab.classList.add('active');
-    }
-}
 
 // 学习数据标签页切换
 function switchLearningTab(tabName) {
