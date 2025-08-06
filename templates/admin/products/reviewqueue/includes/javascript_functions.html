@@ -4,7 +4,7 @@
 <!-- 按顺序加载JavaScript文件 -->
 <script src="{% static 'admin/js/product_code_parser.js' %}"></script>
 <script src="{% static 'admin/js/ai_correction_system.js' %}"></script>
-<script src="{% static 'admin/js/enhanced_review_submission.js' %}"></script>
+<!-- enhanced_review_submission.js 已在主模板中加载，避免重复 -->
 
 <script>
 // 页面特定的全局变量和初始化
@@ -45,10 +45,17 @@ function initializePage() {
     console.log('Review ID:', reviewId);
     console.log('CSRF Token:', csrfToken ? '已设置' : '未找到');
 
-    // 初始化增强审核提交系统
-    if (reviewId && csrfToken) {
-        console.log('🚀 初始化增强审核提交系统...');
-        window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+    // 检查是否已经初始化过增强审核提交系统
+    if (!window.enhancedReviewSystem && reviewId && csrfToken) {
+        console.log('🚀 initializePage: 初始化增强审核提交系统...');
+        try {
+            window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+            console.log('✅ 增强审核提交系统初始化成功');
+        } catch (error) {
+            console.error('❌ 增强审核提交系统初始化失败:', error);
+        }
+    } else if (window.enhancedReviewSystem) {
+        console.log('ℹ️ 增强审核提交系统已存在，跳过初始化');
     } else {
         console.warn('⚠️ 无法初始化增强审核提交系统：缺少reviewId或csrfToken');
     }
@@ -195,17 +202,63 @@ function previewSimilarProducts() {
 
 
 
+// 调试函数 - 检查系统状态
+function debugSystemStatus() {
+    console.log('🔍 系统状态检查:', {
+        'window.enhancedReviewSystem': window.enhancedReviewSystem,
+        'global enhancedReviewSystem': typeof enhancedReviewSystem !== 'undefined' ? enhancedReviewSystem : 'undefined',
+        'reviewId': reviewId,
+        'csrfToken': csrfToken ? '已设置' : '未设置',
+        'EnhancedReviewSubmissionSystem class': typeof EnhancedReviewSubmissionSystem !== 'undefined' ? 'available' : 'not available'
+    });
+}
+
 // 提交最终审核结果
 function submitFinalReview() {
+    console.log('🚀 submitFinalReview 被调用');
+    debugSystemStatus(); // 调试信息
+
     // 优先使用增强审核提交系统
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        console.log('🚀 使用增强审核提交系统');
+    if (window.enhancedReviewSystem && typeof window.enhancedReviewSystem.submitCompleteReview === 'function') {
+        console.log('✅ 使用增强审核提交系统');
+        window.enhancedReviewSystem.submitCompleteReview();
+        return;
+    }
+
+    // 检查全局变量
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem && typeof enhancedReviewSystem.submitCompleteReview === 'function') {
+        console.log('✅ 使用全局增强审核提交系统');
         enhancedReviewSystem.submitCompleteReview();
         return;
     }
-    
+
+    // 尝试手动初始化
+    if (typeof EnhancedReviewSubmissionSystem !== 'undefined' && reviewId && csrfToken) {
+        console.log('🔧 尝试手动初始化增强审核提交系统');
+        try {
+            window.enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+            setTimeout(() => {
+                if (window.enhancedReviewSystem && typeof window.enhancedReviewSystem.submitCompleteReview === 'function') {
+                    window.enhancedReviewSystem.submitCompleteReview();
+                } else {
+                    console.error('❌ 手动初始化失败');
+                    basicSubmitReview();
+                }
+            }, 100);
+            return;
+        } catch (error) {
+            console.error('❌ 手动初始化出错:', error);
+        }
+    }
+
     // 降级到传统表单提交
     console.log('⚠️ 降级到传统表单提交');
+    basicSubmitReview();
+}
+
+// 基础提交函数
+function basicSubmitReview() {
+    console.log('📝 执行基础提交流程');
     // 显示确认对话框
     if (window.SimpleUI && window.SimpleUI.Confirm) {
         window.SimpleUI.Confirm.show(
@@ -371,24 +424,38 @@ function saveAsDraft() {
     });
 }
 
-// 收集纠正数据
+// 收集纠正数据 - 修复字段名映射
 function collectCorrectionData() {
-    const correctionInputs = document.querySelectorAll('.correction-input');
+    // 字段名映射：HTML表单字段名 -> 中文字段名
+    const fieldMapping = {
+        'product-name': '产品名称',
+        'product-code': '产品编码',
+        'product-series': '产品系列',
+        'type-code': '类型代码',
+        'door-direction': '开门方向',
+        'config-code': '配置代码',
+        'remarks': '备注',
+        'product-width': '宽度',
+        'product-height': '高度',
+        'product-depth': '深度'
+    };
+
     const corrections = {};
 
-    correctionInputs.forEach(input => {
-        const fieldName = input.name;
+    // 遍历所有纠正输入框
+    document.querySelectorAll('.correction-input').forEach(input => {
+        const htmlFieldName = input.name;
+        const chineseFieldName = fieldMapping[htmlFieldName] || htmlFieldName;
         const value = input.value;
         const aiValue = input.getAttribute('data-ai-value') || '';
 
-        // 只收集有变化的字段
-        if (value !== aiValue) {
-            corrections[fieldName] = {
-                original: aiValue,
-                corrected: value,
-                changed: true
-            };
-        }
+        // 收集所有字段（不仅仅是有变化的）
+        corrections[chineseFieldName] = {
+            original: aiValue,
+            corrected: value,
+            changed: value !== aiValue,
+            html_field: htmlFieldName
+        };
     });
 
     return corrections;

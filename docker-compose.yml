@@ -34,7 +34,7 @@ services:
       timeout: 10s
       retries: 3
 
-  # Django 应用服务
+  # Django 应用服务 - Flow 自动启动
   web:
     build:
       context: .
@@ -70,7 +70,7 @@ services:
       - HTTP_PROXY=http://host.docker.internal:7897
       - HTTPS_PROXY=http://host.docker.internal:7897
       - NO_PROXY=localhost,127.0.0.1,db,redis
-    restart: "no"
+    restart: always
 
   # Nginx 反向代理服务
   nginx:

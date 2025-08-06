@@ -245,7 +245,7 @@ def get_similar_products_for_review(request, review_id):
             'success': True,
             'review_id': review_id,
             'base_product': {
-                'code': review.product_code,
+                'code': getattr(review.row_data, 'product_code', '') if review.row_data else '',
                 'name': getattr(review.row_data, 'product_name', '') if review.row_data else ''
             },
             'similar_products': similar_products,

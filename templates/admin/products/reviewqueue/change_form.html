@@ -1,5 +1,6 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
+{% load static %}
 
 {% block title %}审核任务 #{{ original.id }} - {{ block.super }}{% endblock %}
 
@@ -304,6 +305,9 @@
 <!-- 🧠 RAG学习反馈 -->
 {% include "admin/products/reviewqueue/includes/rag_learning_feedback.html" %}
 
+<!-- 🔧 JavaScript功能模块 - 修复：添加缺少的include -->
+{% include "admin/products/reviewqueue/includes/javascript_functions.html" %}
+
     <!-- 🎯 SimpleUI 标准最终提交操作 -->
     <div class="final-actions-section">
         <div class="el-card">
@@ -382,16 +386,8 @@
         </div>
     </div>
 </div>
+
+
 {% endblock %}
 
-{% block extrajs %}
-{{ block.super }}
-<!-- SimpleUI 增强功能 -->
-<script src="{% static 'admin/js/simpleui_enhancements.js' %}"></script>
-<!-- 相似产品管理器 -->
-<script src="{% static 'admin/js/similar_products_manager.js' %}"></script>
-<!-- 增强审核提交系统 -->
-<script src="{% static 'admin/js/enhanced_review_submission.js' %}"></script>
-<!-- JavaScript功能 - 统一加载 -->
-{% include "admin/products/reviewqueue/includes/javascript_functions.html" %}
-{% endblock %}
+

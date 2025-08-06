@@ -127,53 +127,56 @@ class ProductDataStorageService:
         try:
             # 获取原始数据和AI分析结果
             original_data = review.row_data.raw_data or {}
-            ai_analysis = review.ai_summary or {}
-            
+
+            # 🔧 修复：从正确的路径获取AI分析结果
+            ai_analysis_raw = review.row_data.ai_analysis or {}
+            ai_analysis_result = ai_analysis_raw.get('ai_analysis_result', {})
+            ai_analysis = ai_analysis_result.get('_ai_analysis_result', {})
+
             # 添加调试日志
             logger.info(f"🔧 解析纠正数据 - 审核ID: {review.id}")
             logger.info(f"📦 纠正数据: {corrected_data}")
             logger.info(f"🤖 AI分析结果: {ai_analysis}")
             logger.info(f"📄 原始数据: {original_data}")
+            logger.info(f"🔍 AI分析原始数据: {ai_analysis_raw}")
+            logger.info(f"🎯 AI分析结果路径: {ai_analysis_result}")
             
             # 合并数据：优先使用纠正数据，其次AI分析，最后原始数据
-            # 确保所有字段都有默认值，避免空值问题
+            # 🔧 修复：使用正确的字段名映射
+            # 注意：AI分析中"产品名称"对应"产品描述"字段
             parsed = {
                 'spu': {
-                    'name': (corrected_data.get('产品名称') or 
-                            ai_analysis.get('产品名称') or 
-                            original_data.get('产品描述') or 
-                            original_data.get('产品名称') or 
+                    'name': (corrected_data.get('产品名称') or
+                            ai_analysis.get('产品描述') or  # 🔧 修复：AI中是"产品描述"
+                            original_data.get('Description') or  # 🔧 修复：原始数据中是"Description"
                             '未知产品'),
-                    'code': (corrected_data.get('产品编码') or 
-                            ai_analysis.get('产品编码') or 
-                            original_data.get('产品编码') or 
+                    'code': (corrected_data.get('产品编码') or
+                            ai_analysis.get('产品编码') or
+                            original_data.get('code') or  # 🔧 修复：原始数据中是"code"
                             f'AUTO_{review.id}'),
-                    'brand_name': (corrected_data.get('产品系列') or 
-                                  ai_analysis.get('产品系列') or 
-                                  original_data.get('产品系列') or 
+                    'brand_name': (corrected_data.get('产品系列') or
+                                  ai_analysis.get('系列') or  # 🔧 修复：AI中是"系列"
                                   '未分类'),
-                    'category_name': (corrected_data.get('类型代码') or 
-                                     ai_analysis.get('类型代码') or 
-                                     original_data.get('类型代码') or 
+                    'category_name': (corrected_data.get('类型代码') or
+                                     ai_analysis.get('类型代码') or
                                      '未分类'),
-                    'description': (corrected_data.get('产品描述') or 
-                                   ai_analysis.get('产品描述') or 
-                                   original_data.get('产品描述') or 
+                    'description': (corrected_data.get('产品名称') or  # 用户输入的产品名称作为描述
+                                   ai_analysis.get('产品描述') or
+                                   original_data.get('Description') or
                                    '无描述'),
                     'specifications': {
-                        'series': corrected_data.get('产品系列') or ai_analysis.get('产品系列', ''),
+                        'series': corrected_data.get('产品系列') or ai_analysis.get('系列', ''),
                         'type_code': corrected_data.get('类型代码') or ai_analysis.get('类型代码', ''),
-                        'original_code': original_data.get('产品编码', ''),
-                        'ai_confidence': ai_analysis.get('confidence', 0.95),
+                        'original_code': original_data.get('code', ''),  # 🔧 修复：原始数据中是"code"
+                        'ai_confidence': ai_analysis_raw.get('confidence_score', 0.95),  # 🔧 修复：从原始AI数据获取置信度
                         'source': 'enhanced_review_system',
                         'review_id': review.id
                     }
                 },
                 'sku': {
-                    'name': (corrected_data.get('产品名称') or 
-                            ai_analysis.get('产品名称') or 
-                            original_data.get('产品描述') or 
-                            original_data.get('产品名称') or 
+                    'name': (corrected_data.get('产品名称') or
+                            ai_analysis.get('产品描述') or  # 🔧 修复：AI中是"产品描述"
+                            original_data.get('Description') or  # 🔧 修复：原始数据中是"Description"
                             '未知产品'),
                     'dimensions': self._parse_dimensions(corrected_data, ai_analysis, original_data),
                     'attributes': self._parse_attributes(corrected_data, ai_analysis, original_data),
@@ -253,18 +256,38 @@ class ProductDataStorageService:
             'tier_5': 0,
             'currency': 'CNY'
         }
-        
-        # 尝试解析各级价格
+
+        # 🔧 修复：解析原始数据中的罗马数字价格字段
+        # 原始数据中的价格字段：Ⅱ, Ⅲ, Ⅳ, Ⅴ
+        roman_to_tier = {
+            'Ⅱ': 'tier_2',
+            'Ⅲ': 'tier_3',
+            'Ⅳ': 'tier_4',
+            'Ⅴ': 'tier_5'
+        }
+
+        # 从原始数据解析价格
+        for roman_num, tier in roman_to_tier.items():
+            if roman_num in original_data:
+                try:
+                    price_str = str(original_data[roman_num]).replace(',', '').replace('/', '0')
+                    if price_str and price_str != '0':
+                        pricing[tier] = float(price_str)
+                except (ValueError, TypeError):
+                    pass
+
+        # 尝试从其他数据源解析价格（如果有的话）
         for tier in ['tier_2', 'tier_3', 'tier_4', 'tier_5']:
-            for source in [corrected_data, ai_analysis, original_data]:
-                price_key = f'{tier}_price'
-                if price_key in source:
-                    try:
-                        pricing[tier] = float(source[price_key])
-                        break
-                    except (ValueError, TypeError):
-                        pass
-        
+            if pricing[tier] == 0:  # 如果还没有找到价格
+                for source in [corrected_data, ai_analysis]:
+                    price_key = f'{tier}_price'
+                    if price_key in source:
+                        try:
+                            pricing[tier] = float(source[price_key])
+                            break
+                        except (ValueError, TypeError):
+                            pass
+
         return pricing
     
     def _create_or_update_spu(self, parsed_data: Dict[str, Any], user: User) -> Dict[str, Any]:

@@ -507,7 +507,7 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
         return super().changeform_view(request, object_id, form_url, extra_context)
 
     def handle_review_submission(self, request, object_id):
-        """处理审核提交请求"""
+        """处理审核提交请求 - 修复表单数据解析"""
         from django.http import JsonResponse
         from django.utils import timezone
         import json
@@ -518,29 +518,32 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
             if not obj:
                 return JsonResponse({'success': False, 'error': '审核对象不存在'})
 
-            # 解析请求数据
+            # 🔧 修复数据解析逻辑 - 优先处理表单数据
             if request.content_type == 'application/json':
                 data = json.loads(request.body)
+                corrected_data = data.get('corrected_data', {})
             else:
-                # 处理表单数据
+                # 🔧 正确处理表单数据格式
+                corrected_data = self.extract_corrections_from_form(request)
                 data = {
                     'action': request.POST.get('action', 'submit_review'),
-                    'corrections': self.extract_corrections_from_form(request),
+                    'corrected_data': corrected_data,
                     'batch_strategy': request.POST.get('batch_strategy', 'auto'),
                     'selected_products': request.POST.getlist('selected_products[]')
                 }
 
-            logger.info(f"处理审核提交 - 对象ID: {object_id}, 数据: {data}")
+            logger.info(f"处理审核提交 - 对象ID: {object_id}")
+            logger.info(f"纠正数据: {corrected_data}")
 
             # 验证数据
             if data.get('action') != 'submit_review':
                 return JsonResponse({'success': False, 'error': '无效的操作类型'})
 
-            # 保存纠正结果
-            corrections = data.get('corrections', {})
-            if corrections:
-                obj.user_corrections = corrections
-                logger.info(f"保存用户纠正: {corrections}")
+            # 🔧 修复纠正数据保存和产品创建逻辑
+            corrected_data = data.get('corrected_data', {})
+            if corrected_data:
+                obj.user_suggestions = corrected_data  # 使用正确的字段名
+                logger.info(f"保存用户纠正数据: {corrected_data}")
 
             # 更新审核状态
             obj.queue_status = 'completed'
@@ -551,23 +554,63 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
 
             logger.info(f"审核状态已更新为完成 - 对象ID: {object_id}")
 
-            # 处理批处理
+            # 🔧 调用产品数据存储服务创建产品
+            storage_result = None
+            if corrected_data:
+                try:
+                    from products.services.product_data_storage_service import ProductDataStorageService
+                    storage_service = ProductDataStorageService()
+                    storage_result = storage_service.store_reviewed_product(
+                        review_id=int(object_id),
+                        corrected_data=corrected_data,
+                        user=request.user
+                    )
+                    logger.info(f"产品创建结果: {storage_result}")
+                except Exception as storage_error:
+                    logger.error(f"产品创建失败: {storage_error}", exc_info=True)
+                    storage_result = {'success': False, 'error': str(storage_error)}
+
+            # 🔧 修复批处理逻辑 - 自动查找相似产品并处理
             batch_strategy = data.get('batch_strategy', 'auto')
             selected_products = data.get('selected_products', [])
 
+            # 🔧 如果是自动批处理且没有手动选择产品，自动查找相似产品
+            if batch_strategy == 'auto' and not selected_products:
+                try:
+                    # 查找相似产品
+                    similar_products = self.find_similar_products_for_batch(obj)
+                    selected_products = [str(p.id) for p in similar_products]
+                    logger.info(f"自动找到 {len(selected_products)} 个相似产品: {selected_products}")
+                except Exception as e:
+                    logger.error(f"自动查找相似产品失败: {e}")
+
+            # 执行批处理
             if batch_strategy != 'manual' and selected_products:
                 batch_result = self.process_batch_similar_products(
-                    obj, corrections, selected_products, batch_strategy
+                    obj, corrected_data, selected_products, batch_strategy
                 )
                 logger.info(f"批处理结果: {batch_result}")
+            else:
+                logger.info(f"跳过批处理 - 策略: {batch_strategy}, 选择产品数: {len(selected_products)}")
 
-            # 返回成功响应
-            return JsonResponse({
+            # 🔧 返回包含产品创建信息的响应
+            response_data = {
                 'success': True,
                 'message': '审核提交成功！',
                 'redirect_url': '/admin/products/reviewqueue/',
                 'batch_processed': len(selected_products) if selected_products else 0
-            })
+            }
+
+            if storage_result:
+                response_data.update({
+                    'storage_result': storage_result,
+                    'spu_created': storage_result.get('spu_created', False),
+                    'sku_created': storage_result.get('sku_created', False),
+                    'spu_id': storage_result.get('spu_id'),
+                    'sku_id': storage_result.get('sku_id')
+                })
+
+            return JsonResponse(response_data)
 
         except Exception as e:
             logger.error(f"审核提交失败: {str(e)}", exc_info=True)
@@ -577,10 +620,12 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
             })
 
     def extract_corrections_from_form(self, request):
-        """从表单数据中提取纠正信息"""
+        """从表单数据中提取纠正信息 - 修复字段映射和数据格式"""
+        from django.utils import timezone
+
         corrections = {}
 
-        # 定义字段映射
+        # 🔧 修复字段映射 - 与JavaScript保持一致
         field_mapping = {
             'product-name': '产品名称',
             'product-code': '产品编码',
@@ -594,35 +639,174 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
             'product-depth': '深度'
         }
 
-        for form_field, display_name in field_mapping.items():
-            value = request.POST.get(form_field, '').strip()
-            if value:
-                corrections[display_name] = {
-                    'corrected_value': value,
-                    'field_type': 'text' if form_field not in ['product-width', 'product-height', 'product-depth'] else 'number',
-                    'timestamp': timezone.now().isoformat()
-                }
+        # 🔧 修复数据提取逻辑 - 处理JavaScript发送的扁平化数据
+        logger.info(f"🔍 表单数据详细信息:")
+        logger.info(f"   Content-Type: {request.content_type}")
+        logger.info(f"   POST数据: {dict(request.POST)}")
+        logger.info(f"   POST数据键列表: {list(request.POST.keys())}")
 
+        # 直接从POST数据中提取中文字段名的值
+        for chinese_field in field_mapping.values():
+            if chinese_field in request.POST:
+                value = request.POST.get(chinese_field, '').strip()
+                if value:
+                    corrections[chinese_field] = value
+                    logger.info(f"✅ 提取字段: {chinese_field} = {value}")
+            else:
+                logger.info(f"❌ 未找到字段: {chinese_field}")
+
+        # 🔧 降级方案：如果没有中文字段，尝试HTML字段名
+        if not corrections:
+            logger.info("🔧 使用降级方案，尝试HTML字段名...")
+            for html_field, chinese_field in field_mapping.items():
+                if html_field in request.POST:
+                    value = request.POST.get(html_field, '').strip()
+                    if value:
+                        corrections[chinese_field] = value
+                        logger.info(f"✅ 降级提取: {html_field} -> {chinese_field} = {value}")
+                else:
+                    logger.info(f"❌ 未找到HTML字段: {html_field}")
+
+        logger.info(f"🎯 最终提取的纠正数据: {corrections}")
         return corrections
 
-    def process_batch_similar_products(self, main_obj, corrections, selected_product_ids, strategy):
-        """处理相似产品的批量更新"""
+    def find_similar_products_for_batch(self, main_obj):
+        """🔧 自动查找相似产品进行批处理"""
         try:
+            # 获取主产品的基本信息
+            main_product_code = main_obj.ai_summary.get('product_code', '') if main_obj.ai_summary else ''
+            main_task = main_obj.row_data.task if main_obj.row_data else None
+
+            if not main_task:
+                logger.warning("主产品没有关联的导入任务")
+                return []
+
+            logger.info(f"查找相似产品 - 主产品: {main_product_code}, 任务: {main_task.name}")
+
+            # 🔧 修复查找逻辑 - 在同一导入任务中查找所有待处理的审核任务
+            similar_reviews = ReviewQueue.objects.filter(
+                row_data__task=main_task,  # 同一导入任务
+                queue_status__in=['pending', 'assigned', 'in_review'],  # 待处理状态
+                is_active=True
+            ).exclude(
+                id=main_obj.id  # 排除主产品自己
+            ).select_related('row_data')
+
+            logger.info(f"在同一导入任务中找到 {similar_reviews.count()} 个待处理的审核任务")
+
+            # 🔧 进一步筛选：排除已经有完整AI分析的代表产品
+            filtered_reviews = []
+            for review in similar_reviews:
+                # 检查是否是代表产品（有完整的AI分析结果）
+                if (review.row_data and review.row_data.ai_analysis and
+                    review.row_data.ai_analysis.get('analysis_path') == 'representative_product_review'):
+                    logger.info(f"跳过代表产品: {review.id}")
+                    continue
+
+                filtered_reviews.append(review)
+
+            logger.info(f"过滤后找到 {len(filtered_reviews)} 个相似产品")
+            return filtered_reviews
+
+        except Exception as e:
+            logger.error(f"查找相似产品失败: {e}")
+            return []
+
+    def merge_corrections_for_similar_product(self, similar_product, main_corrections, main_obj):
+        """🔧 智能合并纠正数据 - 保留原始编码，应用通用属性"""
+        try:
+            # 获取相似产品的原始数据
+            original_data = similar_product.row_data.raw_data if similar_product.row_data else {}
+            original_code = original_data.get('code', '')
+            original_description = original_data.get('Description', '')
+            original_remarks = original_data.get('Remarks', '')
+
+            logger.info(f"合并纠正数据 - 相似产品 {similar_product.id}")
+            logger.info(f"原始编码: {original_code}")
+            logger.info(f"主产品纠正: {main_corrections}")
+
+            # 创建合并后的纠正数据
+            merged_corrections = {}
+
+            # 🔧 保留原始产品编码和描述
+            if original_code:
+                merged_corrections['产品编码'] = original_code
+                logger.info(f"保留原始编码: {original_code}")
+
+            # 🔧 基于原始编码生成产品名称
+            if original_code and original_description:
+                # 提取编码中的关键信息
+                code_parts = original_code.split('-')
+                if len(code_parts) >= 2:
+                    # 例如：T-H45A-20456-L/R -> H45A
+                    type_info = code_parts[1] if len(code_parts) > 1 else ''
+
+                    # 基于主产品的模板生成名称，但使用相似产品的特有信息
+                    base_name = main_corrections.get('产品名称', '')
+                    if base_name and type_info:
+                        # 替换编码相关的部分
+                        if 'H30A' in base_name:
+                            merged_corrections['产品名称'] = base_name.replace('H30A', type_info).replace('T-H30A-20456-L/R', original_code)
+                        else:
+                            merged_corrections['产品名称'] = f"{main_corrections.get('产品系列', '塔洛斯')}系列{original_description}"
+                    else:
+                        merged_corrections['产品名称'] = f"{main_corrections.get('产品系列', '塔洛斯')}系列{original_description}"
+                else:
+                    merged_corrections['产品名称'] = f"{main_corrections.get('产品系列', '塔洛斯')}系列{original_description}"
+
+            # 🔧 应用主产品的通用属性
+            universal_attributes = ['产品系列', '类型代码', '开门方向', '宽度', '高度', '深度']
+            for attr in universal_attributes:
+                if attr in main_corrections:
+                    merged_corrections[attr] = main_corrections[attr]
+
+            # 🔧 处理备注 - 保留原始备注或使用主产品备注
+            if original_remarks and original_remarks != '/':
+                merged_corrections['备注'] = original_remarks
+            elif '备注' in main_corrections:
+                merged_corrections['备注'] = main_corrections['备注']
+
+            logger.info(f"合并后的纠正数据: {merged_corrections}")
+            return merged_corrections
+
+        except Exception as e:
+            logger.error(f"合并纠正数据失败: {e}")
+            # 降级方案：返回主产品的纠正数据
+            return main_corrections
+
+    def process_batch_similar_products(self, main_obj, corrections, selected_product_ids, strategy):
+        """🔧 处理相似产品的批量更新 - 修复版本"""
+        try:
+            from django.utils import timezone
+            from products.services.product_data_storage_service import ProductDataStorageService
+
             # 获取相似产品
             similar_products = ReviewQueue.objects.filter(
                 id__in=selected_product_ids,
                 queue_status__in=['pending', 'assigned', 'in_review']
-            )
+            ).select_related('row_data')
 
             processed_count = 0
             success_count = 0
             error_count = 0
+            storage_results = []
+
+            logger.info(f"开始批处理 {similar_products.count()} 个相似产品")
+
+            # 🔧 初始化存储服务
+            from products.services.product_data_storage_service import ProductDataStorageService
+            storage_service = ProductDataStorageService()
 
             for similar_product in similar_products:
                 try:
-                    # 应用纠正结果到相似产品
-                    if corrections:
-                        similar_product.user_corrections = corrections
+                    # 🔧 智能合并纠正数据 - 保留原始编码，应用通用属性
+                    merged_corrections = self.merge_corrections_for_similar_product(
+                        similar_product, corrections, main_obj
+                    )
+
+                    # 应用合并后的纠正结果
+                    if merged_corrections:
+                        similar_product.user_suggestions = merged_corrections
 
                     # 更新状态
                     similar_product.queue_status = 'completed'
@@ -631,8 +815,22 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
                     similar_product.completed_at = timezone.now()
                     similar_product.save()
 
+                    logger.info(f"相似产品 {similar_product.id} 状态已更新为完成")
+
+                    # 🔧 为每个相似产品创建SPU/SKU - 使用合并后的数据
+                    if merged_corrections:
+                        try:
+                            storage_result = storage_service.store_reviewed_product(
+                                review_id=similar_product.id,
+                                corrected_data=merged_corrections,
+                                user=main_obj.assigned_to
+                            )
+                            storage_results.append(storage_result)
+                            logger.info(f"相似产品 {similar_product.id} 存储结果: {storage_result}")
+                        except Exception as storage_error:
+                            logger.error(f"相似产品 {similar_product.id} 存储失败: {storage_error}")
+
                     success_count += 1
-                    logger.info(f"成功处理相似产品: {similar_product.id}")
 
                 except Exception as e:
                     error_count += 1
@@ -640,11 +838,14 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
 
                 processed_count += 1
 
+            # 🔧 返回详细的批处理结果
             return {
                 'processed': processed_count,
                 'success': success_count,
                 'errors': error_count,
-                'strategy': strategy
+                'strategy': strategy,
+                'storage_results': storage_results,
+                'total_products_created': len([r for r in storage_results if r.get('success')])
             }
 
         except Exception as e:

@@ -1606,28 +1606,8 @@ window.validateCorrections = validateCorrections;
 window.applyCorrections = applyCorrections;
 window.resetAllCorrections = resetAllCorrections;
 
-// 修复提交函数中的URL路径
-if (typeof window.submitFinalReview === 'function') {
-    const originalSubmitFinalReview = window.submitFinalReview;
-    
-    // 重新定义提交函数，修复URL路径
-    window.submitFinalReview = function() {
-        console.log('🎯 使用修复后的URL路径提交审核结果');
-        
-        // 从当前URL获取review_id
-        const currentUrl = window.location.pathname;
-        const reviewIdMatch = currentUrl.match(/\/(\d+)\/change\//);
-        const reviewId = reviewIdMatch ? reviewIdMatch[1] : null;
-        
-        if (!reviewId) {
-            console.error('❌ 无法从URL中提取review_id:', currentUrl);
-            alert('错误：无法确定审核ID');
-            return;
-        }
-        
-        // 构建正确的提交URL
-        const submitUrl = `/admin/products/review/${reviewId}/submit_complete/`;
-        console.log('🔗 使用正确的提交URL:', submitUrl);
+// 🔧 移除重复的submitFinalReview函数定义
+// 该函数已在 javascript_functions.html 中统一定义，避免重复和冲突
         
         // 收集纠正数据
         const correctedData = {

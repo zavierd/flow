@@ -107,10 +107,9 @@ class EnhancedBatchProcessingService:
                         review_queue, created = ReviewQueue.objects.get_or_create(
                             row_data=row,
                             defaults={
-                                'product_code': row_code,
                                 'ai_summary': base_ai_analysis,  # 使用代表产品的AI分析
                                 'queue_status': 'pending',
-                                'priority': 'medium'
+                                'priority': 'normal'  # 修正为模型中定义的默认值
                             }
                         )
                         

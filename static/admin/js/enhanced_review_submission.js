@@ -23,10 +23,19 @@ class EnhancedReviewSubmissionSystem {
     }
     
     init() {
-        console.log('🚀 增强审核提交系统初始化...');
-        this.bindEvents();
-        this.loadSimilarProducts();
-        this.updateCorrectionStats();
+        console.log('🚀 增强审核提交系统初始化...', {
+            reviewId: this.reviewId,
+            csrfToken: this.csrfToken ? '已设置' : '未设置'
+        });
+
+        try {
+            this.bindEvents();
+            this.loadSimilarProducts();
+            this.updateCorrectionStats();
+            console.log('✅ 增强审核提交系统初始化完成');
+        } catch (error) {
+            console.error('❌ 增强审核提交系统初始化失败:', error);
+        }
     }
     
     bindEvents() {
@@ -594,10 +603,21 @@ let enhancedReviewSystem = null;
 
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', function() {
-    const reviewId = window.reviewId || null;
-    const csrfToken = window.csrfToken || '';
-    
-    if (reviewId) {
-        enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
-    }
+    // 延迟初始化，确保其他脚本已加载
+    setTimeout(function() {
+        const reviewId = window.reviewId || null;
+        const csrfToken = window.csrfToken || '';
+
+        if (reviewId && csrfToken && !enhancedReviewSystem) {
+            console.log('🚀 DOMContentLoaded: 初始化增强审核提交系统...');
+            enhancedReviewSystem = new EnhancedReviewSubmissionSystem(reviewId, csrfToken);
+            window.enhancedReviewSystem = enhancedReviewSystem; // 确保全局可访问
+        } else {
+            console.warn('⚠️ DOMContentLoaded: 无法初始化增强审核提交系统', {
+                reviewId: reviewId,
+                csrfToken: csrfToken ? '已设置' : '未设置',
+                alreadyExists: !!enhancedReviewSystem
+            });
+        }
+    }, 100);
 });
