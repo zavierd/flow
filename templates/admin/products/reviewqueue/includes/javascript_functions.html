@@ -204,27 +204,19 @@ function reanalyzeWithAI() {
     showMessage('重新AI分析功能开发中', 'info');
 }
 
-// 触发AI分析（当没有AI数据时）
-function triggerAIAnalysis() {
-    showMessage('AI分析功能开发中', 'info');
-}
-
 // 预览相似产品
 function previewSimilarProducts() {
-    console.log('预览相似产品');
     showMessage('相似产品预览功能开发中', 'info');
 }
 
 
 
-// 调试函数 - 检查系统状态
+// 简化的系统状态检查
 function debugSystemStatus() {
-    console.log('🔍 系统状态检查:', {
-        'window.enhancedReviewSystem': window.enhancedReviewSystem,
-        'global enhancedReviewSystem': typeof enhancedReviewSystem !== 'undefined' ? enhancedReviewSystem : 'undefined',
+    console.log('🔍 系统状态:', {
+        'enhancedReviewSystem': !!window.enhancedReviewSystem,
         'reviewId': reviewId,
-        'csrfToken': csrfToken ? '已设置' : '未设置',
-        'EnhancedReviewSubmissionSystem class': typeof EnhancedReviewSubmissionSystem !== 'undefined' ? 'available' : 'not available'
+        'csrfToken': !!csrfToken
     });
 }
 
@@ -722,41 +714,20 @@ function resetAllCorrections() {
     }
 }
 
-// 开始批处理
-function startBatchProcessing() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.startBatchProcessing();
+// 通用的增强系统委托函数
+function callEnhancedSystem(methodName, fallbackMessage) {
+    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem && typeof enhancedReviewSystem[methodName] === 'function') {
+        enhancedReviewSystem[methodName]();
     } else {
-        showMessage('批处理功能暂不可用', 'warning');
+        showMessage(fallbackMessage || `${methodName}功能暂不可用`, 'warning');
     }
 }
 
-// 预览批处理变更
-function previewBatchChanges() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.previewBatchChanges();
-    } else {
-        showMessage('预览功能暂不可用', 'warning');
-    }
-}
-
-// 提交学习反馈
-function submitLearningFeedback() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.submitLearningFeedback();
-    } else {
-        showMessage('学习反馈功能暂不可用', 'warning');
-    }
-}
-
-// 预览学习影响
-function previewLearningImpact() {
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.previewLearningImpact();
-    } else {
-        showMessage('预览功能暂不可用', 'warning');
-    }
-}
+// 简化的批处理和学习函数
+function startBatchProcessing() { callEnhancedSystem('startBatchProcessing', '批处理功能暂不可用'); }
+function previewBatchChanges() { callEnhancedSystem('previewBatchChanges', '预览功能暂不可用'); }
+function submitLearningFeedback() { callEnhancedSystem('submitLearningFeedback', '学习反馈功能暂不可用'); }
+function previewLearningImpact() { callEnhancedSystem('previewLearningImpact', '预览功能暂不可用'); }
 
 
 
