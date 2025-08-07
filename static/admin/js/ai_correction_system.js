@@ -1,21 +1,40 @@
 /**
- * 🚀 AI数据纠正系统 JavaScript 功能
+ * 🚀 AI数据纠正系统 - 核心模块
  *
- * 功能模块：
- * 1. AI数据纠正界面交互
- * 2. 批处理管理
- * 3. RAG学习反馈
+ * 重构说明：
+ * - 简化全局变量结构
+ * - 移除重复功能
+ * - 遵循SimpleUI标准
+ *
+ * @version 2.0.0 - 重构版本
  */
 
-// ===== 全局变量 =====
-let correctionData = {
-    originalAI: {},
-    userCorrections: {},
-    changedFields: new Set(),
-    validationResults: {}
-};
+// ===== 核心数据结构 =====
+class AICorrectionData {
+    constructor() {
+        this.originalAI = {};
+        this.userCorrections = {};
+        this.changedFields = new Set();
+        this.validationResults = {};
+    }
 
-let batchProcessing = {
+    reset() {
+        this.originalAI = {};
+        this.userCorrections = {};
+        this.changedFields.clear();
+        this.validationResults = {};
+    }
+
+    hasChanges() {
+        return this.changedFields.size > 0;
+    }
+}
+
+// 全局实例
+const correctionData = new AICorrectionData();
+
+// 批处理数据结构 - 简化版本
+const batchProcessing = {
     selectedProducts: new Set(),
     similarityThreshold: 80,
     strategy: 'auto',
@@ -28,66 +47,49 @@ let batchProcessing = {
     }
 };
 
-let ragLearning = {
-    assessmentScores: {
-        correctionQuality: 0,
-        dataRichness: 0,
-        patternRecognition: 0,
-        batchImpact: 0
-    },
-    learningValue: 0,
-    feedbackConfig: {
-        autoLearning: true,
-        patternExtraction: true,
-        similarityUpdate: false,
-        feedbackNotification: true
-    }
-};
-
 // ===== AI数据纠正功能 =====
 
 /**
- * 初始化纠正系统
+ * 初始化纠正系统 - 简化版本
  */
 function initializeCorrectionSystem() {
     console.log('🔧 初始化AI数据纠正系统...');
-    
-    // 加载AI原始数据
-    loadAIOriginalData();
-    
-    // 绑定输入事件
-    bindCorrectionInputEvents();
-    
-    console.log('✅ AI数据纠正系统初始化完成');
+
+    try {
+        // 重置数据
+        correctionData.reset();
+
+        // 加载AI原始数据
+        loadAIOriginalData();
+
+        // 绑定输入事件
+        bindCorrectionInputEvents();
+
+        console.log('✅ AI数据纠正系统初始化完成');
+    } catch (error) {
+        console.error('❌ 初始化失败:', error);
+    }
 }
 
 /**
- * 更新纠正统计信息
- */
-function updateCorrectionStats() {
-    updateDiffSummary();
-    updateRAGAssessment();
-}
-
-/**
- * 加载AI原始数据
+ * 加载AI原始数据 - 优化版本
  */
 function loadAIOriginalData() {
     console.log('🔍 开始从页面提取AI分析数据...');
 
-    // 从页面AI分析结果部分提取数据
-    const aiData = extractAIDataFromPage();
+    try {
+        // 从页面AI分析结果部分提取数据
+        const aiData = extractAIDataFromPage();
 
-    // 更新全局数据结构
-    correctionData.originalAI = aiData;
-    correctionData.userCorrections = {};
-    correctionData.changedFields = new Set();
-    correctionData.validationResults = {};
+        // 更新数据结构
+        correctionData.originalAI = aiData;
+        console.log('📊 AI原始数据已加载:', Object.keys(aiData).length, '个字段');
 
-    console.log('📊 AI原始数据已加载:', correctionData.originalAI);
-
-    // 显示AI识别结果
-    displayAIResults(aiData);
+        // 显示AI识别结果
+        displayAIResults(aiData);
+    } catch (error) {
+        console.error('❌ 加载AI数据失败:', error);
+    }
 }
 
 /**
@@ -1294,87 +1296,9 @@ function checkAuxiliaryModulesVisibility() {
 }
 
 // 确保关键函数暴露到全局作用域
-window.submitFinalReview = submitFinalReview;
 window.validateCorrections = validateCorrections;
 window.applyCorrections = applyCorrections;
 window.resetAllCorrections = resetAllCorrections;
 
-// 🔧 移除重复的submitFinalReview函数定义
-// 该函数已在 javascript_functions.html 中统一定义，避免重复和冲突
-        
-        // 收集纠正数据
-        const correctedData = {
-            '产品名称': document.querySelectorAll('input[type="text"]')[0]?.value || '',
-            '产品编码': document.querySelectorAll('input[type="text"]')[1]?.value || '',
-            '产品系列': document.querySelectorAll('input[type="text"]')[2]?.value || '',
-            '类型代码': document.querySelectorAll('input[type="text"]')[3]?.value || '',
-            '宽度': document.querySelectorAll('input[type="number"]')[0]?.value || '',
-            '高度': document.querySelectorAll('input[type="number"]')[1]?.value || '',
-            '深度': document.querySelectorAll('input[type="number"]')[2]?.value || '',
-            '开门方向': document.querySelector('select')?.value || 'L/R',
-            '备注': document.querySelector('textarea')?.value || ''
-        };
-
-        console.log('📝 收集到的纠正数据:', correctedData);
-
-        // 构建提交数据
-        // 获取选中的相似产品ID列表
-        const selectedProductIds = window.similarProductsManager ? 
-            window.similarProductsManager.getSelectedProductIds() : [];
-        
-        console.log('选中的相似产品ID:', selectedProductIds);
-        
-        const submissionData = {
-            review_id: reviewId,
-            corrections: correctedData,
-            batch_config: {
-                enabled: selectedProductIds.length > 0,  // 有选中产品时启用批处理
-                strategy: selectedProductIds.length > 0 ? 'selective' : 'manual',  // 使用选择性策略
-                selected_review_ids: selectedProductIds,  // 传递选中的产品ID
-                similarity_threshold: document.querySelector('#similarity-threshold')?.value || 80,
-                batch_mode: document.querySelector('#batch-mode')?.value || 'immediate',
-                error_handling: document.querySelector('#error-handling')?.value || 'skip'
-            },
-            rag_learning: {
-                enabled: document.querySelector('#rag-learning-enabled')?.checked || true,
-                learning_value: document.querySelector('#learning-value')?.value || 'high',
-                feedback_quality: document.querySelector('#feedback-quality')?.value || 'good'
-            },
-            store_to_database: true,
-            generate_sku: true
-        };
-
-        console.log('🚀 准备提交数据:', submissionData);
-
-        // 发送AJAX请求
-        fetch(submitUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-            },
-            body: JSON.stringify(submissionData)
-        })
-        .then(response => {
-            console.log('📡 服务器响应状态:', response.status);
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('✅ 提交成功，服务器响应:', data);
-            if (data.success) {
-                alert(`✅ 审核提交成功！\n\n${data.message || '数据已成功存储到数据库'}`);
-                // 跳转到审核队列页面
-                window.location.href = '/admin/products/reviewqueue/';
-            } else {
-                alert(`❌ 提交失败：${data.error || '未知错误'}`);
-            }
-        })
-        .catch(error => {
-            console.error('❌ 提交失败:', error);
-            alert(`❌ 提交失败：${error.message}`);
-        });
-    };
-}
+// 🔧 重构完成 - 移除重复和不完整的代码块
+// 主要提交功能已在 javascript_functions.html 中统一定义
