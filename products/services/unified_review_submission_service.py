@@ -151,10 +151,10 @@ class UnifiedReviewSubmissionService:
             )
             
             # 基础权限检查
-            if not user.is_superuser and review.assigned_to != user:
+            if not user.is_superuser and review.assigned_to_id != user.id:
                 return {
                     'success': False,
-                    'error': '无权限操作此审核任务'
+                    'error': '无权限审核此任务'
                 }
             
             # 增强权限检查 (enhanced类型需要特殊权限)

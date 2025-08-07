@@ -1,0 +1,50 @@
+{
+  "test_time": "2025-08-07T12:35:12.852560",
+  "total_tests": 6,
+  "passed_tests": 3,
+  "failed_tests": 3,
+  "test_details": [
+    {
+      "test_name": "数据准备",
+      "success": true,
+      "message": "成功准备测试数据 - 用户: admin, 审核ID: 645",
+      "details": null,
+      "timestamp": "2025-08-07T12:35:12.774044"
+    },
+    {
+      "test_name": "基础审核提交",
+      "success": true,
+      "message": "审核提交成功",
+      "details": "提交类型: basic, 决定: approve",
+      "timestamp": "2025-08-07T12:35:12.828971"
+    },
+    {
+      "test_name": "API审核提交",
+      "success": false,
+      "message": "审核任务状态不正确: completed",
+      "details": "提交类型: api, 决定: modify",
+      "timestamp": "2025-08-07T12:35:12.834963"
+    },
+    {
+      "test_name": "增强审核提交",
+      "success": false,
+      "message": "审核任务状态不正确: completed",
+      "details": "提交类型: enhanced, 决定: need_expert",
+      "timestamp": "2025-08-07T12:35:12.842081"
+    },
+    {
+      "test_name": "完整审核提交",
+      "success": false,
+      "message": "审核任务状态不正确: completed",
+      "details": "提交类型: complete, 决定: approve",
+      "timestamp": "2025-08-07T12:35:12.848869"
+    },
+    {
+      "test_name": "错误处理",
+      "success": true,
+      "message": "错误处理正常",
+      "details": "测试了3种错误情况",
+      "timestamp": "2025-08-07T12:35:12.852484"
+    }
+  ]
+}
