@@ -20,6 +20,7 @@ from products.models import (
     LearningFeedback, AsyncImportTask
 )
 from products.services.enhanced_review_service import EnhancedReviewService
+from products.services.unified_review_submission_service import UnifiedReviewSubmissionService
 
 logger = logging.getLogger(__name__)
 
@@ -212,36 +213,52 @@ def enhanced_submit_review(request, review_id):
             'dimension_accuracy': request.POST.get('dimension_accuracy_rating'),
         }
         
-        enhanced_service = EnhancedReviewService()
-        
-        # 提交审核
-        result = enhanced_service.submit_review(
+        # 准备统一服务的数据格式
+        data = {
+            'decision': decision,
+            'feedback': feedback,
+            'confidence_rating': confidence_rating,
+            'corrected_data': corrected_data,
+            'ai_feedback': ai_feedback
+        }
+
+        # 使用统一审核服务
+        unified_service = UnifiedReviewSubmissionService()
+        result = unified_service.submit_review(
             review_id=review_id,
             user=request.user,
-            decision=decision,
-            corrected_data=corrected_data,
-            feedback=feedback,
-            confidence_rating=confidence_rating
+            submission_type='enhanced',
+            data=data,
+            request=request
         )
-        
+
         if result['success']:
-            # 记录AI分析反馈
-            self._record_ai_feedback(
-                review_id=review_id,
-                user=request.user,
-                ai_feedback=ai_analysis_feedback,
-                general_feedback=ai_feedback
-            )
-            
-            messages.success(request, result['message'])
-            
+            # 记录AI分析反馈 (保持原有功能)
+            try:
+                from products.models import LearningFeedback
+
+                # 创建学习反馈记录
+                LearningFeedback.objects.create(
+                    review_id=review_id,
+                    user=request.user,
+                    feedback_type='ai_analysis',
+                    feedback_data={
+                        'ai_analysis_feedback': ai_analysis_feedback,
+                        'general_feedback': ai_feedback
+                    }
+                )
+            except Exception as e:
+                logger.warning(f"记录AI反馈失败: {e}")
+
+            messages.success(request, result.get('message', '审核提交成功'))
+
             # 根据决定跳转到不同页面
             if decision == 'need_expert':
                 messages.info(request, '任务已标记为需要专家审核')
-            
+
             return redirect('review:enhanced_interface')
         else:
-            messages.error(request, result['error'])
+            messages.error(request, result.get('error', '审核提交失败'))
             return redirect('review:enhanced_detail', review_id=review_id)
         
     except Exception as e:

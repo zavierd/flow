@@ -18,6 +18,7 @@ from django.db.models import Q
 
 from products.models import ReviewQueue, ImportRowData
 from products.services.review_service import ReviewService
+from products.services.unified_review_submission_service import UnifiedReviewSubmissionService
 
 logger = logging.getLogger(__name__)
 
@@ -206,17 +207,13 @@ def start_review(request, review_id):
 @require_POST
 @permission_required('products.change_reviewqueue', raise_exception=True)
 def submit_review(request, review_id):
-    """提交审核结果"""
+    """提交审核结果 - 重构版本"""
     try:
         # 获取表单数据
         decision = request.POST.get('decision')
         feedback = request.POST.get('feedback', '')
         confidence_rating = request.POST.get('confidence_rating')
-        
-        if not decision or decision not in ['approve', 'reject', 'modify']:
-            messages.error(request, '请选择有效的审核决定')
-            return redirect('products:review:detail', review_id=review_id)
-        
+
         # 处理修正数据
         corrected_data = {}
         if decision == 'modify':
@@ -225,15 +222,69 @@ def submit_review(request, review_id):
                 if key.startswith('corrected_'):
                     field_name = key.replace('corrected_', '')
                     corrected_data[field_name] = request.POST[key]
-        
+
+        # 准备统一服务的数据格式
+        data = {
+            'decision': decision,
+            'feedback': feedback,
+            'confidence_rating': confidence_rating,
+            'corrected_data': corrected_data
+        }
+
+        # 使用统一审核服务
+        unified_service = UnifiedReviewSubmissionService()
+        result = unified_service.submit_review(
+            review_id=review_id,
+            user=request.user,
+            submission_type='basic',
+            data=data,
+            request=request
+        )
+
+        # 处理重定向响应
+        if result.get('redirect_url'):
+            return redirect(result['redirect_url'])
+        elif result['success']:
+            return redirect('products:review:queue_list')
+        else:
+            return redirect('products:review:detail', review_id=review_id)
+
+    except Exception as e:
+        logger.error(f"提交审核失败: {str(e)}")
+        messages.error(request, f'提交审核失败: {str(e)}')
+        return redirect('products:review:detail', review_id=review_id)
+
+
+# ===== 原始实现备份 =====
+def submit_review_original(request, review_id):
+    """原始的提交审核结果实现 - 备份版本"""
+    try:
+        # 获取表单数据
+        decision = request.POST.get('decision')
+        feedback = request.POST.get('feedback', '')
+        confidence_rating = request.POST.get('confidence_rating')
+
+        if not decision or decision not in ['approve', 'reject', 'modify']:
+            messages.error(request, '请选择有效的审核决定')
+            return redirect('products:review:detail', review_id=review_id)
+
+        # 处理修正数据
+        corrected_data = {}
+        if decision == 'modify':
+            # 获取修正后的字段
+            for key in request.POST:
+                if key.startswith('corrected_'):
+                    field_name = key.replace('corrected_', '')
+                    corrected_data[field_name] = request.POST[key]
+
         # 处理置信度评分
         try:
             confidence_rating = float(confidence_rating) if confidence_rating else None
         except (ValueError, TypeError):
             confidence_rating = None
-        
+
         review_service = ReviewService()
-        
+
         result = review_service.submit_review(
             review_id=review_id,
             user=request.user,
@@ -242,14 +293,14 @@ def submit_review(request, review_id):
             feedback=feedback,
             confidence_rating=confidence_rating
         )
-        
+
         if result['success']:
             messages.success(request, result['message'])
             return redirect('products:review:queue_list')
         else:
             messages.error(request, result['error'])
             return redirect('products:review:detail', review_id=review_id)
-            
+
     except Exception as e:
         logger.error(f"提交审核失败: {str(e)}")
         messages.error(request, f'提交审核失败: {str(e)}')
@@ -323,23 +374,54 @@ def api_review_stats(request):
 @require_POST
 @csrf_exempt
 def api_submit_review(request, review_id):
-    """提交审核API"""
+    """提交审核API - 重构版本"""
     try:
         data = json.loads(request.body)
-        
+
+        # 使用统一审核服务
+        unified_service = UnifiedReviewSubmissionService()
+        result = unified_service.submit_review(
+            review_id=review_id,
+            user=request.user,
+            submission_type='api',
+            data=data,
+            request=request
+        )
+
+        return JsonResponse(result)
+
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'success': False,
+            'error': '无效的JSON数据'
+        }, status=400)
+    except Exception as e:
+        logger.error(f"API提交审核失败: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+# ===== 原始实现备份 =====
+def api_submit_review_original(request, review_id):
+    """原始的提交审核API实现 - 备份版本"""
+    try:
+        data = json.loads(request.body)
+
         decision = data.get('decision')
         feedback = data.get('feedback', '')
         corrected_data = data.get('corrected_data', {})
         confidence_rating = data.get('confidence_rating')
-        
+
         if not decision or decision not in ['approve', 'reject', 'modify']:
             return JsonResponse({
                 'success': False,
                 'error': '无效的审核决定'
             }, status=400)
-        
+
         review_service = ReviewService()
-        
+
         result = review_service.submit_review(
             review_id=review_id,
             user=request.user,
@@ -348,9 +430,9 @@ def api_submit_review(request, review_id):
             feedback=feedback,
             confidence_rating=confidence_rating
         )
-        
+
         return JsonResponse(result)
-        
+
     except json.JSONDecodeError:
         return JsonResponse({
             'success': False,
