@@ -1,0 +1,53 @@
+# Flow 产品管理系统 - 核心开发规范
+
+## 🎯 核心原则
+- **KISS原则**: 简单胜过复杂，可读性第一
+- **模块化**: 按业务领域组织，单一职责
+- **一致性**: 统一的技术栈和代码风格
+- **Django优先**: 使用Django内置功能而非自定义
+
+## 🛠 技术栈
+- **后端**: Django 4.x + PostgreSQL + DRF
+- **前端**: Django SimpleUI (Element-UI) + 原生JS
+- **部署**: Docker + 环境变量配置
+
+## 📁 代码组织
+```
+products/
+├── models/     # 按业务分组的模型
+├── admin/      # Admin配置
+├── views/      # 视图逻辑
+├── api/        # REST API
+└── services/   # 业务逻辑
+```
+
+## 🎨 SimpleUI规范
+- **模板继承**: `{% extends "admin/base_site.html" %}`
+- **样式**: 使用Element-UI类名 (`.el-card`, `.el-button`)
+- **JavaScript**: 避免重复引用，使用语义化命名
+- **响应式**: 使用`minmax()`而非固定像素值
+
+## 💾 数据处理
+- **AI字段**: 下划线字段需在Admin中预处理为`ai_processed_data`
+- **导入**: 支持Excel/CSV，批量处理100条/批
+- **查询**: 使用`select_related()`避免N+1问题
+
+## 📝 命名规范
+- **模型**: 单数名词 (`Product`, `Category`)
+- **字段**: 下划线命名 (`created_at`, `is_active`)
+- **函数**: 动词开头 (`get_products()`, `create_sku()`)
+
+## ⚡ 性能要求
+- 文件不超过500行
+- 测试覆盖率≥80%
+- 使用缓存优化频繁查询
+- 大数据量必须分页
+
+## 🚫 禁止事项
+- 混合模板继承体系
+- 重复功能的模板文件
+- 过度工程化和复杂抽象
+- 忽略现有架构重复造轮子
+
+---
+**原则**: 简单、一致、可维护

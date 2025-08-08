@@ -1,0 +1,1068 @@
+{
+  "analysis_time": "/Users/zavier/Desktop/Flow",
+  "target_files": [
+    {
+      "path": "products/services/rag_knowledge_service.py",
+      "absolute_path": "products/services/rag_knowledge_service.py",
+      "complexity": {
+        "total_lines": 2314,
+        "code_lines": 1674,
+        "classes": 1,
+        "functions": 60,
+        "complexity_score": 10
+      },
+      "dependencies": [
+        "products/services/enhanced_vector_search_service.py"
+      ],
+      "dependents": [
+        "products/services/ai_analysis_service.py",
+        "products/services/enhanced_batch_processing_service.py"
+      ],
+      "classes": [
+        "RAGKnowledgeService"
+      ],
+      "functions": [
+        "build_knowledge_base",
+        "_generate_knowledge_gap_suggestions",
+        "_build_from_user_feedback",
+        "_keyword_search",
+        "_get_or_create_mapping_rule",
+        "system_health_check",
+        "_cleanup_low_quality_entries",
+        "update_knowledge_quality",
+        "_build_from_mapping_rules",
+        "_classify_correction_type",
+        "_search_operation",
+        "submit_learning_feedback",
+        "_extract_dimension_pattern",
+        "_hybrid_search",
+        "search_knowledge",
+        "find_knowledge_gaps",
+        "_rebuild_vector_index",
+        "knowledge_base",
+        "_calculate_improvement_metrics",
+        "validate_knowledge_base_integrity",
+        "_identify_pattern_improvements",
+        "_build_vector_index",
+        "_extract_metadata_filters",
+        "search_knowledge_with_robustness",
+        "_calculate_code_match_score",
+        "_process_user_feedback",
+        "_prepare_text_for_embedding",
+        "_update_vector_index_with_feedback",
+        "add_knowledge_with_robustness",
+        "_build_from_ai_history",
+        "_update_knowledge_base_with_feedback",
+        "__init__",
+        "_extract_potential_codes",
+        "_exact_code_search",
+        "_fallback_search",
+        "get_system_metrics",
+        "_update_knowledge_base_stats",
+        "_semantic_search",
+        "_simple_search",
+        "_calculate_learning_quality",
+        "_prioritize_gap_actions",
+        "_calculate_data_completeness",
+        "_generate_semantic_tags",
+        "optimize_knowledge_base_tags",
+        "_calculate_metadata_match_score",
+        "_generate_category_hierarchy",
+        "_estimate_confidence_improvement",
+        "_metadata_search",
+        "_add_operation",
+        "_estimate_correction_accuracy",
+        "_deduplicate_and_rank_results_hybrid",
+        "_deduplicate_and_rank_results",
+        "_calculate_string_similarity",
+        "auto_repair_knowledge_base",
+        "add_structured_knowledge",
+        "add_knowledge_entry",
+        "_extract_code_pattern",
+        "_merge_duplicate_entries",
+        "maintain_knowledge_base",
+        "_build_learning_data"
+      ]
+    },
+    {
+      "path": "products/services/review_service.py",
+      "absolute_path": "products/services/review_service.py",
+      "complexity": {
+        "total_lines": 1946,
+        "code_lines": 1482,
+        "classes": 1,
+        "functions": 42,
+        "complexity_score": 10
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/services/enhanced_review_service.py"
+      ],
+      "classes": [
+        "ReviewService"
+      ],
+      "functions": [
+        "_calculate_mapping_confidence",
+        "_calculate_dimension_rule_confidence",
+        "_create_or_update_brand_mapping_rule",
+        "_extract_mapping_from_data",
+        "_process_child_reviews",
+        "submit_review",
+        "_record_parser_update_statistics",
+        "get_review_statistics",
+        "get_review_queue",
+        "_create_or_update_dimension_rule",
+        "_update_brand_analyzer_rules",
+        "_update_existing_rule",
+        "start_review",
+        "_update_brand_recognition_mapping",
+        "_extract_parser_update_data",
+        "_get_recovery_suggestions",
+        "_analyze_code_pattern",
+        "_should_retry_update",
+        "_record_learning_feedback",
+        "_extract_brand_from_code",
+        "_build_dynamic_mapping_data",
+        "_update_existing_dimension_rule",
+        "_update_series_code_mapping",
+        "_update_dimension_extractor_rules",
+        "_extract_door_swing_code",
+        "assign_review",
+        "_update_parser_databases",
+        "_update_cabinet_type_mapping",
+        "_handle_parser_update_error",
+        "_record_dynamic_mapping_success",
+        "_create_or_update_mapping_rule",
+        "_determine_error_severity",
+        "_create_new_dimension_rule",
+        "_extract_brand_pattern",
+        "_calculate_brand_mapping_confidence",
+        "_update_dynamic_mapping_rules",
+        "_generate_improvement_suggestions",
+        "_log_parser_update_performance",
+        "_calculate_field_confidence",
+        "_create_new_rule",
+        "_update_mapping_rules",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/admin/ai_matching_admin.py",
+      "absolute_path": "products/admin/ai_matching_admin.py",
+      "complexity": {
+        "total_lines": 1942,
+        "code_lines": 1608,
+        "classes": 12,
+        "functions": 63,
+        "complexity_score": 10
+      },
+      "dependencies": [
+        "products/services/product_data_storage_service.py"
+      ],
+      "dependents": [],
+      "classes": [
+        "KnowledgeEntryAdmin",
+        "TaskFilter",
+        "ReviewQueueAdmin",
+        "KnowledgeBaseAdmin",
+        "AsyncImportTaskAdmin",
+        "BrandMappingRuleAdmin",
+        "AIAnalysisHistoryAdmin",
+        "DimensionExtractionRuleAdmin",
+        "CodeMappingRuleAdmin",
+        "ImportRowDataAdmin",
+        "LearningFeedbackAdmin",
+        "ModelPerformanceMetricsAdmin"
+      ],
+      "functions": [
+        "queryset",
+        "get_action_buttons",
+        "review_actions",
+        "batch_reject",
+        "get_metadata_display",
+        "get_task_info",
+        "export_review_data",
+        "get_row_data_display",
+        "get_pattern_preview",
+        "get_context_data_display",
+        "handle_review_submission",
+        "changeform_view",
+        "get_suggested_correction_display",
+        "get_ai_summary_display",
+        "ai_confidence_badge",
+        "get_review_status",
+        "lookups",
+        "extract_corrections_from_form",
+        "get_product_name",
+        "get_batch_info",
+        "batch_approve",
+        "confidence_score_badge",
+        "get_entry_count",
+        "get_urls",
+        "get_data_type_display",
+        "assign_to_me",
+        "priority_badge",
+        "f1_score_badge",
+        "get_test_config_display",
+        "submit_complete_view",
+        "get_queryset",
+        "get_ai_summary",
+        "confidence_badge",
+        "find_similar_products_for_batch",
+        "queue_status_badge",
+        "mark_completed",
+        "get_match_result_display",
+        "get_raw_data_display",
+        "get_progress_info",
+        "get_product_info",
+        "get_error_display",
+        "get_similar_products_view",
+        "batch_assign_to_me",
+        "get_ai_response_display",
+        "merge_corrections_for_similar_product",
+        "change_priority",
+        "get_ai_confidence",
+        "safe_format_float",
+        "status_display",
+        "get_ai_analysis_display",
+        "accuracy_badge",
+        "quality_score_badge",
+        "success_rate_badge",
+        "view_similar_products",
+        "get_user_suggestions_display",
+        "get_progress_display",
+        "get_ai_confidence_display",
+        "get_product_code",
+        "status_badge",
+        "get_master_child_info",
+        "safe_format_percentage",
+        "process_batch_similar_products",
+        "safe_float"
+      ]
+    },
+    {
+      "path": "products/services/ai_data_import_service.py",
+      "absolute_path": "products/services/ai_data_import_service.py",
+      "complexity": {
+        "total_lines": 1928,
+        "code_lines": 1373,
+        "classes": 1,
+        "functions": 61,
+        "complexity_score": 10
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/services/import_system_v3/orchestrator_v3.py"
+      ],
+      "classes": [
+        "AIDataImportService"
+      ],
+      "functions": [
+        "_get_or_create_category",
+        "process_ai_data_import",
+        "_clean_dimension_data",
+        "_determine_sub_category",
+        "is_quality_detection_enabled",
+        "_run_smart_attributes_extraction",
+        "_create_ai_product",
+        "_parse_ai_csv_data",
+        "_prepare_smart_attributes",
+        "_create_sku",
+        "_add_quality_issue",
+        "_add_error",
+        "_is_markdown_separator_line",
+        "_prepare_basic_attributes",
+        "_create_ai_products_with_levels",
+        "_find_standard_field",
+        "_determine_main_category",
+        "_generate_spu_code",
+        "_convert_markdown_to_csv",
+        "_convert_tab_to_csv",
+        "_extract_english_name",
+        "_preprocess_row_data",
+        "_generate_attribute_code",
+        "_handle_task_failure",
+        "_normalize_field_mapping",
+        "_create_smart_attributes",
+        "_parse_dimension",
+        "_clean_price_data",
+        "_create_product_with_prepared_data",
+        "_ensure_spu_attribute",
+        "_create_attribute_associations",
+        "_determine_cabinet_type_from_description",
+        "_detect_and_convert_format",
+        "_determine_attribute_type_for_value",
+        "_determine_attribute_type",
+        "_create_sku_attribute_value",
+        "_generate_spu_code_by_features",
+        "_map_door_swing",
+        "_run_batch_attributes_extraction",
+        "_batch_create_attributes",
+        "_determine_sales_price",
+        "_extract_chinese_name",
+        "_create_ai_sku_attributes_with_level",
+        "_process_batch_fallback",
+        "_create_ai_sku_attributes",
+        "_process_ai_data_row",
+        "_intelligent_field_mapping",
+        "_generate_product_name",
+        "_preprocess_ai_data_row",
+        "_clean_and_convert_data",
+        "_get_or_create_spu",
+        "_extract_product_info",
+        "_enhance_dimensions_from_code",
+        "_get_or_create_brand",
+        "_map_cabinet_type",
+        "_prepare_attributes",
+        "_extract_chinese_description",
+        "_run_batch_quality_check",
+        "is_smart_attributes_enabled",
+        "_get_attribute_order",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/enhanced_vector_search_service.py",
+      "absolute_path": "products/services/enhanced_vector_search_service.py",
+      "complexity": {
+        "total_lines": 1551,
+        "code_lines": 1157,
+        "classes": 1,
+        "functions": 46,
+        "complexity_score": 10
+      },
+      "dependencies": [
+        "products/services/result_fusion_ranking_service.py"
+      ],
+      "dependents": [
+        "products/services/rag_knowledge_service.py"
+      ],
+      "classes": [
+        "EnhancedVectorSearchService"
+      ],
+      "functions": [
+        "advanced_intelligent_search",
+        "_cosine_similarity",
+        "_calculate_description_similarity",
+        "_calculate_tag_bonus",
+        "_calculate_fusion_score",
+        "_enhance_specification_query",
+        "get_search_statistics",
+        "_generate_error_result",
+        "_generate_query_embeddings",
+        "_execute_fallback_search",
+        "_perform_keyword_fallback_search",
+        "multi_aspect_search",
+        "intelligent_search",
+        "get_query_routing_statistics",
+        "_execute_routed_search",
+        "_is_attribute_match",
+        "_generate_advanced_error_result",
+        "_calculate_specification_similarity",
+        "_calculate_attribute_match_score",
+        "_enhance_brand_query",
+        "_multi_recall",
+        "_calculate_code_similarity",
+        "get_available_attribute_filters",
+        "_execute_comprehensive_search",
+        "analyze_query_without_search",
+        "build_exact_match_index",
+        "_fuse_search_results",
+        "_perform_semantic_search",
+        "multi_dimensional_search",
+        "clear_all_indexes",
+        "_rerank_results",
+        "_fuse_multi_dimensional_results",
+        "_perform_optimized_semantic_search",
+        "_extract_codes_from_query",
+        "_perform_attribute_filter_search",
+        "build_all_indexes",
+        "_simple_merge_results",
+        "hybrid_search_with_exact_match",
+        "get_comprehensive_statistics",
+        "_calculate_multi_dimensional_fusion_score",
+        "_perform_exact_match_search",
+        "_calculate_source_breakdown",
+        "_calculate_similarities",
+        "_analyze_query_type",
+        "_calculate_completeness_bonus",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/models/ai_matching_models.py",
+      "absolute_path": "products/models/ai_matching_models.py",
+      "complexity": {
+        "total_lines": 1456,
+        "code_lines": 1176,
+        "classes": 12,
+        "functions": 18,
+        "complexity_score": 10
+      },
+      "dependencies": [],
+      "dependents": [],
+      "classes": [
+        "DimensionExtractionRule",
+        "KnowledgeBase",
+        "AsyncImportTask",
+        "KnowledgeEntry",
+        "ReviewQueue",
+        "CodeMappingRule",
+        "BrandMappingRule",
+        "AIAnalysisHistory",
+        "Meta",
+        "ModelPerformanceMetrics",
+        "LearningFeedback",
+        "ImportRowData"
+      ],
+      "functions": [
+        "update_success_rate",
+        "start_review",
+        "update_statistics",
+        "assign_to_user",
+        "get_original_data_display",
+        "update_confidence",
+        "overall_score",
+        "start_processing",
+        "ai_analysis_rate",
+        "add_feedback",
+        "complete_review",
+        "complete_task",
+        "increment_usage",
+        "get_final_result_display",
+        "progress_percentage",
+        "__str__",
+        "success_rate",
+        "mark_processed"
+      ]
+    },
+    {
+      "path": "products/services/enhanced_batch_processing_service.py",
+      "absolute_path": "products/services/enhanced_batch_processing_service.py",
+      "complexity": {
+        "total_lines": 1062,
+        "code_lines": 784,
+        "classes": 1,
+        "functions": 23,
+        "complexity_score": 7
+      },
+      "dependencies": [
+        "products/services/product_data_storage_service.py",
+        "products/services/rag_knowledge_service.py"
+      ],
+      "dependents": [],
+      "classes": [
+        "EnhancedBatchProcessingService"
+      ],
+      "functions": [
+        "_calculate_similarity_score",
+        "_calculate_dimension_similarity",
+        "_process_similar_product",
+        "_generate_enhanced_similarity_statistics",
+        "_calculate_text_similarity",
+        "execute_batch_processing",
+        "find_similar_products",
+        "apply_corrections_to_similar_products",
+        "_create_ai_analysis_for_similar_product",
+        "_merge_correction_data",
+        "_calculate_code_similarity",
+        "_adapt_corrections_for_product",
+        "_create_review_queue_for_similar_product",
+        "_build_similarity_query",
+        "_calculate_product_similarity",
+        "_generate_similarity_statistics",
+        "_generate_batch_summary",
+        "_analyze_code_differences",
+        "_apply_correction_to_single_product",
+        "_extract_product_keywords",
+        "_extract_code_pattern",
+        "_extract_dimensions",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/product_data_storage_service.py",
+      "absolute_path": "products/services/product_data_storage_service.py",
+      "complexity": {
+        "total_lines": 1036,
+        "code_lines": 769,
+        "classes": 1,
+        "functions": 28,
+        "complexity_score": 7
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/admin/ai_matching_admin.py",
+        "products/services/enhanced_batch_processing_service.py"
+      ],
+      "classes": [
+        "ProductDataStorageService"
+      ],
+      "functions": [
+        "_get_or_create_category",
+        "_create_skus_for_all_tiers",
+        "safe_str",
+        "_parse_corrected_data",
+        "_set_sku_attributes",
+        "_get_or_create_attribute_value",
+        "_convert_tier_to_roman",
+        "store_reviewed_product",
+        "_make_serializable",
+        "_parse_attributes",
+        "_generate_spu_code_by_series",
+        "_get_tier_price",
+        "_create_single_sku",
+        "__init__",
+        "_set_sku_attributes_comprehensive",
+        "_fallback_attribute_extraction",
+        "_roman_to_tier",
+        "batch_store_products",
+        "_get_first_valid_tier",
+        "_get_attribute_config",
+        "_get_all_valid_tiers",
+        "_create_or_update_sku",
+        "_create_or_update_spu",
+        "_get_or_create_brand",
+        "_parse_dimensions",
+        "_process_attribute_value",
+        "_create_sku_attribute_value",
+        "_parse_pricing"
+      ]
+    },
+    {
+      "path": "products/services/result_fusion_ranking_service.py",
+      "absolute_path": "products/services/result_fusion_ranking_service.py",
+      "complexity": {
+        "total_lines": 969,
+        "code_lines": 712,
+        "classes": 3,
+        "functions": 31,
+        "complexity_score": 7
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/services/enhanced_vector_search_service.py"
+      ],
+      "classes": [
+        "ResultFusionRankingService",
+        "RankingStrategy",
+        "FusionMethod"
+      ],
+      "functions": [
+        "_apply_diversity_optimization",
+        "_rank_fusion",
+        "get_fusion_statistics",
+        "_hybrid_optimal_ranking",
+        "_merge_duplicate_results",
+        "_rank_results",
+        "_relevance_first_ranking",
+        "_calculate_fusion_metadata",
+        "_extract_confidence_score",
+        "_update_fusion_stats",
+        "_enhance_result_features",
+        "_validate_and_preprocess_results",
+        "_normalize_scores",
+        "_score_normalization_fusion",
+        "_calculate_freshness_score",
+        "_extract_product_attributes",
+        "_diversity_balanced_ranking",
+        "_confidence_first_ranking",
+        "_recency_weighted_ranking",
+        "_weighted_average_fusion",
+        "_bayesian_fusion",
+        "_calculate_completeness_score",
+        "_extract_relevance_score",
+        "fuse_and_rank_results",
+        "_deduplicate_results",
+        "_generate_fallback_result",
+        "_finalize_results",
+        "_calculate_popularity_score",
+        "_popularity_boosted_ranking",
+        "__init__",
+        "_fuse_results"
+      ]
+    },
+    {
+      "path": "products/services/import_system_v3/ai_product_analyzer.py",
+      "absolute_path": "products/services/import_system_v3/ai_product_analyzer.py",
+      "complexity": {
+        "total_lines": 927,
+        "code_lines": 672,
+        "classes": 1,
+        "functions": 22,
+        "complexity_score": 6
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/services/import_system_v3/orchestrator_v3.py",
+        "products/services/ai_analysis_service.py"
+      ],
+      "classes": [
+        "AIProductAnalyzer"
+      ],
+      "functions": [
+        "_calculate_ai_confidence",
+        "_fallback_analyze_product",
+        "_extract_door_swing",
+        "analyze_product_batch",
+        "_merge_product_data",
+        "_parse_ai_response",
+        "_create_ai_unavailable_result",
+        "_call_deepseek_api",
+        "_generate_description",
+        "_extract_config_code",
+        "_extract_dimensions_from_code",
+        "_try_pattern_matching",
+        "_build_analysis_prompt",
+        "analyze_single_product",
+        "_check_dimension_completeness_before_analysis",
+        "_safe_int",
+        "_apply_pattern_matching_result",
+        "_fallback_parse",
+        "_create_error_product",
+        "_calculate_fallback_confidence",
+        "_try_reinitialize_ai_client",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/continuous_learning_service.py",
+      "absolute_path": "products/services/continuous_learning_service.py",
+      "complexity": {
+        "total_lines": 924,
+        "code_lines": 715,
+        "classes": 1,
+        "functions": 23,
+        "complexity_score": 6
+      },
+      "dependencies": [],
+      "dependents": [],
+      "classes": [
+        "ContinuousLearningService"
+      ],
+      "functions": [
+        "_infer_decision",
+        "generate_learning_report",
+        "_compare_with_historical_performance",
+        "update_knowledge_base",
+        "execute_learning_cycle",
+        "_collect_user_feedback",
+        "_analyze_review_patterns",
+        "_collect_ai_history",
+        "_suggest_next_steps",
+        "evaluate_model_performance",
+        "_merge_error_patterns",
+        "_save_performance_metrics",
+        "_analyze_user_patterns",
+        "_assess_learning_effectiveness",
+        "_identify_error_patterns",
+        "_generate_recommendations",
+        "_collect_review_feedback",
+        "_prepare_test_data",
+        "_identify_improvements",
+        "collect_learning_data",
+        "analyze_feedback_patterns",
+        "_calculate_performance_metrics",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/enhanced_review_service.py",
+      "absolute_path": "products/services/enhanced_review_service.py",
+      "complexity": {
+        "total_lines": 892,
+        "code_lines": 683,
+        "classes": 1,
+        "functions": 22,
+        "complexity_score": 6
+      },
+      "dependencies": [
+        "products/services/review_service.py"
+      ],
+      "dependents": [
+        "products/services/batch_review_service.py"
+      ],
+      "classes": [
+        "EnhancedReviewService"
+      ],
+      "functions": [
+        "_balanced_assignment",
+        "claim_review_task",
+        "_get_reviewer_skills",
+        "get_available_reviewers",
+        "_log_assignment",
+        "_get_reviewer_stats",
+        "_calculate_reviewer_quality_metrics",
+        "_priority_based_assignment",
+        "get_reviewer_dashboard",
+        "_skill_based_assignment",
+        "_determine_experience_level",
+        "_calculate_reviewer_consistency",
+        "_check_reviewer_availability",
+        "_select_best_reviewer",
+        "_calculate_skill_match",
+        "_calculate_availability_score",
+        "_find_suitable_tasks_for_reviewer",
+        "smart_assign_review",
+        "_calculate_reviewer_accuracy",
+        "_determine_quality_grade",
+        "batch_assign_reviews",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/batch_review_service.py",
+      "absolute_path": "products/services/batch_review_service.py",
+      "complexity": {
+        "total_lines": 870,
+        "code_lines": 682,
+        "classes": 4,
+        "functions": 20,
+        "complexity_score": 6
+      },
+      "dependencies": [
+        "products/services/enhanced_review_service.py"
+      ],
+      "dependents": [],
+      "classes": [
+        "QuickTemplate",
+        "BatchReviewService",
+        "BatchDecision",
+        "BatchOperationResult"
+      ],
+      "functions": [
+        "_apply_quick_template",
+        "_generate_operation_summary",
+        "execute_batch_decision",
+        "_analyze_batch_characteristics",
+        "apply_smart_batch_processing",
+        "_check_format_errors",
+        "_validate_batch_reviews",
+        "_check_validation_issues",
+        "_record_batch_operation",
+        "_find_applicable_templates",
+        "_analyze_common_errors",
+        "create_custom_template",
+        "get_batch_suggestions",
+        "get_quick_templates",
+        "_get_quick_actions",
+        "_generate_batch_suggestions",
+        "_process_single_review",
+        "_check_template_conditions",
+        "_check_dimension_mismatch",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/import_system_v3/similarity_analyzer.py",
+      "absolute_path": "products/services/import_system_v3/similarity_analyzer.py",
+      "complexity": {
+        "total_lines": 862,
+        "code_lines": 588,
+        "classes": 1,
+        "functions": 23,
+        "complexity_score": 6
+      },
+      "dependencies": [],
+      "dependents": [
+        "products/services/import_system_v3/orchestrator_v3.py"
+      ],
+      "classes": [
+        "SimilarityAnalyzer"
+      ],
+      "functions": [
+        "_generate_pattern_variants",
+        "_calculate_structure_bonus",
+        "_preprocess_code",
+        "_group_by_exact_code",
+        "_split_code_parts",
+        "_extract_product_type",
+        "batch_calculate_similarities",
+        "perform_batch_similarity_analysis",
+        "_log_similarity_statistics",
+        "_analyze_code_patterns",
+        "_calculate_code_structure_similarity",
+        "_get_dynamic_threshold",
+        "_extract_product_features",
+        "_generate_dynamic_background_docs",
+        "calculate_product_similarity",
+        "_calculate_tfidf_similarity",
+        "_calculate_feature_similarity",
+        "_get_similarity_reasons",
+        "calculate_code_similarity_tfidf",
+        "calculate_ai_optimization_rate",
+        "_extract_code_structure",
+        "find_similar_groups_optimized",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/ai_analysis_service.py",
+      "absolute_path": "products/services/ai_analysis_service.py",
+      "complexity": {
+        "total_lines": 802,
+        "code_lines": 621,
+        "classes": 1,
+        "functions": 20,
+        "complexity_score": 6
+      },
+      "dependencies": [
+        "products/services/import_system_v3/ai_product_analyzer.py",
+        "products/services/rag_knowledge_service.py"
+      ],
+      "dependents": [],
+      "classes": [
+        "AIAnalysisService"
+      ],
+      "functions": [
+        "_build_default_prompt",
+        "_call_ai_model",
+        "_record_analysis_history",
+        "_update_knowledge_from_feedback",
+        "get_analysis_statistics",
+        "_parse_ai_response",
+        "_compare_with_expected",
+        "batch_analyze",
+        "_generate_fallback_response",
+        "analyze_product_code",
+        "_calculate_confidence",
+        "_build_analysis_prompt",
+        "_build_royana_excel_prompt",
+        "_preprocess_input",
+        "_retrieve_knowledge",
+        "analyze_with_feedback",
+        "levenshtein_distance",
+        "_calculate_string_similarity",
+        "_rule_based_parse",
+        "__init__"
+      ]
+    },
+    {
+      "path": "products/services/import_system_v3/orchestrator_v3.py",
+      "absolute_path": "products/services/import_system_v3/orchestrator_v3.py",
+      "complexity": {
+        "total_lines": 781,
+        "code_lines": 566,
+        "classes": 1,
+        "functions": 20,
+        "complexity_score": 5
+      },
+      "dependencies": [
+        "products/services/import_system_v3/similarity_analyzer.py",
+        "products/services/ai_data_import_service.py",
+        "products/services/import_system_v3/ai_product_analyzer.py"
+      ],
+      "dependents": [],
+      "classes": [
+        "ImportOrchestratorV3"
+      ],
+      "functions": [
+        "_update_task_status",
+        "_initialize_analysis_components",
+        "_log_analysis_statistics",
+        "_create_child_fallback_result",
+        "_initialize_core_components",
+        "_parse_sample_data",
+        "_process_similar_group",
+        "get_sample_template",
+        "process_sample_data_import",
+        "_process_intelligent_attributes",
+        "_process_review_queue",
+        "get_brand_info",
+        "_ai_analyze_products",
+        "_convert_to_standard_format",
+        "_create_master_fallback_result",
+        "_process_single_product_attributes",
+        "_handle_group_processing_error",
+        "_execute_import",
+        "_update_analysis_statistics",
+        "__init__"
+      ]
+    }
+  ],
+  "dependencies": {
+    "products/services/rag_knowledge_service.py": [
+      "products/services/enhanced_vector_search_service.py"
+    ],
+    "products/admin/ai_matching_admin.py": [
+      "products/services/product_data_storage_service.py"
+    ],
+    "products/services/enhanced_vector_search_service.py": [
+      "products/services/result_fusion_ranking_service.py"
+    ],
+    "products/services/enhanced_batch_processing_service.py": [
+      "products/services/product_data_storage_service.py",
+      "products/services/rag_knowledge_service.py"
+    ],
+    "products/services/enhanced_review_service.py": [
+      "products/services/review_service.py"
+    ],
+    "products/services/batch_review_service.py": [
+      "products/services/enhanced_review_service.py"
+    ],
+    "products/services/ai_analysis_service.py": [
+      "products/services/import_system_v3/ai_product_analyzer.py",
+      "products/services/rag_knowledge_service.py"
+    ],
+    "products/services/import_system_v3/orchestrator_v3.py": [
+      "products/services/import_system_v3/similarity_analyzer.py",
+      "products/services/ai_data_import_service.py",
+      "products/services/import_system_v3/ai_product_analyzer.py"
+    ]
+  },
+  "reverse_dependencies": {
+    "products/services/enhanced_vector_search_service.py": [
+      "products/services/rag_knowledge_service.py"
+    ],
+    "products/services/product_data_storage_service.py": [
+      "products/admin/ai_matching_admin.py",
+      "products/services/enhanced_batch_processing_service.py"
+    ],
+    "products/services/result_fusion_ranking_service.py": [
+      "products/services/enhanced_vector_search_service.py"
+    ],
+    "products/services/rag_knowledge_service.py": [
+      "products/services/ai_analysis_service.py",
+      "products/services/enhanced_batch_processing_service.py"
+    ],
+    "products/services/review_service.py": [
+      "products/services/enhanced_review_service.py"
+    ],
+    "products/services/enhanced_review_service.py": [
+      "products/services/batch_review_service.py"
+    ],
+    "products/services/import_system_v3/ai_product_analyzer.py": [
+      "products/services/import_system_v3/orchestrator_v3.py",
+      "products/services/ai_analysis_service.py"
+    ],
+    "products/services/import_system_v3/similarity_analyzer.py": [
+      "products/services/import_system_v3/orchestrator_v3.py"
+    ],
+    "products/services/ai_data_import_service.py": [
+      "products/services/import_system_v3/orchestrator_v3.py"
+    ]
+  },
+  "refactor_order": [
+    "products/admin/ai_matching_admin.py",
+    "products/models/ai_matching_models.py",
+    "products/services/enhanced_batch_processing_service.py",
+    "products/services/continuous_learning_service.py",
+    "products/services/batch_review_service.py",
+    "products/services/ai_analysis_service.py",
+    "products/services/import_system_v3/orchestrator_v3.py"
+  ],
+  "complexity_analysis": {
+    "products/services/rag_knowledge_service.py": {
+      "total_lines": 2314,
+      "code_lines": 1674,
+      "classes": 1,
+      "functions": 60,
+      "complexity_score": 10
+    },
+    "products/services/review_service.py": {
+      "total_lines": 1946,
+      "code_lines": 1482,
+      "classes": 1,
+      "functions": 42,
+      "complexity_score": 10
+    },
+    "products/admin/ai_matching_admin.py": {
+      "total_lines": 1942,
+      "code_lines": 1608,
+      "classes": 12,
+      "functions": 63,
+      "complexity_score": 10
+    },
+    "products/services/ai_data_import_service.py": {
+      "total_lines": 1928,
+      "code_lines": 1373,
+      "classes": 1,
+      "functions": 61,
+      "complexity_score": 10
+    },
+    "products/services/enhanced_vector_search_service.py": {
+      "total_lines": 1551,
+      "code_lines": 1157,
+      "classes": 1,
+      "functions": 46,
+      "complexity_score": 10
+    },
+    "products/models/ai_matching_models.py": {
+      "total_lines": 1456,
+      "code_lines": 1176,
+      "classes": 12,
+      "functions": 18,
+      "complexity_score": 10
+    },
+    "products/services/enhanced_batch_processing_service.py": {
+      "total_lines": 1062,
+      "code_lines": 784,
+      "classes": 1,
+      "functions": 23,
+      "complexity_score": 7
+    },
+    "products/services/product_data_storage_service.py": {
+      "total_lines": 1036,
+      "code_lines": 769,
+      "classes": 1,
+      "functions": 28,
+      "complexity_score": 7
+    },
+    "products/services/result_fusion_ranking_service.py": {
+      "total_lines": 969,
+      "code_lines": 712,
+      "classes": 3,
+      "functions": 31,
+      "complexity_score": 7
+    },
+    "products/services/import_system_v3/ai_product_analyzer.py": {
+      "total_lines": 927,
+      "code_lines": 672,
+      "classes": 1,
+      "functions": 22,
+      "complexity_score": 6
+    },
+    "products/services/continuous_learning_service.py": {
+      "total_lines": 924,
+      "code_lines": 715,
+      "classes": 1,
+      "functions": 23,
+      "complexity_score": 6
+    },
+    "products/services/enhanced_review_service.py": {
+      "total_lines": 892,
+      "code_lines": 683,
+      "classes": 1,
+      "functions": 22,
+      "complexity_score": 6
+    },
+    "products/services/batch_review_service.py": {
+      "total_lines": 870,
+      "code_lines": 682,
+      "classes": 4,
+      "functions": 20,
+      "complexity_score": 6
+    },
+    "products/services/import_system_v3/similarity_analyzer.py": {
+      "total_lines": 862,
+      "code_lines": 588,
+      "classes": 1,
+      "functions": 23,
+      "complexity_score": 6
+    },
+    "products/services/ai_analysis_service.py": {
+      "total_lines": 802,
+      "code_lines": 621,
+      "classes": 1,
+      "functions": 20,
+      "complexity_score": 6
+    },
+    "products/services/import_system_v3/orchestrator_v3.py": {
+      "total_lines": 781,
+      "code_lines": 566,
+      "classes": 1,
+      "functions": 20,
+      "complexity_score": 5
+    }
+  }
+}

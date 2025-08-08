@@ -339,3 +339,7 @@ products/
 - DeepSeek API 需要有效的 API 密钥
 - AI 功能可以通过配置开关控制
 - 注意监控 API 使用成本和性能
+
+## Task Master AI Instructions
+**Import Task Master's development workflow commands and guidelines, treat as if import is in the main CLAUDE.md file.**
+@./.taskmaster/CLAUDE.md

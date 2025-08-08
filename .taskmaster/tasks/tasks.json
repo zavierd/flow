@@ -4283,5 +4283,525 @@
       "updated": "2025-07-31T10:17:18.893Z",
       "description": "Tasks for ai-import-enhancement context"
     }
+  },
+  "refactor-structure": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "创建项目完整备份",
+        "description": "创建项目完整备份，确保重构过程中数据安全和可回滚。",
+        "details": "使用版本控制系统（如Git）创建当前项目分支，并进行完整备份。建议使用`git branch refactor_backup`创建新分支，并推送到远程仓库。同时，对数据库进行完整备份，例如使用`pg_dump`或Django的`dumpdata`命令。",
+        "testStrategy": "验证备份文件完整性，尝试从备份恢复到测试环境。",
+        "priority": "high",
+        "dependencies": [],
+        "status": "in-progress",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "创建Git备份分支并推送到远程仓库",
+            "description": "在版本控制系统（Git）中创建当前项目代码的备份分支，并将其推送到远程仓库，确保代码历史可追溯和安全。",
+            "dependencies": [],
+            "details": "使用命令 `git checkout master` 或 `git checkout main` 切换到主分支，确保本地代码是最新的。然后执行 `git pull` 同步远程更改。接着使用 `git branch refactor_backup` 创建名为 `refactor_backup` 的新分支。最后，使用 `git push origin refactor_backup` 将新分支推送到远程仓库。",
+            "status": "in-progress",
+            "testStrategy": "在远程Git仓库中验证 `refactor_backup` 分支是否存在，并检查其是否包含当前主分支的所有代码。"
+          },
+          {
+            "id": 2,
+            "title": "备份数据库",
+            "description": "对项目使用的数据库进行完整备份，以防重构过程中数据丢失或损坏，并确保可以回滚到重构前的状态。",
+            "dependencies": [],
+            "details": "根据数据库类型选择合适的备份工具。如果使用PostgreSQL，执行 `pg_dump -Fc -U <username> -d <dbname> -f <backup_file_path>.dump`。如果使用Django ORM，可以考虑使用 `python manage.py dumpdata --natural-foreign --natural-primary -o <backup_file_path>.json` 进行逻辑备份。确保备份文件存储在安全且易于访问的位置。",
+            "status": "pending",
+            "testStrategy": "尝试将备份文件恢复到一个独立的测试数据库实例中，并验证数据完整性和一致性。"
+          },
+          {
+            "id": 3,
+            "title": "备份配置文件",
+            "description": "备份所有重要的项目配置文件，包括但不限于Django的settings文件、环境变量配置、Web服务器配置等，以确保环境配置的完整性。",
+            "dependencies": [],
+            "details": "识别项目中的所有配置文件，例如 `settings.py`、`.env` 文件、Nginx/Apache配置文件、Gunicorn/uWSGI配置文件等。将这些文件复制到一个独立的备份目录中，并确保文件名清晰，例如 `config_backup_YYYYMMDD.zip`。",
+            "status": "pending",
+            "testStrategy": "检查备份目录，确认所有关键配置文件都已包含在内，并验证其内容是否与当前生产环境配置一致。"
+          },
+          {
+            "id": 4,
+            "title": "备份静态文件和媒体文件",
+            "description": "备份项目使用的所有静态文件（CSS, JS, 图片等）和用户上传的媒体文件，以防止重构过程中这些资源丢失。",
+            "dependencies": [],
+            "details": "定位Django项目的 `STATIC_ROOT` 和 `MEDIA_ROOT` 配置指向的目录。使用 `tar -czvf static_media_backup_YYYYMMDD.tar.gz <static_root_path> <media_root_path>` 命令将这些目录打包压缩。确保备份文件存储在安全且易于访问的位置。",
+            "status": "pending",
+            "testStrategy": "解压备份文件，随机抽查部分静态文件和媒体文件，验证其完整性和可访问性。"
+          },
+          {
+            "id": 5,
+            "title": "验证所有备份的完整性与可恢复性",
+            "description": "对所有创建的备份文件进行完整性检查，并在隔离的测试环境中尝试恢复，以确保备份的有效性和可回滚性。",
+            "dependencies": [],
+            "details": "为每个备份类型（代码、数据库、配置、静态/媒体文件）制定验证计划。例如，对于代码备份，可以在新目录中克隆 `refactor_backup` 分支。对于数据库备份，尝试将其恢复到测试数据库。对于配置文件，尝试将其部署到测试环境。对于静态/媒体文件，尝试将其复制到测试环境的相应目录。确保所有组件都能协同工作，并且系统能够正常启动和运行。",
+            "status": "pending",
+            "testStrategy": "在独立的测试环境中，从所有备份中恢复整个项目，并执行基本的冒烟测试和功能测试，确保系统能够正常运行，数据完整无误。"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "代码结构与依赖分析",
+        "description": "分析当前Django项目的代码结构、模块依赖关系和文件大小，识别需要重构的核心文件和模块。",
+        "details": "使用工具如`pyan`或`Lizard`分析代码复杂度、行数和依赖关系。重点关注PRD中提到的`rag_knowledge_service.py`、`review_service.py`、`ai_data_import_service.py`、`enhanced_vector_search_service.py`以及其他超过800行的文件。绘制模块依赖图，识别高耦合模块。",
+        "testStrategy": "生成代码分析报告，并与PRD中列出的文件进行核对，确保所有大文件都被识别。",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "环境准备与工具安装",
+            "description": "准备代码分析所需的环境，并安装必要的代码分析工具，如`pyan`和`Lizard`。",
+            "dependencies": [],
+            "details": "确保Python环境配置正确，并使用pip安装`pyan`和`Lizard`。例如：`pip install pyan lizard`。验证工具是否能正常运行，例如运行`pyan --version`或`lizard --version`。",
+            "status": "pending",
+            "testStrategy": "运行工具版本命令，确认工具安装成功并可执行。"
+          },
+          {
+            "id": 2,
+            "title": "初步代码扫描与文件识别",
+            "description": "对整个Django项目进行初步代码扫描，识别所有Python文件的行数和文件大小，并筛选出超过800行的文件。",
+            "dependencies": [],
+            "details": "使用脚本或命令行工具遍历项目目录，统计每个`.py`文件的行数和大小。将结果输出到CSV或文本文件，并标记出所有行数超过800行的文件。重点关注`rag_knowledge_service.py`、`review_service.py`、`ai_data_import_service.py`、`enhanced_vector_search_service.py`。",
+            "status": "pending",
+            "testStrategy": "检查输出文件列表，确保所有Python文件都被扫描到，并且超过800行的文件被正确识别和标记。"
+          },
+          {
+            "id": 3,
+            "title": "核心文件复杂度与依赖分析",
+            "description": "对初步识别出的核心文件（特别是超过800行的文件和PRD中提及的文件）进行详细的代码复杂度（如圈复杂度）和内部依赖关系分析。",
+            "dependencies": [],
+            "details": "使用`Lizard`工具分析这些文件的圈复杂度、NLOC（非注释代码行数）等指标。对于每个核心文件，手动或使用工具（如`pyan`）分析其内部函数和类之间的调用关系，识别其主要功能模块。",
+            "status": "pending",
+            "testStrategy": "生成Lizard分析报告，并手动检查报告中核心文件的复杂度指标是否符合预期。验证报告中是否包含了所有指定的核心文件。"
+          },
+          {
+            "id": 4,
+            "title": "模块间依赖关系图绘制",
+            "description": "使用`pyan`或其他工具绘制整个Django项目的模块级依赖关系图，识别高耦合模块和潜在的循环依赖。",
+            "dependencies": [],
+            "details": "运行`pyan`工具生成项目的模块依赖图（例如DOT格式），并使用Graphviz等工具将其可视化。分析图中模块之间的连接密度，识别出与其他模块有大量依赖关系的高耦合模块。同时检查是否存在循环依赖。",
+            "status": "pending",
+            "testStrategy": "检查生成的依赖图是否清晰可读，并能准确反映模块间的依赖关系。验证图中是否识别出高耦合模块和循环依赖。"
+          },
+          {
+            "id": 5,
+            "title": "功能模块识别与接口定义分析",
+            "description": "针对识别出的核心文件和高耦合模块，深入分析其内部的功能模块划分和对外接口定义。",
+            "dependencies": [],
+            "details": "对于每个核心文件，人工阅读代码，识别其内部逻辑上独立的功能单元（例如，`rag_knowledge_service.py`中的知识检索、知识更新等）。明确每个功能单元的输入、输出和对外提供的接口。记录这些功能模块的职责和边界。",
+            "status": "pending",
+            "testStrategy": "为每个核心文件生成功能模块列表和接口定义摘要，并与团队成员进行评审，确保理解一致。"
+          },
+          {
+            "id": 6,
+            "title": "生成代码分析与重构建议报告",
+            "description": "汇总所有分析结果，生成一份详细的代码结构与依赖分析报告，并提出初步的重构建议。",
+            "dependencies": [],
+            "details": "报告应包含：\n1. 项目整体代码统计（文件数量、总行数等）。\n2. 超过800行的文件列表及其复杂度指标。\n3. 核心文件的功能模块划分和接口定义。\n4. 模块依赖图及高耦合模块、循环依赖的识别。\n5. 基于分析结果的初步重构建议，例如哪些文件需要拆分、哪些模块需要解耦、哪些接口需要优化等。",
+            "status": "pending",
+            "testStrategy": "报告内容应完整、准确，并能为后续的重构计划提供明确的指导。与PRD中列出的文件进行核对，确保所有大文件都被识别并分析。报告应通过团队评审。"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "制定详细重构计划",
+        "description": "根据代码分析结果，制定详细的重构计划，包括模块拆分策略、重构顺序和优先级。",
+        "details": "制定详细的重构计划，明确每个大文件如何拆分为更小的、职责单一的模块。例如，对于`rag_knowledge_service.py`，可以根据其内部功能（如知识检索、知识更新、知识管理等）拆分为多个独立的Python文件或子模块。优先重构Services层中最大的文件。",
+        "testStrategy": "重构计划应包含每个文件的拆分方案、预期的模块结构和负责人，并经过团队评审。",
+        "priority": "high",
+        "dependencies": [
+          2
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "搭建测试环境",
+        "description": "搭建独立的测试环境，确保重构过程中的功能验证和回归测试。",
+        "details": "配置一个与生产环境隔离的开发和测试环境。确保数据库、缓存等服务配置正确，并导入生产环境的匿名化数据进行测试。建议使用Docker Compose来快速搭建一致的开发和测试环境。",
+        "testStrategy": "在测试环境中运行现有所有测试用例，确保环境配置正确且功能正常。",
+        "priority": "high",
+        "dependencies": [
+          3
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "重构 rag_knowledge_service.py",
+        "description": "重构 `rag_knowledge_service.py` (2314行)，将其拆分为多个职责单一的服务模块。",
+        "details": "根据功能职责，将`rag_knowledge_service.py`拆分为多个文件，例如`rag_retrieval_service.py`、`rag_indexing_service.py`、`rag_management_service.py`等。每个新文件应遵循“文件大小不超过500行，函数不超过50行”的规范。确保原有API接口保持不变，通过引入新的模块并调整导入路径来实现。",
+        "testStrategy": "对拆分后的模块进行单元测试和集成测试，确保所有相关功能（如知识检索、导入、更新）正常工作，并进行回归测试以验证向后兼容性。",
+        "priority": "high",
+        "dependencies": [
+          4
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "分析rag_knowledge_service.py功能模块并定义新服务边界",
+            "description": "深入分析`rag_knowledge_service.py`的现有功能，识别出独立的职责领域，例如知识库管理、向量搜索、知识提取、RAG查询等。根据这些职责，初步定义新的服务模块（如`rag_retrieval_service.py`, `rag_indexing_service.py`, `rag_management_service.py`等）及其边界。",
+            "dependencies": [],
+            "details": "仔细阅读`rag_knowledge_service.py`的源代码，列出所有主要函数和类，并将其归类到不同的功能组。为每个功能组提出一个独立的服务模块名称，并简要描述其职责。此步骤是后续拆分的基础。",
+            "status": "pending",
+            "testStrategy": "输出一份功能模块与新服务映射的文档，并进行内部评审。"
+          },
+          {
+            "id": 2,
+            "title": "创建新的服务模块文件和初始结构",
+            "description": "根据5.1中定义的边界，创建新的Python文件（例如`rag_retrieval_service.py`、`rag_indexing_service.py`、`rag_management_service.py`等），并为每个文件添加基本的类或函数结构，准备承接从`rag_knowledge_service.py`迁移的代码。",
+            "dependencies": [
+              "5.1"
+            ],
+            "details": "在项目适当的目录下创建新的`.py`文件。每个文件可以先定义一个空的类或一个占位函数，以建立文件结构。确保文件命名符合项目规范。",
+            "status": "pending",
+            "testStrategy": "验证新文件已创建，且文件路径和命名符合预期。"
+          },
+          {
+            "id": 3,
+            "title": "迁移知识库管理相关功能到rag_management_service.py",
+            "description": "将`rag_knowledge_service.py`中负责知识库的增、删、改、查以及元数据管理等功能迁移到`rag_management_service.py`。确保迁移后的代码符合“文件大小不超过500行，函数不超过50行”的规范。",
+            "dependencies": [
+              "5.2"
+            ],
+            "details": "识别`rag_knowledge_service.py`中与知识库管理相关的函数和类。将其剪切并粘贴到`rag_management_service.py`中。调整导入路径和内部调用。对迁移后的代码进行初步的格式化和规范检查。",
+            "status": "pending",
+            "testStrategy": "对`rag_management_service.py`中的核心管理功能编写单元测试，确保其独立运行正确。"
+          },
+          {
+            "id": 4,
+            "title": "迁移向量搜索和检索相关功能到rag_retrieval_service.py",
+            "description": "将`rag_knowledge_service.py`中负责向量搜索、相似度匹配、检索策略等功能迁移到`rag_retrieval_service.py`。确保迁移后的代码符合规范。",
+            "dependencies": [
+              "5.3"
+            ],
+            "details": "识别`rag_knowledge_service.py`中与向量搜索和检索相关的函数和类。将其剪切并粘贴到`rag_retrieval_service.py`中。调整导入路径和内部调用。对迁移后的代码进行初步的格式化和规范检查。",
+            "status": "pending",
+            "testStrategy": "对`rag_retrieval_service.py`中的核心检索功能编写单元测试，确保其独立运行正确。"
+          },
+          {
+            "id": 5,
+            "title": "迁移知识索引和嵌入相关功能到rag_indexing_service.py",
+            "description": "将`rag_knowledge_service.py`中负责知识文本处理、嵌入生成、向量库索引更新等功能迁移到`rag_indexing_service.py`。确保迁移后的代码符合规范。",
+            "dependencies": [
+              "5.4"
+            ],
+            "details": "识别`rag_knowledge_service.py`中与知识索引和嵌入相关的函数和类。将其剪切并粘贴到`rag_indexing_service.py`中。调整导入路径和内部调用。对迁移后的代码进行初步的格式化和规范检查。",
+            "status": "pending",
+            "testStrategy": "对`rag_indexing_service.py`中的核心索引功能编写单元测试，确保其独立运行正确。"
+          },
+          {
+            "id": 6,
+            "title": "调整rag_knowledge_service.py为协调器并更新调用",
+            "description": "将`rag_knowledge_service.py`重构为一个轻量级的协调器（Facade），它不再包含具体业务逻辑，而是通过调用新创建的服务模块来完成原有功能。更新所有外部对`rag_knowledge_service.py`的调用，使其通过新的协调器间接调用子服务。",
+            "dependencies": [
+              "5.5"
+            ],
+            "details": "在`rag_knowledge_service.py`中，删除已迁移的业务逻辑代码。引入新服务模块的实例，并将原有的外部API接口映射到对这些新服务模块的调用。确保所有外部调用`rag_knowledge_service.py`的地方无需修改。",
+            "status": "pending",
+            "testStrategy": "对`rag_knowledge_service.py`的API接口进行单元测试，验证其作为协调器能够正确转发请求并返回预期结果。"
+          },
+          {
+            "id": 7,
+            "title": "更新项目导入路径和依赖",
+            "description": "检查并更新项目中所有引用`rag_knowledge_service.py`的地方，确保它们现在通过新的协调器或直接引用新的服务模块（如果适用）。同时，清理`rag_knowledge_service.py`中不再需要的导入。",
+            "dependencies": [
+              "5.6"
+            ],
+            "details": "使用IDE的查找引用功能，定位所有对`rag_knowledge_service.py`的导入和调用。对于直接调用其内部功能的，应调整为通过`rag_knowledge_service.py`协调器或直接调用新的子服务。清理`rag_knowledge_service.py`中不再需要的旧导入。",
+            "status": "pending",
+            "testStrategy": "执行项目范围的静态代码分析，确保没有未解决的导入错误或循环依赖。进行一次完整的项目构建或启动，确保没有运行时导入错误。"
+          },
+          {
+            "id": 8,
+            "title": "执行集成测试和回归测试",
+            "description": "对重构后的整个RAG系统进行全面的集成测试，确保所有功能（包括知识检索、导入、更新、RAG查询等）正常工作。执行回归测试以验证向后兼容性，确保原有API接口行为不变。",
+            "dependencies": [
+              "5.7"
+            ],
+            "details": "运行现有的自动化集成测试套件。手动执行关键业务流程，模拟用户操作，验证RAG查询的准确性、知识库管理的正确性等。特别关注重构前后API接口的输入输出是否一致。",
+            "status": "pending",
+            "testStrategy": "确保所有集成测试用例通过，并且没有引入新的缺陷。记录测试结果，并与重构前进行对比，验证功能和性能无退化。"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "重构 review_service.py",
+        "description": "重构 `review_service.py` (1946行)，将其拆分为更小的、职责明确的模块。",
+        "details": "将`review_service.py`拆分为例如`review_creation_service.py`、`review_approval_service.py`、`review_query_service.py`等。确保每个新模块只处理特定的审核流程或数据操作。使用Django的`apps`或Python包结构来组织这些新模块。",
+        "testStrategy": "编写针对审核流程的单元测试和端到端测试，验证审核创建、审批、查询等功能在重构后依然稳定可靠。",
+        "priority": "high",
+        "dependencies": [
+          5
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "重构 ai_data_import_service.py",
+        "description": "重构 `ai_data_import_service.py` (1928行)，拆分其内部功能为独立模块。",
+        "details": "根据AI数据导入的不同阶段（如数据预处理、模型推理、数据存储、错误处理），将`ai_data_import_service.py`拆分为多个服务模块。例如，`ai_data_preprocessing_service.py`、`ai_model_inference_service.py`等。确保数据导入的完整性和准确性。",
+        "testStrategy": "通过模拟不同类型的数据导入，验证AI数据导入服务的各个环节，确保数据能够正确导入并处理异常情况。",
+        "priority": "high",
+        "dependencies": [
+          6
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "重构 enhanced_vector_search_service.py",
+        "description": "重构 `enhanced_vector_search_service.py` (1551行)，优化向量搜索逻辑。",
+        "details": "将向量搜索服务拆分为例如`vector_indexing_service.py`、`vector_query_service.py`、`vector_embedding_service.py`等。考虑使用Faiss或Annoy等库进行高效向量搜索，并确保与现有系统的集成。优化查询性能和召回率。",
+        "testStrategy": "设计包含不同查询场景的测试用例，验证向量搜索的准确性、性能和稳定性。",
+        "priority": "high",
+        "dependencies": [
+          7
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 9,
+        "title": "重构其他大型Services文件",
+        "description": "重构其他所有超过800行的Services层文件，使其符合文件大小和函数复杂度规范。",
+        "details": "识别并重构所有剩余的、超过800行的Services层文件。对每个文件进行详细分析，根据其内部功能进行模块化拆分。确保每个新文件不超过500行，每个函数不超过50行。保持API接口不变。",
+        "testStrategy": "对每个重构后的服务模块进行单元测试和集成测试，确保功能正常且符合代码规范。",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 10,
+        "title": "重构 ai_matching_admin.py",
+        "description": "重构 `ai_matching_admin.py` (1942行)，优化管理界面的模块化结构。",
+        "details": "将`ai_matching_admin.py`中与AI匹配相关的管理界面逻辑进行拆分，例如根据不同的管理功能（如匹配规则配置、匹配结果查看、匹配日志）拆分为独立的admin文件或模块。利用Django Admin的自定义功能，如`ModelAdmin`的`get_urls`、`changelist_view`等方法，实现更细粒度的控制。",
+        "testStrategy": "在管理后台测试AI匹配相关的所有功能，确保界面显示、数据操作和权限控制正常。",
+        "priority": "medium",
+        "dependencies": [
+          9
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 11,
+        "title": "优化其他Admin层文件",
+        "description": "优化其他Admin层文件，提升管理界面的可维护性和扩展性。",
+        "details": "检查其他Admin层文件，确保其符合模块化和代码规范。对于复杂的管理界面，考虑使用Django Admin的第三方库，如`django-grappelli`或`django-suit`来增强用户体验和模块化能力。确保所有管理功能清晰、易于维护。",
+        "testStrategy": "全面测试所有管理后台功能，确保数据管理、用户权限和界面显示正常。",
+        "priority": "medium",
+        "dependencies": [
+          10
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "验证Models层模块化",
+        "description": "验证Models层模块化是否完善，确保模型定义清晰、无冗余。",
+        "details": "检查Django `models.py`文件，确保模型定义符合最佳实践。验证模型之间的关系（ForeignKey, ManyToManyField）是否正确，并检查是否存在不必要的冗余字段或重复的模型定义。确保每个模型文件职责单一。",
+        "testStrategy": "通过Django ORM操作验证模型的增删改查功能，确保数据一致性和完整性。",
+        "priority": "medium",
+        "dependencies": [
+          11
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 13,
+        "title": "清理Models层冗余代码",
+        "description": "清理Models层中的备份文件和冗余代码，保持代码库整洁。",
+        "details": "删除所有不再使用的备份文件、注释掉的代码块和临时文件。使用代码分析工具识别死代码，并进行清理。确保Models层只包含当前项目所需的模型定义。",
+        "testStrategy": "手动检查Models层文件，确保没有冗余代码和备份文件。运行代码质量工具（如Flake8, Pylint）检查代码规范。",
+        "priority": "medium",
+        "dependencies": [
+          12
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 14,
+        "title": "优化Models层依赖关系",
+        "description": "优化Models层模型间的依赖关系，降低耦合度。",
+        "details": "审查模型之间的依赖关系，考虑是否可以通过抽象基类、信号（signals）或更松散的耦合方式来降低直接依赖。例如，使用GenericForeignKey或ContentTypes框架来处理多态关系，减少硬编码依赖。",
+        "testStrategy": "通过代码审查和依赖图分析，验证模型间依赖关系的优化效果。运行相关功能测试，确保数据操作不受影响。",
+        "priority": "medium",
+        "dependencies": [
+          13
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 15,
+        "title": "验证Views层模块化",
+        "description": "验证Views层模块化的完整性，确保所有视图函数正确导入和使用。",
+        "details": "检查`views.py`文件，确保视图函数按照功能或模块进行组织。验证所有URL路由都正确映射到对应的视图函数。对于大型视图文件，考虑将其拆分为基于类的视图（Class-Based Views）或使用Django REST Framework的`ViewSet`。",
+        "testStrategy": "通过Postman或浏览器访问所有API接口和页面，验证视图函数的正确性。检查日志，确保没有导入错误或视图未找到的异常。",
+        "priority": "low",
+        "dependencies": [
+          14
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 16,
+        "title": "清理Views层冗余代码与导入优化",
+        "description": "确保所有视图函数正确导入和使用，并清理Views层中的冗余代码。",
+        "details": "检查所有视图函数，确保它们从正确的服务层或模型层导入所需的功能。删除不再使用的视图函数或路由。优化导入语句，避免循环导入。确保Views层只负责处理请求和响应，不包含复杂的业务逻辑。",
+        "testStrategy": "运行自动化测试，覆盖所有API端点和页面渲染。手动测试关键业务流程，确保用户界面和后端交互正常。",
+        "priority": "low",
+        "dependencies": [
+          15
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 17,
+        "title": "建立自动化测试流程",
+        "description": "建立自动化测试流程，确保每个重构模块都有充分的测试覆盖。",
+        "details": "使用Django的内置测试框架或`pytest`编写单元测试、集成测试和功能测试。对于Services层，重点测试其核心业务逻辑。对于Admin层和Views层，测试其功能完整性和用户交互。目标是核心功能测试覆盖率达到80%。",
+        "testStrategy": "运行测试覆盖率工具（如`coverage.py`），生成测试报告，并确保达到预设的覆盖率目标。",
+        "priority": "high",
+        "dependencies": [
+          16
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 18,
+        "title": "进行全面代码审查",
+        "description": "对重构后的代码进行全面的代码审查，确保符合代码规范和重构原则。",
+        "details": "组织团队进行代码审查，重点关注文件大小、函数复杂度、模块职责、命名规范以及向后兼容性。使用静态代码分析工具（如Pylint, Flake8）辅助审查，确保代码质量。",
+        "testStrategy": "代码审查报告应记录发现的问题和改进建议，并确保所有问题都得到解决。",
+        "priority": "high",
+        "dependencies": [
+          17
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 19,
+        "title": "更新技术文档",
+        "description": "更新相关技术文档，包括系统架构、API接口和开发指南。",
+        "details": "根据重构后的代码结构，更新系统架构图和模块说明。更新API接口文档（如使用Swagger/OpenAPI），确保其与实际接口一致。编写新的开发指南，说明模块化开发规范和最佳实践。",
+        "testStrategy": "文档应清晰、准确、易于理解，并经过团队评审。新成员应能根据文档快速上手开发。",
+        "priority": "medium",
+        "dependencies": [
+          18
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 20,
+        "title": "最终全面回归测试",
+        "description": "进行最终的全面回归测试，确保所有功能正常工作且性能稳定。",
+        "details": "在接近生产环境的测试环境中，执行所有功能测试、性能测试和安全测试。验证重构后系统性能没有下降，响应时间、吞吐量等指标符合预期。确保所有现有功能完整性。",
+        "testStrategy": "测试报告应详细记录测试结果，包括通过率、性能指标和发现的缺陷。所有关键功能必须通过测试。",
+        "priority": "high",
+        "dependencies": [
+          19
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 21,
+        "title": "准备快速回滚方案",
+        "description": "准备快速回滚方案，以应对上线后可能出现的问题。",
+        "details": "制定详细的回滚计划，包括回滚步骤、回滚所需时间以及回滚后的验证方法。确保可以快速切换回重构前的稳定版本。这可能涉及数据库回滚和代码版本切换。",
+        "testStrategy": "在测试环境中模拟回滚操作，验证回滚方案的有效性和速度。",
+        "priority": "high",
+        "dependencies": [
+          20
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 22,
+        "title": "部署到生产环境并上线验证",
+        "description": "部署重构后的代码到生产环境，并进行上线验证。",
+        "details": "遵循既定的部署流程，将重构后的代码部署到生产环境。在部署过程中，密切监控系统日志和性能指标。部署完成后，进行上线验证，确保所有核心功能正常运行。",
+        "testStrategy": "上线后，通过灰度发布或A/B测试逐步验证新版本稳定性。持续监控系统性能和用户反馈。",
+        "priority": "high",
+        "dependencies": [
+          21
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 23,
+        "title": "持续监控与优化",
+        "description": "持续监控系统性能和稳定性，收集用户反馈，并进行必要的优化。",
+        "details": "使用APM工具（如Prometheus, Grafana, Sentry）持续监控系统性能、错误率和资源使用情况。收集用户反馈，及时发现并解决潜在问题。根据监控数据和反馈，进行小范围的优化和迭代。",
+        "testStrategy": "定期生成监控报告，分析系统运行状况。用户反馈应有明确的收集和处理流程。",
+        "priority": "medium",
+        "dependencies": [
+          22
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 24,
+        "title": "定期代码维护",
+        "description": "定期进行代码维护，包括依赖更新、安全漏洞修复和性能调优。",
+        "details": "建立定期代码维护机制，包括更新Django及其他第三方库到最新稳定版本，修复已知的安全漏洞。根据性能监控数据，对瓶颈进行优化，例如数据库查询优化、缓存策略调整等。",
+        "testStrategy": "维护计划应包含明确的周期和内容。每次维护后，进行回归测试，确保系统稳定性。",
+        "priority": "low",
+        "dependencies": [
+          23
+        ],
+        "status": "pending",
+        "subtasks": []
+      },
+      {
+        "id": 25,
+        "title": "总结重构经验与形成最佳实践",
+        "description": "总结重构经验，形成最佳实践文档，为未来项目提供指导。",
+        "details": "整理本次重构项目的经验教训，包括成功的实践、遇到的挑战及解决方案。形成内部最佳实践文档，分享给团队成员，提升团队整体的工程能力。例如，如何进行大规模代码重构、模块化设计原则等。",
+        "testStrategy": "最佳实践文档应包含可操作的指导，并定期更新和分享。",
+        "priority": "low",
+        "dependencies": [
+          24
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2025-08-08T03:15:36.652Z",
+      "updated": "2025-08-08T04:18:26.406Z",
+      "description": "Tasks for refactor-structure context"
+    }
   }
 }
