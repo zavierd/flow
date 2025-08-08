@@ -1757,63 +1757,82 @@ class AIDataImportService:
 
     def _generate_spu_code_by_features(self, series: str, cabinet_type: str, description: str) -> str:
         """
-        基于产品核心特征生成SPU编码，确保相同类型产品使用同一个SPU
+        🔧 修复：基于系列生成SPU编码，格式：{系列}-{类型}
 
         Args:
-            series: 产品系列，如 'T'
+            series: 产品系列，如 'T'、'塔洛斯'、'NOVO'
             cabinet_type: 柜体类型，如 '高柜'
             description: 产品描述，用于提取特殊功能
 
         Returns:
-            规范化的SPU编码，如 'T_TALL_CABINET_LED'
+            规范化的SPU编码，如 'TALOS-TALL'、'NOVO-BASE'
         """
-        import re
+        try:
+            # 🔧 修复：使用统一的编码逻辑
+            # 系列名称映射（中文转英文简码）
+            series_mapping = {
+                '塔洛斯': 'TALOS',
+                'NOVO': 'NOVO',
+                'CLASSIC': 'CLASSIC',
+                'MODERN': 'MODERN',
+                '经典': 'CLASSIC',
+                '现代': 'MODERN',
+                'T': 'TALOS',  # T系列映射到塔洛斯
+                'N': 'NOVO'    # N系列映射到NOVO
+            }
 
-        # 标准化描述
-        normalized_description = re.sub(r'\s+', ' ', description.strip())
-        description_lower = normalized_description.lower()
+            # 类型代码映射（扩展描述）
+            type_mapping = {
+                'H': 'TALL',      # 高柜
+                'B': 'BASE',      # 地柜
+                'W': 'WALL',      # 吊柜
+                'U': 'BASE',      # 底柜（U也是底柜）
+                'T': 'TABLE',     # 台面
+                'D': 'DRAWER',    # 抽屉
+                'HF': 'TALL-FRIDGE'  # 内置冰箱高柜
+            }
 
-        # 确定柜体类型英文
-        cabinet_type_en = ""
-        if '墙柜' in cabinet_type or 'wall' in description_lower:
-            cabinet_type_en = "WALL_CABINET"
-        elif '底柜' in cabinet_type or 'base' in description_lower:
-            cabinet_type_en = "BASE_CABINET"
-        elif '高柜' in cabinet_type or 'tall' in description_lower:
-            cabinet_type_en = "TALL_CABINET"
-        else:
-            cabinet_type_en = "CABINET"
+            # 从描述中提取类型代码
+            import re
+            description_lower = description.lower()
 
-        # 确定门的数量（如果有的话）
-        door_info = ""
-        if '单门' in description or 'single' in description_lower:
-            door_info = "SINGLE"
-        elif '双门' in description or 'double' in description_lower or '2_door' in description_lower:
-            door_info = "DOUBLE"
-        elif '三门' in description or 'triple' in description_lower:
-            door_info = "TRIPLE"
-        elif '四门' in description or 'quad' in description_lower:
-            door_info = "QUAD"
+            # 确定类型代码
+            type_code = ''
+            if '高柜' in description or 'tall' in description_lower:
+                type_code = 'H'
+            elif '底柜' in description or 'base' in description_lower:
+                type_code = 'U'
+            elif '墙柜' in description or '吊柜' in description or 'wall' in description_lower:
+                type_code = 'W'
+            elif '内置冰箱' in description or 'fridge' in description_lower:
+                type_code = 'HF'
+            else:
+                # 从cabinet_type推断
+                if '高柜' in cabinet_type:
+                    type_code = 'H'
+                elif '底柜' in cabinet_type:
+                    type_code = 'U'
+                elif '墙柜' in cabinet_type or '吊柜' in cabinet_type:
+                    type_code = 'W'
+                else:
+                    type_code = 'H'  # 默认高柜
 
-        # 确定特殊功能
-        features = []
-        if 'LED' in description.upper() or '灯' in description:
-            features.append("LED")
-        if '自弹' in description or 'soft' in description_lower:
-            features.append("SOFT")
-        if '镜子' in description or 'mirror' in description_lower:
-            features.append("MIRROR")
-        if '冰箱' in description or 'fridge' in description_lower or 'built' in description_lower:
-            features.append("BUILTIN")
+            # 生成系列编码
+            series_code = series_mapping.get(series, series.upper() if series else 'UNKNOWN')
+            type_desc = type_mapping.get(type_code, type_code if type_code else 'UNKNOWN')
 
-        # 组合编码
-        code_parts = [series.upper(), cabinet_type_en]
-        if door_info:
-            code_parts.append(door_info)
-        if features:
-            code_parts.extend(sorted(features))  # 排序确保一致性
+            # SPU编码格式：{系列}-{类型}
+            spu_code = f"{series_code}-{type_desc}"
 
-        return "_".join(code_parts)
+            logger.info(f"🏷️ 生成SPU编码: {spu_code} (系列: {series}, 类型: {type_code})")
+            return spu_code
+
+        except Exception as e:
+            logger.warning(f"SPU编码生成失败: {e}")
+            # 降级方案：使用原有逻辑
+            return f"{series.upper()}_CABINET"
+
+
 
     def _extract_chinese_name(self, description: str) -> str:
         """

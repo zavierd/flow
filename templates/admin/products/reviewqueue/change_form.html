@@ -273,6 +273,20 @@
                 <span class="el-tag el-tag--primary" style="margin-left: 12px;">
                     {{ original.get_queue_status_display }}
                 </span>
+                <!-- 🔧 新增：数据类型标签 -->
+                {% if original.data_type == 'master' %}
+                <span class="el-tag el-tag--warning" style="margin-left: 8px;">
+                    <i class="fas fa-crown"></i> 主数据
+                </span>
+                {% elif original.data_type == 'child' %}
+                <span class="el-tag el-tag--info" style="margin-left: 8px;">
+                    <i class="fas fa-link"></i> 子数据
+                </span>
+                {% else %}
+                <span class="el-tag el-tag--default" style="margin-left: 8px;">
+                    <i class="fas fa-circle"></i> 独立数据
+                </span>
+                {% endif %}
             </h2>
             <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="el-tag el-tag--info">
@@ -288,6 +302,42 @@
             </div>
         </div>
     </div>
+
+    <!-- 🔧 新增：主子关系详细信息 -->
+    {% if original.data_type == 'master' %}
+    <div class="el-card__body" style="padding-top: 0;">
+        <div class="master-data-info" style="background: #f0f9ff; padding: 12px; border-radius: 4px; border-left: 4px solid #409EFF;">
+            <h4 style="margin: 0 0 8px 0; color: #409EFF;">
+                <i class="fas fa-crown"></i> 主数据审核说明
+            </h4>
+            <p style="margin: 0; color: #606266;">
+                您正在审核<strong>主数据</strong>，审核结果将自动应用到所有相似的子数据产品。
+                {% if original.child_reviews.count > 0 %}
+                当前有 <strong>{{ original.child_reviews.count }}</strong> 个相似产品将继承您的审核决定。
+                {% else %}
+                当前没有关联的子数据。
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    {% elif original.data_type == 'child' %}
+    <div class="el-card__body" style="padding-top: 0;">
+        <div class="child-data-info" style="background: #fff7e6; padding: 12px; border-radius: 4px; border-left: 4px solid #E6A23C;">
+            <h4 style="margin: 0 0 8px 0; color: #E6A23C;">
+                <i class="fas fa-link"></i> 子数据说明
+            </h4>
+            <p style="margin: 0; color: #606266;">
+                此产品是<strong>子数据</strong>，已自动继承主数据的审核结果。
+                {% if original.master_review %}
+                主数据: <strong>{{ original.master_review.ai_summary.product_code|default:"N/A" }}</strong>
+                {% if original.similarity_score %}
+                (相似度: {{ original.similarity_score|floatformat:1 }}%)
+                {% endif %}
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    {% endif %}
 </div>
 
 <!-- 🔧 AI数据纠正界面 -->
@@ -297,9 +347,6 @@
 
 <!-- 🔄 批处理管理 -->
 {% include "admin/products/reviewqueue/includes/batch_processing.html" %}
-
-<!-- 📋 相似产品选择 -->
-{% include "admin/products/reviewqueue/includes/similar_products_selection.html" %}
 
 <!-- 🧠 RAG学习反馈 -->
 {% include "admin/products/reviewqueue/includes/rag_learning_feedback.html" %}

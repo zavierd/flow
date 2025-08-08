@@ -142,12 +142,42 @@ def review_detail(request, review_id):
             messages.error(request, '无权限查看此审核任务')
             return redirect('products:review:queue_list')
 
-        # 简化的上下文，先不获取AI历史
+        # 🔧 为主数据提供增强的上下文数据
+        ai_analysis = review.row_data.ai_analysis or {}
+
+        # 如果是主数据且AI分析结果为空，提供基础的数据展示
+        if review.data_type == 'master' and not ai_analysis.get('ai_analysis_result'):
+            # 从原始数据构建基础的AI分析展示
+            raw_data = review.row_data.raw_data
+            ai_analysis['ai_analysis_result'] = {
+                '_ai_analysis_result': {
+                    '产品编码': raw_data.get('code', ''),
+                    '产品描述': raw_data.get('Description', ''),
+                    '备注': raw_data.get('Remarks', ''),
+                    '价格等级II': raw_data.get('Ⅱ', ''),
+                    '价格等级III': raw_data.get('Ⅲ', ''),
+                    '价格等级IV': raw_data.get('Ⅳ', ''),
+                    '价格等级V': raw_data.get('Ⅴ', ''),
+                },
+                '_ai_analyzed': False,
+                '_ai_confidence': 0.0,
+                '_original_raw_data': raw_data
+            }
+
+            # 如果是主数据，添加子数据信息
+            child_count = review.child_reviews.filter(is_active=True).count()
+            if child_count > 0:
+                ai_analysis['master_data_info'] = {
+                    'child_count': child_count,
+                    'is_master': True,
+                    'similarity_group_id': review.similarity_group_id
+                }
+
         context = {
             'review': review,
             'row_data': review.row_data,
             'raw_data': review.row_data.raw_data,
-            'ai_analysis': review.row_data.ai_analysis or {},
+            'ai_analysis': ai_analysis,
             'ai_summary': review.ai_summary,
             'page_title': f'审核第{review.row_data.row_number}行数据'
         }

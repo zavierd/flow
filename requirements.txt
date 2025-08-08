@@ -42,6 +42,10 @@ django-mptt==0.17.0
 pandas==2.2.3
 openpyxl==3.1.5
 
+# 机器学习库 (用于TF-IDF相似度计算)
+scikit-learn==1.7.1
+numpy==2.2.6
+
 # 系统监控 (最新稳定版)
 psutil==6.1.1
 

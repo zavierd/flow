@@ -1,6 +1,5 @@
 ---
-type: "always_apply"
-priority: "critical"
+type: "manual"
 ---
 
 # 开发工作流程标准规范

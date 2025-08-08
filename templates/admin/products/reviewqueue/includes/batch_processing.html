@@ -72,14 +72,8 @@
             <h4>
                 <i class="fas fa-clone"></i>
                 相似产品列表
-                <span class="similarity-threshold">
-                    相似度阈值:
-                    <input type="range" id="similarity-threshold" min="50" max="100" value="80"
-                           onchange="updateSimilarityThreshold(this.value)" style="width: 100px; margin: 0 8px;">
-                    <strong id="threshold-display">80%</strong>
-                    <button class="el-button el-button--text" onclick="adjustSimilarityThreshold()">
-                        <i class="fas fa-sliders-h"></i>
-                    </button>
+                <span id="similar-count" class="similar-count-display">
+                    <i class="fas fa-clone"></i> 影响 <strong>0</strong> 个相似产品
                 </span>
             </h4>
             
@@ -96,10 +90,10 @@
                     <div class="header-cell">操作</div>
                 </div>
                 
-                <div class="table-body" id="similar-products-list">
+                <div class="table-body" id="similar-products-list" style="max-height: 300px; overflow-y: auto;">
                     <!-- 相似产品数据将通过JavaScript动态加载 -->
-                    <div class="loading-placeholder" style="text-align: center; padding: 40px; color: #909399;">
-                        <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px;"></i>
+                    <div class="loading-placeholder" style="text-align: center; padding: 20px; color: #909399;">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 18px; margin-bottom: 8px;"></i>
                         <div>正在加载相似产品...</div>
                     </div>
                 </div>
@@ -116,13 +110,17 @@
                 <div class="config-group">
                     <label>相似度阈值</label>
                     <div class="threshold-slider">
-                        <input type="range" 
-                               id="similarity-threshold" 
-                               min="70" 
-                               max="100" 
-                               value="80" 
-                               onchange="updateSimilarityThreshold(this.value)">
-                        <span class="threshold-value" id="threshold-display">80%</span>
+                        <input type="range"
+                               id="batch-similarity-threshold"
+                               min="0"
+                               max="100"
+                               value="80"
+                               step="10"
+                               onchange="updateBatchSimilarityThreshold(this.value)">
+                        <span class="threshold-value" id="batch-threshold-display">80%</span>
+                    </div>
+                    <div class="threshold-help">
+                        <small>调整阈值后将重新加载相似产品列表</small>
                     </div>
                 </div>
                 
@@ -218,3 +216,174 @@
         </div>
     </div>
 </div>
+
+<style>
+/* 相似度阈值控制样式 */
+.threshold-slider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.threshold-slider input[type="range"] {
+    flex: 1;
+    min-width: 150px;
+}
+
+.threshold-value {
+    font-weight: bold;
+    color: #409EFF;
+    min-width: 40px;
+    text-align: center;
+}
+
+.threshold-help {
+    margin-top: 5px;
+}
+
+.threshold-help small {
+    color: #909399;
+    font-style: italic;
+}
+
+/* 相似产品计数显示 */
+.similar-count-display {
+    color: #67C23A;
+    font-weight: bold;
+    margin-left: 10px;
+}
+
+.similar-count-display i {
+    margin-right: 5px;
+}
+
+/* 表格行隐藏动画 */
+.table-row {
+    transition: opacity 0.3s ease, height 0.3s ease;
+}
+
+.table-row[style*="display: none"] {
+    opacity: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* 阈值调整提示 */
+.threshold-adjustment-tip {
+    background: #E1F3D8;
+    border: 1px solid #67C23A;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #529B2E;
+}
+
+/* 相似产品表格优化 */
+.similar-products-table {
+    border: 1px solid #EBEEF5;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.table-header {
+    background: #F5F7FA;
+    display: grid;
+    grid-template-columns: 50px 1fr 2fr 80px 100px 80px;
+    gap: 1px;
+    padding: 8px 0;
+    font-weight: bold;
+    font-size: 12px;
+    color: #606266;
+}
+
+.table-body {
+    background: #fff;
+}
+
+.table-row {
+    display: grid;
+    grid-template-columns: 50px 1fr 2fr 80px 100px 80px;
+    gap: 1px;
+    padding: 6px 0;
+    border-bottom: 1px solid #EBEEF5;
+    font-size: 12px;
+    align-items: center;
+}
+
+.table-row:last-child {
+    border-bottom: none;
+}
+
+.table-row:hover {
+    background: #F5F7FA;
+}
+
+.header-cell, .table-cell {
+    padding: 4px 8px;
+    text-align: left;
+}
+
+.checkbox-cell {
+    text-align: center;
+}
+
+.similarity-cell {
+    text-align: center;
+    font-weight: bold;
+}
+
+.similarity-high {
+    color: #67C23A;
+}
+
+.similarity-medium {
+    color: #E6A23C;
+}
+
+.similarity-low {
+    color: #F56C6C;
+}
+
+/* 紧凑的批处理配置 */
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.config-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.config-group label {
+    font-size: 12px;
+    font-weight: bold;
+    color: #606266;
+}
+
+.el-select {
+    padding: 4px 8px;
+    border: 1px solid #DCDFE6;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.notification-options {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    cursor: pointer;
+}
+</style>

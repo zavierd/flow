@@ -150,7 +150,10 @@ class AIProductAnalyzer:
 
         elif force_ai_analysis or dimension_check_result['requires_ai_analysis']:
             # 需要AI分析的情况 - 强制使用AI，不降级到备用解析器
-            logger.info(f"尺寸不完整，强制使用AI分析: {code}")
+            if force_ai_analysis:
+                logger.info(f"强制AI分析（主数据或特殊要求）: {code}")
+            else:
+                logger.info(f"尺寸不完整，强制使用AI分析: {code}")
 
             # 检查AI服务健康状态，如果不可用则尝试强制恢复
             if not is_ai_service_available('deepseek'):

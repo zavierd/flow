@@ -238,9 +238,13 @@ class DataTransformer:
                     if possible_name in row:
                         logger.warning(f"✅ 找到字段映射: {possible_name} -> {standard_field}")
                         if standard_field == 'description':
-                            normalized_row['Description'] = row[possible_name]
+                            # 🔧 修复：映射为中文字段名，供相似性分析使用
+                            normalized_row['产品描述'] = row[possible_name]
+                            normalized_row['Description'] = row[possible_name]  # 保持兼容性
                         elif standard_field == 'code':
-                            normalized_row['code'] = row[possible_name]
+                            # 🔧 修复：映射为中文字段名，供相似性分析使用
+                            normalized_row['产品编码'] = row[possible_name]
+                            normalized_row['code'] = row[possible_name]  # 保持兼容性
                         elif standard_field.startswith('price_'):
                             # 价格等级字段
                             level = standard_field.split('_')[1]

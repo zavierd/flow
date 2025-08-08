@@ -76,7 +76,7 @@ class TaskFilter(SimpleListFilter):
 @admin.register(AsyncImportTask)
 class AsyncImportTaskAdmin(BaseModelAdmin, BulkActionMixin):
     """异步导入任务管理"""
-    
+
     list_display = [
         'name', 'import_type', 'status_badge', 'get_progress_info',
         'created_by', 'created_at', 'get_action_buttons'
@@ -357,10 +357,10 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
     change_form_template = 'admin/products/reviewqueue/change_form.html'
 
     list_display = [
-        'get_product_code', 'get_product_name', 'get_batch_info', 'get_ai_confidence',
-        'status_display', 'assigned_to', 'created_at', 'review_actions'
+        'get_product_code', 'get_product_name', 'get_data_type_display', 'get_master_child_info',
+        'get_batch_info', 'get_ai_confidence', 'status_display', 'assigned_to', 'created_at', 'review_actions'
     ]
-    list_filter = ['priority', 'queue_status', 'assigned_to', 'created_at', TaskFilter]
+    list_filter = ['priority', 'queue_status', 'data_type', 'assigned_to', 'created_at', TaskFilter]
     search_fields = ['row_data__raw_data', 'assigned_to__username', 'row_data__task__name']
     readonly_fields = [
         'row_data', 'created_at', 'updated_at', 'assigned_at',
@@ -466,6 +466,21 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
                             else:
                                 logger.debug(f"ai_analysis_result 中没有找到 _ai_analysis_result 字段")
                                 logger.debug(f"ai_analysis_result 的键: {list(ai_analysis_result.keys()) if isinstance(ai_analysis_result, dict) else 'Not a dict'}")
+
+                                # 🔧 修复：当AI分析结果为空时，从原始数据生成基础展示
+                                if '_original_raw_data' in ai_analysis_result:
+                                    raw_data = ai_analysis_result['_original_raw_data']
+                                    ai_processed_data = {
+                                        '产品编码': raw_data.get('code', ''),
+                                        '产品描述': raw_data.get('Description', ''),
+                                        '备注': raw_data.get('Remarks', ''),
+                                        '价格等级II': raw_data.get('Ⅱ', ''),
+                                        '价格等级III': raw_data.get('Ⅲ', ''),
+                                        '价格等级IV': raw_data.get('Ⅳ', ''),
+                                        '价格等级V': raw_data.get('Ⅴ', ''),
+                                        '分析状态': '待AI分析' if not ai_analysis_result.get('_ai_analyzed', False) else 'AI已分析'
+                                    }
+                                    logger.debug(f"从原始数据生成基础展示: {ai_processed_data}")
                         else:
                             logger.debug(f"ai_analysis 中没有找到 ai_analysis_result 字段")
                             logger.debug(f"ai_analysis 的键: {list(ai_analysis.keys()) if isinstance(ai_analysis, dict) else 'Not a dict'}")
@@ -928,6 +943,76 @@ class ReviewQueueAdmin(BaseModelAdmin, BulkActionMixin):
             )
 
     get_batch_info.short_description = '批次信息'
+
+    def get_data_type_display(self, obj):
+        """显示数据类型 - 主数据/子数据/独立数据"""
+        data_type_colors = {
+            'master': '#409EFF',     # Element-UI primary color
+            'child': '#E6A23C',      # Element-UI warning color
+            'standalone': '#909399'  # Element-UI info color
+        }
+
+        data_type_icons = {
+            'master': 'fas fa-crown',
+            'child': 'fas fa-link',
+            'standalone': 'fas fa-circle'
+        }
+
+        color = data_type_colors.get(obj.data_type, '#909399')
+        icon = data_type_icons.get(obj.data_type, 'fas fa-circle')
+
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">'
+            '<i class="{}"></i> {}</span>',
+            color, icon, obj.get_data_type_display()
+        )
+    get_data_type_display.short_description = '数据类型'
+
+    def get_master_child_info(self, obj):
+        """显示主子关系信息"""
+        if obj.data_type == 'master':
+            # 主数据：显示子数据数量
+            child_count = obj.child_reviews.filter(is_active=True).count()
+            if child_count > 0:
+                return format_html(
+                    '<span style="color: #409EFF; font-weight: bold;">'
+                    '<i class="fas fa-users"></i> {} 个子数据</span>',
+                    child_count
+                )
+            else:
+                return format_html(
+                    '<span style="color: #67C23A;">'
+                    '<i class="fas fa-check"></i> 无子数据</span>'
+                )
+        elif obj.data_type == 'child':
+            # 子数据：显示主数据信息
+            if obj.master_review:
+                master_code = obj.master_review.ai_summary.get('product_code', 'N/A')
+                # 🔧 修复：安全处理相似度数值，避免格式化错误
+                try:
+                    similarity = float(obj.similarity_score or 0)
+                    similarity_text = f"{similarity * 100:.1f}"
+                except (ValueError, TypeError):
+                    similarity_text = "0.0"
+
+                return format_html(
+                    '<span style="color: #E6A23C;">'
+                    '<i class="fas fa-arrow-up"></i> 主数据: {}</span><br>'
+                    '<small style="color: #909399;">相似度: {}%</small>',
+                    master_code, similarity_text
+                )
+            else:
+                return format_html(
+                    '<span style="color: #F56C6C;">'
+                    '<i class="fas fa-exclamation-triangle"></i> 主数据缺失</span>'
+                )
+        else:
+            # 独立数据
+            return format_html(
+                '<span style="color: #909399;">'
+                '<i class="fas fa-minus"></i> 独立审核</span>'
+            )
+    get_master_child_info.short_description = '主子关系'
 
     def get_ai_confidence(self, obj):
         """AI 置信度显示"""

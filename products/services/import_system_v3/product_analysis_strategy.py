@@ -39,62 +39,63 @@ class ProductAnalysisStrategy:
         self.ai_analyzer = ai_analyzer
         self.brand_analyzer = brand_analyzer
     
-    def analyze_representative_product(self, item: Dict[str, Any], pattern_matcher, enhanced_extractor) -> Dict[str, Any]:
+    def analyze_master_product(self, item: Dict[str, Any], pattern_matcher, enhanced_extractor) -> Dict[str, Any]:
         """
-        分析代表性产品，决定整组的处理策略
-        
+        🔧 分析主数据产品 - 修复：正确的分析顺序
+
+        正确顺序：
+        1. 先使用AI分析一行数据 - 获取完整的产品信息
+        2. 然后再解析code - 基于AI分析的结果进行编码解析
+        3. 尺寸是否完整不作为是否进行AI分析的判断条件
+
         Args:
-            item: 代表性产品数据
+            item: 主数据产品数据
             pattern_matcher: 模式匹配器
             enhanced_extractor: 尺寸提取器
-            
+
         Returns:
             分析结果，包含处理策略
         """
-        product_code = item.get('产品编码', '')
-        product_desc = item.get('产品描述', '')
-        
+        product_code = item.get('code', item.get('产品编码', ''))
+        product_desc = item.get('Description', item.get('产品描述', ''))
+
         logger.info(f"🎯 分析代表性产品: {product_code}")
-        
-        # 第一步：模式匹配检查
+
+        # 第一步：模式匹配检查（快速路径）
         pattern_result = self.perform_pattern_matching(
             product_code, product_desc, item, pattern_matcher
         )
-        
+
         if pattern_result['use_pattern_result']:
             # 高置信度模式匹配成功
+            logger.info(f"✅ 模式匹配成功: {product_code}")
             return {
                 'analysis_path': 'pattern_matched',
                 'result': pattern_result['result'],
                 'pattern_info': pattern_result.get('pattern_info', {}),
                 'can_apply_to_similar': True
             }
-        
-        # 第二步：尺寸完整性检查
+
+        # 🔧 修复：第二步直接进行AI分析（主数据必须AI分析）
+        logger.info(f"🤖 主数据强制AI分析: {product_code} (原因: 主数据需要最高质量分析)")
+
+        # 进行尺寸检查，但不作为是否AI分析的判断条件，仅作为上下文信息
         dimension_check = self.perform_dimension_completeness_check(
             product_code, product_desc, item, enhanced_extractor
         )
-        
-        # 第三步：根据尺寸检查结果决定策略
-        if dimension_check['requires_ai_analysis']:
-            # 需要AI分析
-            ai_result = self.perform_forced_ai_analysis(
-                item, dimension_check, force_no_fallback=True
-            )
-            return {
-                'analysis_path': 'ai_analyzed',
-                'result': ai_result,
-                'dimension_check': dimension_check,
-                'can_apply_to_similar': False  # AI分析结果不直接应用到其他产品
-            }
-        else:
-            # 常规处理
-            regular_result = self.perform_regular_analysis(item)
-            return {
-                'analysis_path': 'regular_analysis',
-                'result': regular_result,
-                'can_apply_to_similar': True
-            }
+
+        # 强制AI分析，获取完整的产品信息
+        ai_result = self.perform_forced_ai_analysis(
+            item, dimension_check, force_no_fallback=True, is_master_data=True
+        )
+
+        return {
+            'analysis_path': 'ai_analyzed',
+            'result': ai_result,
+            'dimension_check': dimension_check,
+            'can_apply_to_similar': True,
+            'master_data_analysis': True
+        }
     
     def perform_pattern_matching(self, product_code: str, product_desc: str,
                                 item: Dict[str, Any], pattern_matcher) -> Dict[str, Any]:
@@ -309,36 +310,47 @@ class ProductAnalysisStrategy:
             }
     
     def perform_forced_ai_analysis(self, item: Dict[str, Any], dimension_check: Dict[str, Any],
-                                 force_no_fallback: bool = True) -> Dict[str, Any]:
+                                 force_no_fallback: bool = True, is_master_data: bool = False) -> Dict[str, Any]:
         """
         执行强制AI分析（禁用备用解析器）
-        
+
         Args:
             item: 产品数据项
             dimension_check: 尺寸检查结果
             force_no_fallback: 是否强制禁用备用解析器
-            
+            is_master_data: 是否为主数据分析
+
         Returns:
             AI分析结果
         """
         try:
             product_code = item.get('code', item.get('产品编码', 'N/A'))
-            logger.info(f"🤖 强制触发AI分析: {product_code} (原因: {dimension_check.get('reason', '尺寸不完整')})")
+
+            # 根据是否为主数据调整分析原因
+            if is_master_data:
+                analysis_reason = "主数据需要最高质量AI分析"
+                logger.info(f"🤖 主数据强制AI分析: {product_code} (原因: {analysis_reason})")
+            else:
+                analysis_reason = dimension_check.get('reason', '尺寸不完整')
+                logger.info(f"🤖 强制触发AI分析: {product_code} (原因: {analysis_reason})")
             
             # 准备AI分析的上下文信息
             analysis_context = {
                 'dimension_check': dimension_check,
                 'force_no_fallback': force_no_fallback,
-                'analysis_reason': dimension_check.get('reason', '尺寸不完整'),
-                'brand_code': self.brand_code
+                'analysis_reason': analysis_reason,
+                'brand_code': self.brand_code,
+                'is_master_data': is_master_data
             }
             
             # 调用AI分析器进行单个产品分析
             if not self.ai_analyzer:
                 raise ValueError("AI分析器未初始化")
-            
+
+            # 🔧 修复：对于主数据，强制使用AI分析，不使用备用解析器
             ai_result = self.ai_analyzer.analyze_single_product(
                 item,
+                force_ai_analysis=is_master_data,  # 主数据强制AI分析
                 context=analysis_context,
                 disable_fallback=force_no_fallback
             )
@@ -393,32 +405,38 @@ class ProductAnalysisStrategy:
     def perform_regular_analysis(self, item: Dict[str, Any]) -> Dict[str, Any]:
         """
         执行常规分析（尺寸完整时的处理）
-        
+
         Args:
             item: 产品数据项
-            
+
         Returns:
             常规分析结果
         """
         try:
             product_code = item.get('code', item.get('产品编码', 'N/A'))
             logger.debug(f"执行常规分析: {product_code}")
-            
+
             result = item.copy()
-            
+
+            # 🔧 修复：确保常规分析也进入审核队列，因为需要人工确认
             # 使用品牌分析器进行基础解析
             if self.brand_analyzer:
-                brand_analysis = self.brand_analyzer.analyze_product_code(product_code)
-                if brand_analysis:
-                    result.update(brand_analysis)
-            
+                try:
+                    brand_analysis = self.brand_analyzer.analyze_product_code(product_code)
+                    if brand_analysis:
+                        result.update(brand_analysis)
+                except Exception as e:
+                    logger.warning(f"品牌分析器调用失败: {product_code}, 错误: {e}")
+
             # 标记分析路径
             result.update({
                 '_analysis_path': 'regular_analysis',
-                '_requires_review': False,  # 常规分析不需要进入审核队列
-                '_dimension_complete': True
+                '_requires_review': True,  # 🔧 修复：常规分析也需要进入审核队列
+                '_review_reason': '常规分析结果需要人工确认',
+                '_dimension_complete': True,
+                '_ai_confidence': 0.5  # 常规分析的默认置信度
             })
-            
+
             logger.debug(f"✅ 常规分析完成: {product_code}")
             return result
             
@@ -429,7 +447,9 @@ class ProductAnalysisStrategy:
                 '_error': True,
                 '_error_message': f"常规分析失败: {str(e)}",
                 '_analysis_path': 'regular_analysis_error',
-                '_requires_review': True  # 出错时需要人工审核
+                '_requires_review': True,  # 出错时需要人工审核
+                '_review_reason': f'常规分析失败，需要人工处理: {str(e)}',
+                '_ai_confidence': 0.0  # 错误时置信度为0
             })
             return error_result
     

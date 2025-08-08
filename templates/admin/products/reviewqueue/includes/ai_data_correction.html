@@ -279,8 +279,8 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     try {
-        // 从调试信息中手动提取AI数据
-        const aiData = {
+        // 从调试信息中手动提取AI数据 - 修复对象序列化问题
+        const rawAiData = {
             '产品描述': '{{ ai_processed_data.产品描述|default:"" }}',
             '产品编码': '{{ ai_processed_data.产品编码|default:"" }}',
             '系列': '{{ ai_processed_data.系列|default:"" }}',
@@ -292,6 +292,17 @@ document.addEventListener('DOMContentLoaded', function() {
             '高度': '{{ ai_processed_data.高度|default:"0" }}',
             '深度': '{{ ai_processed_data.深度|default:"0" }}'
         };
+
+        // 🔧 修复：确保所有值都是字符串，处理[object Object]问题
+        const aiData = {};
+        Object.entries(rawAiData).forEach(([key, value]) => {
+            if (value === '[object Object]' || value === 'undefined' || value === 'null') {
+                aiData[key] = '';  // 将无效值转换为空字符串
+                console.warn(`⚠️ 检测到无效值: ${key} = ${value}, 已转换为空字符串`);
+            } else {
+                aiData[key] = String(value || '');  // 确保是字符串
+            }
+        });
 
         console.log('手动构建的AI数据:', aiData);
 
@@ -337,17 +348,26 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('door-direction').value = doorDirection;
         }
 
-        // 设置data-ai-value属性
-        document.getElementById('product-name').setAttribute('data-ai-value', productName !== '-' ? productName : '');
-        document.getElementById('product-code').setAttribute('data-ai-value', productCode !== '-' ? productCode : '');
-        document.getElementById('product-series').setAttribute('data-ai-value', productSeries !== '-' ? productSeries : '');
-        document.getElementById('type-code').setAttribute('data-ai-value', typeCode !== '-' ? typeCode : '');
-        document.getElementById('door-direction').setAttribute('data-ai-value', doorDirection !== '-' ? doorDirection : '');
-        document.getElementById('config-code').setAttribute('data-ai-value', configCode !== '-' ? configCode : '');
-        document.getElementById('remarks').setAttribute('data-ai-value', remarks !== '-' ? remarks : '');
-        document.getElementById('product-width').setAttribute('data-ai-value', width !== '-' ? width : '');
-        document.getElementById('product-height').setAttribute('data-ai-value', height !== '-' ? height : '');
-        document.getElementById('product-depth').setAttribute('data-ai-value', depth !== '-' ? depth : '');
+        // 设置data-ai-value属性 - 确保所有值都是字符串
+        function safeSetAttribute(elementId, value) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                const stringValue = String(value !== '-' ? value : '');
+                element.setAttribute('data-ai-value', stringValue);
+                console.log(`设置 ${elementId} data-ai-value: "${stringValue}"`);
+            }
+        }
+
+        safeSetAttribute('product-name', productName);
+        safeSetAttribute('product-code', productCode);
+        safeSetAttribute('product-series', productSeries);
+        safeSetAttribute('type-code', typeCode);
+        safeSetAttribute('door-direction', doorDirection);
+        safeSetAttribute('config-code', configCode);
+        safeSetAttribute('remarks', remarks);
+        safeSetAttribute('product-width', width);
+        safeSetAttribute('product-height', height);
+        safeSetAttribute('product-depth', depth);
 
             console.log('✅ AI数据填充成功:', aiData);
         } else {

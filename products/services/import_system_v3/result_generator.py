@@ -155,9 +155,13 @@ class ResultGenerator:
                     f"请前往审核队列进行人工审核"
                 )
             
-            # 生成审核队列摘要
+            # 生成审核队列摘要 - 限制数量避免响应过大
             review_summary = []
-            for queue_item in review_result['review_queue_items']:
+            queue_items = review_result['review_queue_items']
+            # 只返回前20个审核项的摘要，避免响应过大
+            limited_items = queue_items[:20] if len(queue_items) > 20 else queue_items
+
+            for queue_item in limited_items:
                 review_summary.append({
                     'queue_id': str(queue_item.id),
                     'product_code': queue_item.ai_summary.get('product_code', 'N/A'),
@@ -165,7 +169,17 @@ class ResultGenerator:
                     'priority': queue_item.get_priority_display(),
                     'created_at': queue_item.created_at.isoformat()
                 })
+
+            logger.info(f"限制review_queue_items数量: {len(queue_items)} -> {len(review_summary)}")
             
+            # 🔧 修复504超时：限制detail_process的大小，避免响应过大
+            detail_steps = []
+            if self.detail_collector:
+                all_steps = self.detail_collector.get_all_steps()
+                # 只返回最后10个步骤，避免响应过大
+                detail_steps = all_steps[-10:] if len(all_steps) > 10 else all_steps
+                logger.info(f"限制detail_process步骤数量: {len(all_steps)} -> {len(detail_steps)}")
+
             return {
                 'success': True,
                 'status': 'pending_review',
@@ -182,7 +196,8 @@ class ResultGenerator:
                     '2. 对每个产品进行审核（通过/修改/拒绝）',
                     '3. 审核完成后系统将自动继续导入流程'
                 ],
-                'detail_process': self.detail_collector.get_all_steps() if self.detail_collector else []
+                'detail_process': detail_steps,
+                'total_steps': len(self.detail_collector.get_all_steps()) if self.detail_collector else 0
             }
             
         except Exception as e:

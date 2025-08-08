@@ -1,9 +1,7 @@
 ---
-description: 遵循KISS原则(Keep It Simple, Stupid)，保持代码简单、直观、易维护
-globs: **/*.py, **/*.js, **/*.html, **/*.css
-alwaysApply: true
+type: "manual"
+description: "遵循KISS原则(Keep It Simple, Stupid)，保持代码简单、直观、易维护"
 ---
-
 # KISS原则 (Keep It Simple, Stupid)
 
 ## **核心理念**

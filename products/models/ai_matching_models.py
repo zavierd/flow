@@ -562,10 +562,53 @@ class ReviewQueue(BaseModel):
         ('cancelled', '已取消'),
     ]
 
+    # 🔧 新增：数据类型选择
+    DATA_TYPE_CHOICES = [
+        ('master', '主数据'),
+        ('child', '子数据'),
+        ('standalone', '独立数据'),
+    ]
+
     row_data = models.OneToOneField(
         ImportRowData,
         on_delete=models.CASCADE,
         verbose_name="行数据"
+    )
+
+    # 🔧 新增：数据类型字段
+    data_type = models.CharField(
+        max_length=20,
+        choices=DATA_TYPE_CHOICES,
+        default='standalone',
+        verbose_name="数据类型",
+        help_text="标识是主数据、子数据还是独立数据"
+    )
+
+    # 🔧 新增：主数据引用
+    master_review = models.ForeignKey(
+        'self',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='child_reviews',
+        verbose_name="主审核记录",
+        help_text="子数据关联的主数据审核记录"
+    )
+
+    # 🔧 新增：相似组标识
+    similarity_group_id = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name="相似组ID",
+        help_text="相似产品组的唯一标识"
+    )
+
+    # 🔧 新增：相似度分数
+    similarity_score = models.FloatField(
+        null=True,
+        blank=True,
+        verbose_name="相似度分数",
+        help_text="与主数据的相似度分数"
     )
 
     priority = models.CharField(

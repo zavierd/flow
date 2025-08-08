@@ -276,7 +276,15 @@ class ReviewService:
                 
                 # 完成审核
                 review.complete_review()
-                
+
+                # 🔧 新增：处理主子数据关系
+                child_processed_count = 0
+                if review.data_type == 'master':
+                    # 如果是主数据，自动处理所有子数据
+                    child_processed_count = self._process_child_reviews(
+                        review, user, decision, corrected_data, feedback
+                    )
+
                 # 记录学习反馈
                 self._record_learning_feedback(
                     review, user, decision, corrected_data,
@@ -296,12 +304,19 @@ class ReviewService:
 
                 logger.info(f"审核完成: {review_id} by {user.username}, 决定: {decision}")
 
-                return {
+                # 🔧 新增：在返回结果中包含子数据处理信息
+                result = {
                     'success': True,
                     'message': '审核提交成功',
                     'review_id': review_id,
                     'decision': decision
                 }
+
+                if child_processed_count > 0:
+                    result['child_processed_count'] = child_processed_count
+                    result['message'] += f'，同时处理了 {child_processed_count} 个相似产品'
+
+                return result
                 
         except ReviewQueue.DoesNotExist:
             return {
@@ -1845,3 +1860,87 @@ class ReviewService:
 
         except Exception as e:
             logger.error(f"记录性能指标失败: {e}")
+
+    def _process_child_reviews(self,
+                              master_review: 'ReviewQueue',
+                              user: User,
+                              decision: str,
+                              corrected_data: Dict[str, Any],
+                              feedback: str) -> int:
+        """
+        处理子数据审核 - 自动继承主数据的审核结果
+
+        Args:
+            master_review: 主数据审核记录
+            user: 审核用户
+            decision: 主数据的审核决定
+            corrected_data: 主数据的修正数据
+            feedback: 主数据的审核反馈
+
+        Returns:
+            处理的子数据数量
+        """
+        try:
+            # 获取所有子数据
+            child_reviews = ReviewQueue.objects.filter(
+                master_review=master_review,
+                data_type='child',
+                is_active=True
+            ).select_related('row_data')
+
+            processed_count = 0
+
+            for child_review in child_reviews:
+                try:
+                    # 更新子数据的行数据状态
+                    row_data = child_review.row_data
+
+                    if decision == 'approve':
+                        # 批准：使用AI建议的映射
+                        row_data.status = 'approved'
+                        row_data.final_mapping = row_data.ai_analysis.get('suggested_mapping', {})
+
+                    elif decision == 'modify':
+                        # 修改：使用主数据修正的数据作为模板
+                        row_data.status = 'modified'
+                        # 子数据继承主数据的修正结果，但保留自己的产品编码等唯一信息
+                        child_corrected_data = corrected_data.copy() if corrected_data else {}
+                        # 保留子数据自己的产品编码
+                        original_code = row_data.raw_data.get('code', '')
+                        if original_code:
+                            child_corrected_data['产品编码'] = original_code
+                        row_data.final_mapping = child_corrected_data
+
+                    elif decision == 'reject':
+                        # 拒绝：标记为需要重新处理
+                        row_data.status = 'rejected'
+                        row_data.final_mapping = {}
+
+                    # 保存子数据的审核信息
+                    row_data.reviewed_by = user
+                    row_data.reviewed_at = timezone.now()
+                    row_data.review_feedback = f"[自动继承主数据] {feedback}"
+                    row_data.save()
+
+                    # 完成子数据审核
+                    child_review.queue_status = 'completed'
+                    child_review.assigned_to = user
+                    child_review.assigned_at = timezone.now()
+                    child_review.completed_at = timezone.now()
+                    child_review.review_notes = f"自动继承主数据审核结果: {decision}"
+                    child_review.save()
+
+                    processed_count += 1
+
+                    logger.info(f"子数据自动处理完成: {child_review.id} -> 继承主数据 {master_review.id} 的决定: {decision}")
+
+                except Exception as e:
+                    logger.error(f"处理子数据失败: {child_review.id}, 错误: {e}")
+                    continue
+
+            logger.info(f"主数据 {master_review.id} 的子数据处理完成，共处理 {processed_count} 个子数据")
+            return processed_count
+
+        except Exception as e:
+            logger.error(f"处理子数据审核失败: {e}")
+            return 0

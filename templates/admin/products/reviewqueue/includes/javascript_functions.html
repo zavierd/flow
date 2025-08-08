@@ -302,14 +302,17 @@ function performFinalSubmit() {
     const correctionData = collectCorrectionData();
 
     // 获取批处理策略和选中的相似产品
-    const batchStrategy = document.querySelector('input[name="batch_strategy"]:checked').value;
+    const batchStrategyElement = document.querySelector('input[name="batch_strategy"]:checked');
+    const batchStrategy = batchStrategyElement ? batchStrategyElement.value : 'apply_to_selected';
+
     const selectedProducts = Array.from(document.querySelectorAll('.similar-product-checkbox:checked'))
         .map(cb => cb.value);
 
     console.log('提交审核数据:', {
         corrections: correctionData,
         batchStrategy: batchStrategy,
-        selectedProducts: selectedProducts
+        selectedProducts: selectedProducts,
+        selectedCount: selectedProducts.length
     });
 
     // 获取CSRF令牌
@@ -322,15 +325,32 @@ function performFinalSubmit() {
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-CSRFToken': csrfToken
         },
-        body: new URLSearchParams({
-            'action': 'submit_review',
-            'batch_strategy': batchStrategy,
-            'selected_products[]': selectedProducts,
-            // 添加纠正数据
-            ...Object.fromEntries(
-                Object.entries(correctionData).map(([key, value]) => [key, value.corrected_value || value])
-            )
-        })
+        body: (() => {
+            const formData = new URLSearchParams();
+            formData.append('action', 'submit_review');
+            formData.append('batch_strategy', batchStrategy);
+
+            // 正确添加选中的产品ID数组
+            selectedProducts.forEach(productId => {
+                formData.append('selected_products', productId);
+            });
+
+            // 添加纠正数据 - 修复对象序列化问题
+            Object.entries(correctionData).forEach(([key, value]) => {
+                // 确保发送的是字符串值，而不是对象
+                let finalValue = '';
+                if (typeof value === 'object' && value !== null) {
+                    // 如果是对象，提取corrected字段的值
+                    finalValue = value.corrected || value.original || '';
+                } else {
+                    // 如果是字符串，直接使用
+                    finalValue = value || '';
+                }
+                formData.append(key, finalValue);
+            });
+
+            return formData;
+        })()
     })
     .then(response => {
         if (!response.ok) {
@@ -456,13 +476,8 @@ function collectCorrectionData() {
         const value = input.value;
         const aiValue = input.getAttribute('data-ai-value') || '';
 
-        // 收集所有字段（不仅仅是有变化的）
-        corrections[chineseFieldName] = {
-            original: aiValue,
-            corrected: value,
-            changed: value !== aiValue,
-            html_field: htmlFieldName
-        };
+        // 🔧 修复：只存储字符串值，不存储对象
+        corrections[chineseFieldName] = value;
     });
 
     return corrections;
@@ -737,37 +752,178 @@ function previewLearningImpact() { callEnhancedSystem('previewLearningImpact', '
 
 
 
-// 批处理相关函数
-function adjustSimilarityThreshold() {
-    const threshold = document.getElementById('similarity-threshold').value;
-    showMessage(`相似度阈值已调整为 ${threshold}%`, 'info');
+// 批处理相关函数 - 修复版本
+function updateBatchSimilarityThreshold(value) {
+    // 确保值是10的倍数
+    const adjustedValue = Math.round(value / 10) * 10;
+    console.log(`🎯 更新相似度阈值为: ${adjustedValue}% (原值: ${value}%)`);
 
-    // 重新加载相似产品
-    if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-        enhancedReviewSystem.loadSimilarProducts();
+    // 更新所有相关显示元素
+    const displays = [
+        document.getElementById('batch-threshold-display'),
+        document.getElementById('threshold-display'),
+        document.querySelector('.threshold-value')
+    ];
+
+    displays.forEach(display => {
+        if (display) {
+            display.textContent = adjustedValue + '%';
+        }
+    });
+
+    // 同步所有滑块的值
+    const sliders = [
+        document.getElementById('batch-similarity-threshold'),
+        document.getElementById('similarity-threshold')
+    ];
+
+    sliders.forEach(slider => {
+        if (slider && slider.value !== adjustedValue) {
+            slider.value = adjustedValue;
+        }
+    });
+
+    // 立即更新产品显示过滤
+    updateSimilarProductsDisplay(window.currentSimilarProducts || [], parseInt(adjustedValue));
+
+    // 重新渲染相似产品表格（如果需要）
+    if (typeof window.enhancedReviewSystem !== 'undefined' && window.enhancedReviewSystem) {
+        console.log('🔄 通过enhancedReviewSystem更新阈值...');
+        // 优先使用本地渲染，避免重复API调用
+        if (typeof window.enhancedReviewSystem.updateThreshold === 'function') {
+            window.enhancedReviewSystem.updateThreshold(parseInt(adjustedValue));
+        } else {
+            window.enhancedReviewSystem.loadSimilarProductsWithThreshold(parseInt(adjustedValue));
+        }
+    } else if (typeof window.similarProductsManager !== 'undefined' && window.similarProductsManager) {
+        console.log('🔄 通过similarProductsManager重新加载相似产品...');
+        window.similarProductsManager.updateThreshold(parseInt(adjustedValue));
+    } else {
+        console.log('🔄 使用备用方法重新加载相似产品...');
+        // 备用方法：直接调用API重新加载
+        reloadSimilarProductsWithThreshold(parseInt(adjustedValue));
     }
+
+    showMessage(`相似度阈值已调整为 ${adjustedValue}%`, 'info');
 }
 
-function updateSimilarityThreshold(value) {
-    const display = document.getElementById('threshold-display');
-    if (display) {
-        display.textContent = value + '%';
+// 备用的重新加载函数
+function reloadSimilarProductsWithThreshold(threshold) {
+    const reviewId = getReviewIdFromUrl();
+    if (!reviewId) {
+        console.error('无法获取审核ID');
+        return;
     }
 
-    // 更新相似产品列表
-    setTimeout(() => {
-        if (typeof enhancedReviewSystem !== 'undefined' && enhancedReviewSystem) {
-            enhancedReviewSystem.loadSimilarProducts();
+    fetch(`/admin/products/reviewqueue/${reviewId}/similar_products/?threshold=${threshold}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log(`✅ 重新加载成功，找到 ${data.similar_products.length} 个相似产品`);
+                // 更新相似产品显示
+                updateSimilarProductsDisplay(data.similar_products, threshold);
+            } else {
+                console.error('❌ 重新加载失败:', data.error);
+                showMessage('重新加载相似产品失败', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('❌ 网络错误:', error);
+            showMessage('网络错误，请稍后重试', 'error');
+        });
+}
+
+// 辅助函数
+function getReviewIdFromUrl() {
+    const pathParts = window.location.pathname.split('/');
+    const reviewIndex = pathParts.findIndex(part => part === 'reviewqueue');
+    if (reviewIndex !== -1 && pathParts[reviewIndex + 1]) {
+        return pathParts[reviewIndex + 1];
+    }
+    return null;
+}
+
+function updateSimilarProductsDisplay(products, threshold) {
+    console.log(`🔄 更新相似产品显示，阈值: ${threshold}%`);
+
+    // 过滤符合阈值的产品
+    const filteredProducts = products.filter(product =>
+        (product.similarity_score || product.similarity || 0) * 100 >= threshold
+    );
+
+    // 更新计数显示
+    const countElements = [
+        document.getElementById('similar-count'),
+        document.querySelector('.similar-count-display'),
+        document.querySelector('[id*="similar"]')
+    ];
+
+    countElements.forEach(countElement => {
+        if (countElement) {
+            countElement.innerHTML = `<i class="fas fa-clone"></i> 影响 <strong>${filteredProducts.length}</strong> 个相似产品`;
         }
-    }, 500);
+    });
+
+    // 更新表格显示 - 查找所有可能的相似产品行
+    const productRows = document.querySelectorAll('.table-row, [class*="product"], [class*="similar"]');
+    let hiddenCount = 0;
+    let visibleCount = 0;
+
+    productRows.forEach(row => {
+        // 查找相似度分数元素
+        const scoreElements = row.querySelectorAll('[class*="score"], [class*="similarity"]');
+        let scoreFound = false;
+
+        scoreElements.forEach(scoreElement => {
+            const scoreText = scoreElement.textContent;
+            const scoreMatch = scoreText.match(/(\d+(?:\.\d+)?)%/);
+
+            if (scoreMatch) {
+                const score = parseFloat(scoreMatch[1]);
+                scoreFound = true;
+
+                if (score >= threshold) {
+                    row.style.display = '';
+                    row.style.opacity = '1';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                    row.style.opacity = '0';
+                    hiddenCount++;
+
+                    // 取消选择隐藏的产品
+                    const checkboxes = row.querySelectorAll('input[type="checkbox"]');
+                    checkboxes.forEach(checkbox => {
+                        checkbox.checked = false;
+                    });
+                }
+            }
+        });
+
+        // 如果没有找到分数，保持显示
+        if (!scoreFound && row.querySelector('input[type="checkbox"]')) {
+            row.style.display = '';
+            row.style.opacity = '1';
+        }
+    });
+
+    // 更新选择计数
+    if (typeof updateSelectedCount === 'function') {
+        updateSelectedCount();
+    }
+
+    console.log(`✅ 显示更新完成，显示 ${visibleCount} 个产品，隐藏 ${hiddenCount} 个产品`);
 }
 
 function toggleAllSimilar() {
     const selectAll = document.getElementById('select-all-similar');
-    const checkboxes = document.querySelectorAll('.similar-product-checkbox');
+    const checkboxes = document.querySelectorAll('.similar-product-checkbox:not([style*="display: none"])');
 
     checkboxes.forEach(checkbox => {
-        checkbox.checked = selectAll.checked;
+        // 只选择可见的复选框
+        if (checkbox.closest('.table-row').style.display !== 'none') {
+            checkbox.checked = selectAll.checked;
+        }
     });
 
     updateSelectedCount();

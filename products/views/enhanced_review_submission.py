@@ -227,15 +227,26 @@ def get_similar_products_for_review(request, review_id):
     try:
         # 获取审核记录
         review = get_object_or_404(ReviewQueue, id=review_id)
-        
+
+        # 从请求参数获取相似度阈值
+        threshold_param = request.GET.get('threshold', '60')
+        try:
+            similarity_threshold = float(threshold_param) / 100.0  # 转换为0-1范围
+            # 确保阈值在合理范围内
+            similarity_threshold = max(0.5, min(1.0, similarity_threshold))
+        except (ValueError, TypeError):
+            similarity_threshold = 0.6  # 默认阈值
+
+        logger.info(f"获取相似产品，审核ID: {review_id}, 阈值: {similarity_threshold}")
+
         # 创建批量处理服务
         batch_service = EnhancedBatchProcessingService()
-        
+
         # 查找相似产品
         similarity_result = batch_service.find_similar_products(
             review_id=review_id,
-            similarity_threshold=0.6,  # 降低阈值以显示更多候选产品
-            max_results=20
+            similarity_threshold=similarity_threshold,
+            max_results=50  # 增加最大结果数，让前端过滤
         )
         
         if not similarity_result['success']:
@@ -245,10 +256,12 @@ def get_similar_products_for_review(request, review_id):
             })
         
         similar_products = similarity_result['similar_products']
-        
-        # 标记默认选中的产品 (80%以上相似度)
+
+        # 标记默认选中的产品 (基于当前阈值)
         for product in similar_products:
             product['default_selected'] = product['similarity_score'] >= 0.8
+            # 添加百分比格式的相似度分数，便于前端显示
+            product['similarity_percentage'] = int(product['similarity_score'] * 100)
         
         return JsonResponse({
             'success': True,

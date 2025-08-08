@@ -223,76 +223,81 @@ class ImportOrchestratorV3:
             raise
     
     def _ai_analyze_products(self, parsed_data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """AI智能分析产品 - 重构优化版批量智能分析策略"""
+        """AI智能分析产品 - 恢复原有工作逻辑"""
         try:
             self.detail_collector.add_step(
                 "🤖 初始化智能分析流程",
                 'info',
                 f"品牌: {self.brand_code}<br>待分析产品数量: {len(parsed_data)}"
             )
-            
+
             # 初始化所需组件
             if not self.ai_analyzer:
                 self.ai_analyzer = AIProductAnalyzer(self.brand_code)
-            
+
             if not self.analysis_strategy:
                 self.analysis_strategy = ProductAnalysisStrategy(
                     self.brand_code, self.ai_analyzer, self.brand_analyzer
                 )
-            
+
             # 导入模式匹配器和尺寸提取器
             from .intelligent_pattern_matcher import get_pattern_matcher
             from .enhanced_dimension_extractor import enhanced_extractor
-            
+
             pattern_matcher = get_pattern_matcher()
-            
+
             # 第一步：批量相似性分析和分组
             self.detail_collector.add_step(
                 "🔍 第一步：批量相似性分析",
                 'info',
                 "分析产品相似性，减少重复AI请求"
             )
-            
-            similarity_groups = self.similarity_analyzer.perform_batch_similarity_analysis(parsed_data)
-            
+
+            # 🔧 使用优化的TF-IDF批量相似性分析
+            # 降低阈值以更好地识别类似编码（如T-H30A和T-H50A）
+            similarity_groups = self.similarity_analyzer.find_similar_groups_optimized(
+                parsed_data, threshold=0.6
+            )
+
             # 第二步：智能分析策略 - 每组只需要少量AI请求
             self.detail_collector.add_step(
                 "🧠 第二步：智能分析策略",
                 'info',
                 f"识别到 {len(similarity_groups)} 个相似组，优化AI请求策略"
             )
-            
+
             analyzed_data = []
-            
+
             # 统计各种分析路径的数量
             analysis_stats = {
                 'pattern_matched': 0,
                 'ai_analyzed': 0,
                 'similarity_applied': 0,
                 'direct_queue': 0,
+                'batch_pending': 0,  # 等待批量处理的子数据数量
                 'errors': 0
             }
-            
+
             logger.info(f"开始优化版批量智能分析 {len(parsed_data)} 个产品")
-            
+
             # 第三步：按组处理，最大化利用AI分析结果
             for group_idx, group in enumerate(similarity_groups):
                 try:
-                    group_name = group['group_name']
+                    group_name = group.get('group_name', f'组{group_idx + 1}')
                     group_items = group['items']
                     representative_item = group['representative']
-                    
+
                     logger.info(f"🔄 处理相似组 {group_idx + 1}: {group_name} ({len(group_items)} 个产品)")
-                    
+
                     # 为所有产品保存原始数据（在AI分析之前）
                     for item in group_items:
                         self.attribute_extractor.preserve_original_data(item)
-                    
+
                     # 对代表性产品进行完整分析
-                    representative_result = self.analysis_strategy.analyze_representative_product(
+                    representative_result = self.analysis_strategy.analyze_master_product(
                         representative_item, pattern_matcher, enhanced_extractor
                     )
-                    
+
                     # 根据代表产品的分析结果处理整组
                     group_results = self._process_similar_group(
                         group_items, representative_result, analysis_stats
@@ -338,31 +343,43 @@ class ImportOrchestratorV3:
                 analysis_stats['pattern_matched'] += 1
                 
         elif representative_result['analysis_path'] == 'ai_analyzed':
-            # 代表产品需要AI分析，标记为需要审核（作为代表产品）
+            # 🔧 修复：只处理主数据，子数据完全不处理
+
+            # 代表产品（主数据）需要AI分析，标记为需要审核
             representative_item_for_review = representative_result['result'].copy()
-            
+
             # 确保保留AI置信度
             ai_confidence = representative_result['result'].get('_ai_confidence', 0.0)
-            
+
+            # 收集子数据信息，但不处理，留待审核后批量处理
+            child_data_info = []
+            for item in group_items[1:]:  # 跳过代表产品
+                child_data_info.append({
+                    'product_code': item.get('code', item.get('产品编码', '')),
+                    'description': item.get('Description', item.get('产品描述', '')),
+                    'raw_data': item
+                })
+
             representative_item_for_review.update({
                 '_requires_review': True,
-                '_review_reason': '代表产品需要人工审核',
-                '_analysis_path': 'representative_product_review',
+                '_review_reason': '主数据需要人工审核，审核通过后将批量处理子数据',
+                '_analysis_path': 'master_data_review',
                 '_is_representative': True,
                 '_similar_products_count': len(group_items) - 1,
-                '_ai_confidence': ai_confidence
+                '_ai_confidence': ai_confidence,
+                '_child_data_info': child_data_info,  # 保存子数据信息，用于审核后批量处理
+                '_batch_processing_enabled': True  # 标记支持批量处理
             })
-            
+
+            # 🔧 关键修复：只有主数据进入结果，子数据完全不处理
             results.append(representative_item_for_review)
             analysis_stats['ai_analyzed'] += 1
-            
-            # 其他相似产品直接标记为需要审核，引用代表产品的分析结果
-            for item in group_items[1:]:  # 跳过代表产品
-                similar_result = self.analysis_strategy.create_similar_product_review_item(
-                    item, representative_result
-                )
-                results.append(similar_result)
-                analysis_stats['direct_queue'] += 1
+
+            # 统计子数据为等待批量处理
+            analysis_stats['batch_pending'] = analysis_stats.get('batch_pending', 0) + len(child_data_info)
+
+            logger.info(f"📋 主数据 {representative_item_for_review.get('code', 'N/A')} 进入审核队列，"
+                       f"{len(child_data_info)} 个子数据等待审核后批量处理")
                 
         else:
             # 其他情况，按原有逻辑处理
@@ -504,18 +521,46 @@ class ImportOrchestratorV3:
     
     def _log_analysis_statistics(self, analysis_stats: Dict[str, int], total_products: int):
         """记录分析统计信息"""
-        optimization_rate = self.similarity_analyzer.calculate_ai_optimization_rate(analysis_stats, total_products)
-        
-        self.detail_collector.add_step(
-            "📊 批量智能分析完成",
-            'success',
-            f"模式匹配: {analysis_stats['pattern_matched']} 个<br>"
-            f"AI分析: {analysis_stats['ai_analyzed']} 个<br>"
-            f"相似性应用: {analysis_stats['similarity_applied']} 个<br>"
-            f"直接排队: {analysis_stats['direct_queue']} 个<br>"
-            f"错误: {analysis_stats['errors']} 个<br>"
-            f"<strong>AI请求优化率: {optimization_rate:.1f}%</strong>"
-        )
+        try:
+            # 计算优化率
+            ai_analyzed = analysis_stats.get('ai_analyzed', 0)
+            pattern_matched = analysis_stats.get('pattern_matched', 0)
+
+            if total_products > 0:
+                optimization_rate = ((pattern_matched + analysis_stats.get('similarity_applied', 0)) / total_products) * 100
+            else:
+                optimization_rate = 0.0
+
+            # 🔧 修改：添加批量处理统计信息
+            batch_pending = analysis_stats.get('batch_pending', 0)
+            actual_ai_requests = ai_analyzed  # 实际的AI请求数量
+            total_processed = ai_analyzed + batch_pending + pattern_matched + analysis_stats.get('similarity_applied', 0)
+
+            if total_processed > 0:
+                ai_optimization_rate = ((total_processed - actual_ai_requests) / total_processed) * 100
+            else:
+                ai_optimization_rate = 0.0
+
+            self.detail_collector.add_step(
+                "📊 智能分析完成（优化版）",
+                'success',
+                f"模式匹配: {analysis_stats.get('pattern_matched', 0)} 个<br>"
+                f"AI分析（主数据）: {analysis_stats.get('ai_analyzed', 0)} 个<br>"
+                f"等待批量处理（子数据）: {batch_pending} 个<br>"
+                f"相似性应用: {analysis_stats.get('similarity_applied', 0)} 个<br>"
+                f"直接排队: {analysis_stats.get('direct_queue', 0)} 个<br>"
+                f"错误: {analysis_stats.get('errors', 0)} 个<br>"
+                f"<strong>AI请求优化率: {ai_optimization_rate:.1f}%</strong><br>"
+                f"<strong>实际AI请求: {actual_ai_requests}/{total_products} 个</strong>"
+            )
+        except Exception as e:
+            logger.error(f"记录分析统计失败: {e}")
+            # 简化的统计记录
+            self.detail_collector.add_step(
+                "📊 分析完成",
+                'info',
+                f"总产品数: {total_products}"
+            )
     
     def _update_analysis_statistics(self, analyzed_data: List[Dict[str, Any]], analysis_stats: Dict[str, int]):
         """更新分析统计信息"""
@@ -702,3 +747,35 @@ class ImportOrchestratorV3:
     def get_sample_template(self) -> str:
         """获取样本数据模板"""
         return self.data_transformer.get_sample_template()
+
+    # �️ 删除不需要的方法：_analyze_single_product_as_master
+
+    # �️ 删除不需要的方法：_create_child_data_item
+
+
+    def _create_master_fallback_result(self, item: Dict[str, Any], error_msg: str) -> Dict[str, Any]:
+        """创建主数据的错误回退结果"""
+        return {
+            **item,
+            '_data_type': 'master',
+            '_analysis_path': 'master_analysis_failed',
+            '_requires_review': True,
+            '_review_reason': f'主数据AI分析失败: {error_msg}',
+            '_ai_analyzed': False,
+            '_service_status': 'error',
+            '_ai_confidence': 0.0,
+            '_error_message': error_msg
+        }
+
+    def _create_child_fallback_result(self, item: Dict[str, Any], error_msg: str) -> Dict[str, Any]:
+        """创建子数据的错误回退结果"""
+        return {
+            **item,
+            '_data_type': 'child',
+            '_analysis_path': 'child_creation_failed',
+            '_requires_review': False,
+            '_ai_analyzed': False,
+            '_service_status': 'error',
+            '_ai_confidence': 0.0,
+            '_error_message': error_msg
+        }
